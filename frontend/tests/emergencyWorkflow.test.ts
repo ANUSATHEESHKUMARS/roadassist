@@ -233,6 +233,10 @@ test("Architecture & socket invariants hold across layouts and status pages", as
         mechanicLayoutSrc,
         mechanicRequestsPageSrc,
         customerStatusPageSrc,
+        mechanicRoutesSrc,
+        userRoutesSrc,
+        appSrc,
+        reportCardSrc,
     ] = await Promise.all([
         fs.readFile(
             path.join(frontendRoot, "src/components/layout/user/UserLayout.tsx"),
@@ -256,6 +260,22 @@ test("Architecture & socket invariants hold across layouts and status pages", as
             ),
             "utf8"
         ),
+        fs.readFile(
+            path.join(frontendRoot, "src/routes/MechanicRoutes.tsx"),
+            "utf8"
+        ),
+        fs.readFile(
+            path.join(frontendRoot, "src/routes/UserRoutes.tsx"),
+            "utf8"
+        ),
+        fs.readFile(path.join(frontendRoot, "src/App.tsx"), "utf8"),
+        fs.readFile(
+            path.join(
+                frontendRoot,
+                "src/components/emergency/EmergencyServiceReportCard.tsx"
+            ),
+            "utf8"
+        ),
     ]);
 
     assert.match(userLayoutSrc, /EmergencyVideoCallProvider/);
@@ -264,9 +284,21 @@ test("Architecture & socket invariants hold across layouts and status pages", as
     // Shared layout socket must NOT be disconnected when leaving MechanicServiceRequestsPage
     assert.doesNotMatch(mechanicRequestsPageSrc, /socket\.disconnect\(/);
     assert.match(mechanicRequestsPageSrc, /emergency_request_taken/);
+    assert.match(mechanicRequestsPageSrc, /View Service Report/);
 
     // Customer emergency status page uses real-time Socket.IO events without 10s setInterval polling
     assert.doesNotMatch(customerStatusPageSrc, /setInterval\(/);
     assert.match(customerStatusPageSrc, /emergency_status_updated/);
     assert.match(customerStatusPageSrc, /mechanic_location_updated/);
+    assert.match(customerStatusPageSrc, /Open Full Service Report/);
+
+    // Dedicated Service Report routes & App ErrorBoundary & dual export consistency
+    assert.match(
+        mechanicRoutesSrc,
+        /\/mechanic\/emergency-requests\/:requestId\/report/
+    );
+    assert.match(userRoutesSrc, /emergency-requests\/:requestId\/report/);
+    assert.match(appSrc, /ErrorBoundary/);
+    assert.match(reportCardSrc, /export function EmergencyServiceReportCard/);
+    assert.match(reportCardSrc, /export default EmergencyServiceReportCard/);
 });

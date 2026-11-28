@@ -1,3 +1,8 @@
+import type {
+    EmergencyIssueCategory,
+    EmergencyRequest,
+} from "./EmergencyRequest.js";
+
 export type EmergencyInspectionStatus = "pending" | "in_progress" | "completed";
 export type FindingSeverity = "low" | "medium" | "high";
 
@@ -368,4 +373,107 @@ export class EmergencyRepair {
         };
     }
 }
+
+export interface EmergencyServiceReportProps {
+    id?: string;
+    reportReference: string;
+    emergencyRequestId: string;
+    serviceDate: Date;
+    completedAt: Date;
+    issueCategory: EmergencyIssueCategory;
+    issueTitle: string;
+    issueDescription?: string;
+    serviceAddress?: string;
+    latitude: number;
+    longitude: number;
+    customer: {
+        userId: string;
+        fullName: string;
+        email: string;
+        phoneNumber: string;
+    };
+    mechanic: {
+        mechanicId: string;
+        fullName: string;
+        email: string;
+        phoneNumber: string;
+        workshopName?: string;
+    };
+    vehicle: {
+        vehicleId: string;
+        brand: string;
+        model: string;
+        registrationNumber: string;
+        vehicleType: string;
+        year: number;
+        fuelType: string;
+        color: string;
+        vehicleImage?: string;
+    };
+    inspection: EmergencyInspectionProps;
+    approvedEstimate: EmergencyEstimateProps;
+    estimateHistoryCount: number;
+    payment: {
+        paymentId: string;
+        status: EmergencyPaymentStatus;
+        amount: number;
+        currency: string;
+        razorpayOrderId: string;
+        razorpayPaymentId?: string;
+        paidAt?: Date;
+    };
+    repair: EmergencyRepairProps;
+    createdAt?: Date;
+    updatedAt?: Date;
+}
+
+export class EmergencyServiceReport {
+    constructor(private readonly props: EmergencyServiceReportProps) {}
+
+    get id(): string | undefined {
+        return this.props.id;
+    }
+    get reportReference(): string {
+        return this.props.reportReference;
+    }
+    get emergencyRequestId(): string {
+        return this.props.emergencyRequestId;
+    }
+    get completedAt(): Date {
+        return this.props.completedAt;
+    }
+    get customerId(): string {
+        return this.props.customer.userId;
+    }
+    get mechanicId(): string {
+        return this.props.mechanic.mechanicId;
+    }
+
+    toObject(): EmergencyServiceReportProps & { serviceReportId?: string } {
+        return {
+            ...this.props,
+            ...(this.props.id ? { serviceReportId: this.props.id } : {}),
+            customer: { ...this.props.customer },
+            mechanic: { ...this.props.mechanic },
+            vehicle: { ...this.props.vehicle },
+            inspection: {
+                ...this.props.inspection,
+                findings: this.props.inspection.findings.map((f) => ({ ...f })),
+                requiredRepairs: [...this.props.inspection.requiredRepairs],
+            },
+            approvedEstimate: {
+                ...this.props.approvedEstimate,
+                items: this.props.approvedEstimate.items.map((item) => ({ ...item })),
+            },
+            payment: { ...this.props.payment },
+            repair: {
+                ...this.props.repair,
+                progressLogs: this.props.repair.progressLogs.map((l) => ({ ...l })),
+                partsUsed: this.props.repair.partsUsed.map((p) => ({ ...p })),
+            },
+        };
+    }
+}
+
+export type _UnusedEmergencyRequestTypeCheck = EmergencyRequest | undefined;
 

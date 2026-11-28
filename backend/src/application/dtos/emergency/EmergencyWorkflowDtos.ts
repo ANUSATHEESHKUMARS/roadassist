@@ -1,8 +1,10 @@
 import type {
     EmergencyEstimate,
-    EmergencyInspection,
+    EmergencyEstimateProps,
+    EmergencyInspectionProps,
     EmergencyPayment,
-    EmergencyRepair,
+    EmergencyRepairProps,
+    EmergencyServiceReportProps,
     EstimateItemCategory,
     FindingSeverity,
     RepairPartUsed,
@@ -89,43 +91,13 @@ export interface EmergencyVehicleInfoDto {
     vehicleImage?: string;
 }
 
-export interface EmergencyServiceReportDto {
-    reportReference: string;
-    emergencyRequestId: string;
-    serviceDate: Date;
-    completedAt: Date;
-    issueCategory: EmergencyRequest["emergencyIssueCategory"];
-    issueTitle: string;
-    issueDescription?: string;
-    serviceAddress?: string;
-    latitude: number;
-    longitude: number;
-    customer: {
-        userId: string;
-        fullName: string;
-        email: string;
-        phoneNumber: string;
-    };
-    mechanic: {
-        mechanicId: string;
-        fullName: string;
-        email: string;
-        phoneNumber: string;
-        workshopName?: string;
-    };
-    vehicle: EmergencyVehicleInfoDto;
-    inspection: EmergencyInspection;
-    approvedEstimate: EmergencyEstimate;
-    estimateHistoryCount: number;
-    payment: {
-        paymentId: string;
-        status: EmergencyPayment["status"];
-        amount: number;
-        currency: string;
-        razorpayOrderId: string;
-        razorpayPaymentId?: string;
-        paidAt?: Date;
-    };
-    repair: EmergencyRepair;
+export interface EmergencyServiceReportDto
+    extends EmergencyServiceReportProps {
+    serviceReportId?: string;
+    inspection: EmergencyInspectionProps;
+    approvedEstimate: EmergencyEstimateProps;
+    repair: EmergencyRepairProps;
 }
+
+export type _UnusedEmergencyRequestDtoCheck = EmergencyRequest | undefined;
 

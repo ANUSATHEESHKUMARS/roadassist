@@ -230,7 +230,7 @@ export default function UserEmergencyRequestsListPage() {
                                     </div>
                                 </CardHeader>
 
-                                <CardContent>
+                                <CardContent className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2">
                                             <div
@@ -256,6 +256,13 @@ export default function UserEmergencyRequestsListPage() {
                                             </span>
                                         )}
                                     </div>
+
+                                    {request.status === "completed" && (
+                                        <p className="text-xs font-medium text-emerald-400">
+                                            Service Report &amp; Invoice Ready —
+                                            Click to view
+                                        </p>
+                                    )}
                                 </CardContent>
                             </Card>
                         </Link>

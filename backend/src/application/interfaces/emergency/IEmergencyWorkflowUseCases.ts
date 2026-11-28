@@ -96,7 +96,13 @@ export interface ICompleteEmergencyRepairUseCase {
         requestId: string,
         mechanicId: string,
         dto: CompleteRepairDto
-    ): Promise<{ request: EmergencyRequest; repair: EmergencyRepair }>;
+    ): Promise<{
+        request: EmergencyRequest;
+        repair: EmergencyRepair;
+        serviceReport?: EmergencyServiceReportDto;
+        serviceReportId?: string;
+        reportReference?: string;
+    }>;
 }
 
 export interface IGetEmergencyServiceReportUseCase {

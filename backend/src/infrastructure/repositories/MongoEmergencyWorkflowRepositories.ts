@@ -5,6 +5,7 @@ import type {
     IEmergencyInspectionRepository,
     IEmergencyPaymentRepository,
     IEmergencyRepairRepository,
+    IEmergencyServiceReportRepository,
 } from "../../domain/repositories/IEmergencyWorkflowRepositories.js";
 import type {
     EmergencyEstimate,
@@ -19,6 +20,7 @@ import type {
     EmergencyRepair,
     EmergencyRepairProps,
     EmergencyRepairStatus,
+    EmergencyServiceReport,
     RepairProgressLog,
 } from "../../domain/User/entities/EmergencyWorkflow.js";
 import type { ITransactionContext } from "../databases/interface/ITransactionContext.js";
@@ -26,6 +28,7 @@ import { EmergencyEstimateModel } from "../databases/models/EmergencyEstimateMod
 import { EmergencyInspectionModel } from "../databases/models/EmergencyInspectionModel.js";
 import { EmergencyPaymentModel } from "../databases/models/EmergencyPaymentModel.js";
 import { EmergencyRepairModel } from "../databases/models/EmergencyRepairModel.js";
+import { EmergencyServiceReportModel } from "../databases/models/EmergencyServiceReportModel.js";
 import { MongoTransactionContext } from "../databases/MongoTransactionContext.js";
 
 function extractSession(transaction?: ITransactionContext) {
@@ -513,6 +516,70 @@ export class MongoEmergencyRepairRepository implements IEmergencyRepairRepositor
         ).exec();
 
         return doc ? EmergencyWorkflowMapper.repairToDomain(doc) : null;
+    }
+}
+
+export class MongoEmergencyServiceReportRepository
+    implements IEmergencyServiceReportRepository
+{
+    async create(
+        report: EmergencyServiceReport,
+        transaction?: ITransactionContext
+    ): Promise<EmergencyServiceReport> {
+        const session = extractSession(transaction);
+        const obj = report.toObject();
+        const payload = {
+            reportReference: obj.reportReference,
+            emergencyRequestId: new Types.ObjectId(obj.emergencyRequestId),
+            serviceDate: obj.serviceDate,
+            completedAt: obj.completedAt,
+            issueCategory: obj.issueCategory,
+            issueTitle: obj.issueTitle,
+            ...(obj.issueDescription !== undefined
+                ? { issueDescription: obj.issueDescription }
+                : {}),
+            ...(obj.serviceAddress !== undefined
+                ? { serviceAddress: obj.serviceAddress }
+                : {}),
+            latitude: obj.latitude,
+            longitude: obj.longitude,
+            customer: obj.customer,
+            mechanic: obj.mechanic,
+            vehicle: obj.vehicle,
+            inspection: obj.inspection,
+            approvedEstimate: obj.approvedEstimate,
+            estimateHistoryCount: obj.estimateHistoryCount,
+            payment: obj.payment,
+            repair: obj.repair,
+        };
+
+        if (session) {
+            const [created] = await EmergencyServiceReportModel.create(
+                [payload],
+                { session }
+            );
+            if (!created) {
+                throw new Error("Failed to create emergency service report");
+            }
+            return EmergencyWorkflowMapper.serviceReportToDomain(created);
+        }
+
+        const doc = await EmergencyServiceReportModel.create(payload);
+        return EmergencyWorkflowMapper.serviceReportToDomain(doc);
+    }
+
+    async findByEmergencyRequestId(
+        emergencyRequestId: string,
+        transaction?: ITransactionContext
+    ): Promise<EmergencyServiceReport | null> {
+        if (!Types.ObjectId.isValid(emergencyRequestId)) return null;
+        const session = extractSession(transaction);
+        const query = EmergencyServiceReportModel.findOne({
+            emergencyRequestId: new Types.ObjectId(emergencyRequestId),
+        });
+        if (session) query.session(session);
+        const doc = await query.exec();
+        return doc ? EmergencyWorkflowMapper.serviceReportToDomain(doc) : null;
     }
 }
 

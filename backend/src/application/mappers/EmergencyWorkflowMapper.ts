@@ -3,11 +3,14 @@ import {
     EmergencyInspection,
     EmergencyPayment,
     EmergencyRepair,
+    EmergencyServiceReport,
+    type EmergencyServiceReportProps,
 } from "../../domain/User/entities/EmergencyWorkflow.js";
 import type { IEmergencyEstimateDocument } from "../../infrastructure/databases/models/EmergencyEstimateModel.js";
 import type { IEmergencyInspectionDocument } from "../../infrastructure/databases/models/EmergencyInspectionModel.js";
 import type { IEmergencyPaymentDocument } from "../../infrastructure/databases/models/EmergencyPaymentModel.js";
 import type { IEmergencyRepairDocument } from "../../infrastructure/databases/models/EmergencyRepairModel.js";
+import type { IEmergencyServiceReportDocument } from "../../infrastructure/databases/models/EmergencyServiceReportModel.js";
 
 export class EmergencyWorkflowMapper {
     static inspectionToDomain(
@@ -133,6 +136,38 @@ export class EmergencyWorkflowMapper {
             ...(doc.completedAt !== undefined
                 ? { completedAt: doc.completedAt }
                 : {}),
+            createdAt: doc.createdAt,
+            updatedAt: doc.updatedAt,
+        });
+    }
+
+    static serviceReportToDomain(
+        doc: IEmergencyServiceReportDocument
+    ): EmergencyServiceReport {
+        return new EmergencyServiceReport({
+            id: doc._id.toString(),
+            reportReference: doc.reportReference,
+            emergencyRequestId: doc.emergencyRequestId.toString(),
+            serviceDate: doc.serviceDate,
+            completedAt: doc.completedAt,
+            issueCategory: doc.issueCategory,
+            issueTitle: doc.issueTitle,
+            ...(doc.issueDescription !== undefined
+                ? { issueDescription: doc.issueDescription }
+                : {}),
+            ...(doc.serviceAddress !== undefined
+                ? { serviceAddress: doc.serviceAddress }
+                : {}),
+            latitude: doc.latitude,
+            longitude: doc.longitude,
+            customer: { ...doc.customer },
+            mechanic: { ...doc.mechanic },
+            vehicle: { ...doc.vehicle },
+            inspection: doc.inspection,
+            approvedEstimate: doc.approvedEstimate,
+            estimateHistoryCount: doc.estimateHistoryCount,
+            payment: doc.payment,
+            repair: doc.repair,
             createdAt: doc.createdAt,
             updatedAt: doc.updatedAt,
         });

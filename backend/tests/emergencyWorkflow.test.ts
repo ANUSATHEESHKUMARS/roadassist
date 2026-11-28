@@ -25,6 +25,7 @@ import {
     EmergencyRepair,
     EmergencyRepairProps,
     EmergencyRepairStatus,
+    EmergencyServiceReport,
     RepairProgressLog,
 } from "../src/domain/User/entities/EmergencyWorkflow.js";
 
@@ -40,6 +41,7 @@ import type {
     IEmergencyInspectionRepository,
     IEmergencyPaymentRepository,
     IEmergencyRepairRepository,
+    IEmergencyServiceReportRepository,
 } from "../src/domain/repositories/IEmergencyWorkflowRepositories.js";
 import type { IPaymentRepository } from "../src/domain/repositories/IPaymentRepository.js";
 import type { ITransactionManager } from "../src/infrastructure/databases/interface/IMongoTransactionManger.js";
@@ -257,6 +259,8 @@ class InMemoryEmergencyRepositories {
     public estimates = new Map<string, EmergencyEstimate>();
     public payments = new Map<string, EmergencyPayment>();
     public repairs = new Map<string, EmergencyRepair>();
+    public serviceReports = new Map<string, EmergencyServiceReport>();
+    public failNextReportCreate = false;
 
     private seq = 1;
     private nextId(prefix: string) {
@@ -719,6 +723,25 @@ class InMemoryEmergencyRepositories {
             this.repairs.set(reqId, next);
             return next;
         },
+    };
+
+    serviceReportRepo: IEmergencyServiceReportRepository = {
+        create: async (report) => {
+            if (this.failNextReportCreate) {
+                throw new Error("Simulated report persistence failure");
+            }
+            const id = this.nextId("rep_doc");
+            const saved = new EmergencyServiceReport({
+                ...report.toObject(),
+                id,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            });
+            this.serviceReports.set(report.emergencyRequestId, saved);
+            return saved;
+        },
+        findByEmergencyRequestId: async (reqId) =>
+            this.serviceReports.get(reqId) ?? null,
     };
 }
 
@@ -1240,7 +1263,16 @@ test("End-to-end Inspection -> Estimate Reject & Revision -> Combined Razorpay P
         repo.repairRepo,
         txManager,
         locationStore,
-        notif
+        notif,
+        {
+            userRepository: repo.userRepo,
+            vehicleRepository: repo.vehicleRepo,
+            mechanicApplicationRepository: repo.appRepo,
+            inspectionRepository: repo.inspectionRepo,
+            estimateRepository: repo.estimateRepo,
+            emergencyPaymentRepository: repo.paymentRepo,
+            serviceReportRepository: repo.serviceReportRepo,
+        }
     );
     const reportUseCase = new GetEmergencyServiceReportUseCase(
         repo.emergencyRepo,
@@ -1250,7 +1282,9 @@ test("End-to-end Inspection -> Estimate Reject & Revision -> Combined Razorpay P
         repo.inspectionRepo,
         repo.estimateRepo,
         repo.paymentRepo,
-        repo.repairRepo
+        repo.repairRepo,
+        undefined,
+        repo.serviceReportRepo
     );
 
     const req = await createUseCase.execute(
@@ -1467,11 +1501,34 @@ test("End-to-end Inspection -> Estimate Reject & Revision -> Combined Razorpay P
     );
     assert.equal(webhookResult.processed, true);
 
-    // Start repair -> log progress -> complete repair
+    // Start repair -> log progress -> verify failure safety -> complete repair
     await startRepairUseCase.execute(req.id!, "mech_near_valid");
     await logProgressUseCase.execute(req.id!, "mech_near_valid", {
         note: "Replaced corroded clamp and applied terminal coating.",
     });
+
+    // Simulate report persistence failure: emergency request MUST NOT become 'completed'
+    repo.failNextReportCreate = true;
+    await assert.rejects(
+        () =>
+            completeRepairUseCase.execute(req.id!, "mech_near_valid", {
+                workPerformed: "Clamp replaced, battery jumpstarted cleanly.",
+                partsUsed: [{ name: "Brass Battery Clamp", quantity: 1 }],
+            }),
+        /Simulated report persistence failure/
+    );
+    assert.equal(repo.requests.get(req.id!)?.status, "arrived");
+    assert.equal(repo.serviceReports.get(req.id!), undefined);
+
+    // Restore repair in_progress status (in real Mongo transaction, rollback restores it automatically)
+    repo.failNextReportCreate = false;
+    await repo.repairRepo.updateStatusWithGuard(
+        req.id!,
+        "mech_near_valid",
+        ["completed"],
+        "in_progress"
+    );
+
     const completion = await completeRepairUseCase.execute(
         req.id!,
         "mech_near_valid",
@@ -1483,17 +1540,50 @@ test("End-to-end Inspection -> Estimate Reject & Revision -> Combined Razorpay P
 
     assert.equal(completion.request.status, "completed");
     assert.equal(completion.repair.status, "completed");
+    assert.ok(completion.serviceReportId);
+    assert.ok(completion.reportReference);
+    assert.ok(repo.serviceReports.get(req.id!));
     assert.ok(locationStore.deletedIds.includes(req.id!));
 
-    // Customer & Mechanic both can load full Service Report / Invoice
-    const report = await reportUseCase.execute(req.id!, "user_cust_1");
-    assert.equal(report.emergencyRequestId, req.id);
-    assert.equal(report.customer.fullName, "Arjun Nair");
-    assert.equal(report.mechanic.fullName, "Suresh Kumar");
-    assert.equal(report.mechanic.workshopName, "Suresh Kumar Auto Works");
-    assert.equal(report.vehicle.registrationNumber, "KL01CD4455");
-    assert.equal(report.approvedEstimate.revision, 2);
-    assert.equal(report.estimateHistoryCount, 2);
-    assert.equal(report.payment.amount, 1050);
-    assert.equal(report.repair.partsUsed.length, 1);
+    // Duplicate completion is rejected without creating duplicate report
+    await assert.rejects(
+        () =>
+            completeRepairUseCase.execute(req.id!, "mech_near_valid", {
+                workPerformed: "Duplicate completion attempt",
+            }),
+        (err: Error & { code?: string }) =>
+            err.code === "REQUEST_ALREADY_COMPLETED"
+    );
+
+    // Customer & Assigned Mechanic both load persisted Service Report; verify clean HTTP JSON serialization
+    const customerReportRaw = await reportUseCase.execute(req.id!, "user_cust_1");
+    const mechanicReportRaw = await reportUseCase.execute(req.id!, "mech_near_valid");
+    const customerReportJson = JSON.parse(JSON.stringify(customerReportRaw));
+    const mechanicReportJson = JSON.parse(JSON.stringify(mechanicReportRaw));
+
+    assert.equal(customerReportJson.serviceReportId, completion.serviceReportId);
+    assert.equal(customerReportJson.emergencyRequestId, req.id);
+    assert.equal(customerReportJson.customer.fullName, "Arjun Nair");
+    assert.equal(customerReportJson.mechanic.fullName, "Suresh Kumar");
+    assert.equal(customerReportJson.mechanic.workshopName, "Suresh Kumar Auto Works");
+    assert.equal(customerReportJson.vehicle.registrationNumber, "KL01CD4455");
+    assert.equal(customerReportJson.inspection.findings.length, 1);
+    assert.equal(customerReportJson.approvedEstimate.revision, 2);
+    assert.equal(customerReportJson.approvedEstimate.inspectionCharge, 250);
+    assert.equal(customerReportJson.approvedEstimate.labourTotal, 350);
+    assert.equal(customerReportJson.approvedEstimate.additionalTotal, 100);
+    assert.equal(customerReportJson.estimateHistoryCount, 2);
+    assert.equal(customerReportJson.payment.amount, 1050);
+    assert.equal(customerReportJson.repair.partsUsed.length, 1);
+    assert.equal(mechanicReportJson.reportReference, customerReportJson.reportReference);
+
+    // Authorization: unrelated customer and unrelated mechanic are strictly blocked
+    await assert.rejects(
+        () => reportUseCase.execute(req.id!, "user_other_cust"),
+        /not authorized/i
+    );
+    await assert.rejects(
+        () => reportUseCase.execute(req.id!, "mech_fallback_valid"),
+        /not authorized/i
+    );
 });

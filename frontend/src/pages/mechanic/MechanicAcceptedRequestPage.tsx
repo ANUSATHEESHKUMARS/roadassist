@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { mechanicEmergencyService } from "@/services/mechanic/mechanicEmergencyService";
 import type {
     EmergencyRequestStatus,
@@ -41,6 +41,8 @@ import {
     Phone,
     Car,
     ShieldCheck,
+    FileText,
+    RefreshCw,
 } from "lucide-react";
 
 const STATUS_CONFIG: Record<
@@ -113,6 +115,7 @@ const MECHANIC_SYNC_EVENTS = [
 
 export default function MechanicAcceptedRequestPage() {
     const { requestId } = useParams<{ requestId: string }>();
+    const navigate = useNavigate();
     const { showToast } = useToast();
     const { startVideoCall, phase: callPhase } = useEmergencyVideoCall();
 
@@ -123,6 +126,8 @@ export default function MechanicAcceptedRequestPage() {
     );
     const [serviceReport, setServiceReport] =
         useState<EmergencyServiceReport | null>(null);
+    const [reportLoading, setReportLoading] = useState(false);
+    const [reportError, setReportError] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -195,23 +200,27 @@ export default function MechanicAcceptedRequestPage() {
         };
     }, [requestId, fetchRequest]);
 
+    const loadServiceReport = useCallback(async () => {
+        if (!requestId) return;
+        setReportLoading(true);
+        setReportError("");
+        try {
+            const report =
+                await mechanicEmergencyService.getServiceReport(requestId);
+            setServiceReport(report);
+        } catch (err) {
+            setReportError(getApiErrorMessage(err));
+        } finally {
+            setReportLoading(false);
+        }
+    }, [requestId]);
+
     useEffect(() => {
         if (!requestId || data?.request.status !== "completed") {
             return;
         }
-        let active = true;
-        mechanicEmergencyService
-            .getServiceReport(requestId)
-            .then((report) => {
-                if (active) setServiceReport(report);
-            })
-            .catch(() => {
-                // Report load error falls back to completed status view
-            });
-        return () => {
-            active = false;
-        };
-    }, [requestId, data?.request.status]);
+        void loadServiceReport();
+    }, [requestId, data?.request.status, loadServiceReport]);
 
     const handleStartTravel = async () => {
         if (!requestId) return;
@@ -269,12 +278,22 @@ export default function MechanicAcceptedRequestPage() {
     }) => {
         if (!requestId) return;
         try {
-            await mechanicEmergencyService.completeRepair(requestId, payload);
+            const completion = await mechanicEmergencyService.completeRepair(
+                requestId,
+                payload
+            );
+            if (completion.serviceReport) {
+                setServiceReport(completion.serviceReport);
+            }
             showToast(
-                "Repair completed and service invoice generated.",
+                "Repair completed and service report generated.",
                 "success"
             );
-            await fetchRequest();
+            navigate(`/mechanic/emergency-requests/${requestId}/report`, {
+                state: completion.serviceReport
+                    ? { report: completion.serviceReport }
+                    : undefined,
+            });
         } catch (err) {
             showToast(getApiErrorMessage(err), "error");
         }
@@ -627,8 +646,59 @@ export default function MechanicAcceptedRequestPage() {
             )}
 
             {/* Completed Service Report */}
-            {request.status === "completed" && serviceReport && (
-                <EmergencyServiceReportCard report={serviceReport} />
+            {request.status === "completed" && (
+                <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-xs">
+                        <span className="font-semibold text-emerald-400">
+                            Emergency service completed and persisted.
+                        </span>
+                        <Link
+                            to={`/mechanic/emergency-requests/${resolvedRequestId}/report`}
+                        >
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="gap-1.5"
+                            >
+                                <FileText className="size-3.5" />
+                                Open Printable Report
+                            </Button>
+                        </Link>
+                    </div>
+
+                    {reportLoading && !serviceReport && (
+                        <Card>
+                            <CardContent className="flex items-center justify-center gap-2 p-6 text-xs text-muted-foreground">
+                                <Loader2 className="size-4 animate-spin text-primary" />
+                                Loading service report…
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {reportError && !serviceReport && (
+                        <Card className="border-destructive/30 bg-destructive/5">
+                            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+                                <span className="text-destructive">
+                                    Unable to load service report: {reportError}
+                                </span>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => void loadServiceReport()}
+                                    className="gap-1.5"
+                                >
+                                    <RefreshCw className="size-3.5" />
+                                    Retry
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {serviceReport && (
+                        <EmergencyServiceReportCard report={serviceReport} />
+                    )}
+                </div>
             )}
 
             {/* Customer Info */}

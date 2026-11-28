@@ -2,6 +2,7 @@ import type {
     EmergencyRequest,
     EmergencyRequestStatus
 } from "../User/entities/EmergencyRequest.js";
+import type { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js";
 
 export interface IEmergencyRequestRepository {
     create(request: EmergencyRequest): Promise<EmergencyRequest>;
@@ -66,7 +67,8 @@ export interface IEmergencyRequestRepository {
             travelStartedAt: Date;
             arrivedAt: Date;
             completedAt: Date;
-        }>
+        }>,
+        transaction?: ITransactionContext
     ): Promise<EmergencyRequest | null>;
 
     cancelByCustomer(

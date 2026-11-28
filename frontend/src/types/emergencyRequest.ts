@@ -258,6 +258,8 @@ export interface EmergencyRepairDetail {
 }
 
 export interface EmergencyServiceReport {
+    id?: string;
+    serviceReportId?: string;
     reportReference: string;
     emergencyRequestId: string;
     serviceDate: string;

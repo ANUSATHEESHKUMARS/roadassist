@@ -4,6 +4,7 @@ import type {
     IEmergencyInspectionRepository,
     IEmergencyPaymentRepository,
     IEmergencyRepairRepository,
+    IEmergencyServiceReportRepository,
 } from "../../../domain/repositories/IEmergencyWorkflowRepositories.js";
 import type { IMechanicApplicationRepository } from "../../../domain/repositories/IMechanicApplicationRepository.js";
 import type { IUserRepository } from "../../../domain/repositories/IUserRepository.js";
@@ -14,6 +15,7 @@ import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import type { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import type { EmergencyServiceReportDto } from "../../dtos/emergency/EmergencyWorkflowDtos.js";
 import type { IGetEmergencyServiceReportUseCase } from "../../interfaces/emergency/IEmergencyWorkflowUseCases.js";
+import { buildEmergencyServiceReport } from "../../services/EmergencyServiceReportBuilder.js";
 
 export class GetEmergencyServiceReportUseCase
     implements IGetEmergencyServiceReportUseCase
@@ -27,7 +29,8 @@ export class GetEmergencyServiceReportUseCase
         private readonly estimateRepository: IEmergencyEstimateRepository,
         private readonly emergencyPaymentRepository: IEmergencyPaymentRepository,
         private readonly repairRepository: IEmergencyRepairRepository,
-        private readonly fileStorageService?: IFileStorageService
+        private readonly fileStorageService?: IFileStorageService,
+        private readonly serviceReportRepository?: IEmergencyServiceReportRepository
     ) {}
 
     async execute(
@@ -55,120 +58,64 @@ export class GetEmergencyServiceReportUseCase
             );
         }
 
-        const [
-            customer,
-            mechanic,
-            vehicle,
-            mechanicApp,
-            inspection,
-            estimates,
-            payment,
-            repair,
-        ] = await Promise.all([
-            this.userRepository.findById(request.userId),
-            this.userRepository.findById(request.assignedMechanicId),
-            this.vehicleRepository.findById(request.vehicleId),
-            this.mechanicApplicationRepository.findByUserId(
-                request.assignedMechanicId
-            ),
-            this.inspectionRepository.findByEmergencyRequestId(requestId),
-            this.estimateRepository.findAllByEmergencyRequestId(requestId),
-            this.emergencyPaymentRepository.findLatestByEmergencyRequestId(
-                requestId
-            ),
-            this.repairRepository.findByEmergencyRequestId(requestId),
-        ]);
+        // Prefer the persisted service report stored in MongoDB
+        if (this.serviceReportRepository) {
+            const persisted =
+                await this.serviceReportRepository.findByEmergencyRequestId(
+                    requestId
+                );
+            if (persisted) {
+                return persisted.toObject();
+            }
+        }
 
-        if (
-            !customer ||
-            !mechanic ||
-            !vehicle ||
-            !inspection ||
-            estimates.length === 0 ||
-            !payment ||
-            payment.status !== "paid" ||
-            !repair ||
-            repair.status !== "completed"
-        ) {
+        // Backward-compatible backfill for requests completed before report persistence was introduced
+        const repair =
+            await this.repairRepository.findByEmergencyRequestId(requestId);
+        if (!repair || repair.status !== "completed") {
             throw new ConflictError(
                 "Incomplete emergency workflow records for service report",
                 "INCOMPLETE_SERVICE_REPORT"
             );
         }
 
-        const paidEstimate =
-            estimates.find((e) => e.id === payment.estimateId) ?? estimates[0]!;
+        const reportEntity = await buildEmergencyServiceReport(
+            {
+                emergencyRequestRepository: this.emergencyRequestRepository,
+                userRepository: this.userRepository,
+                vehicleRepository: this.vehicleRepository,
+                mechanicApplicationRepository:
+                    this.mechanicApplicationRepository,
+                inspectionRepository: this.inspectionRepository,
+                estimateRepository: this.estimateRepository,
+                emergencyPaymentRepository: this.emergencyPaymentRepository,
+                fileStorageService: this.fileStorageService,
+            },
+            {
+                request,
+                repair,
+                ...(request.completedAt
+                    ? { completedAt: request.completedAt }
+                    : {}),
+            }
+        );
 
-        let vehicleImage = vehicle.vehicleImage;
-        if (
-            vehicleImage &&
-            this.fileStorageService &&
-            !/^https?:\/\//i.test(vehicleImage)
-        ) {
+        if (this.serviceReportRepository) {
             try {
-                vehicleImage = await this.fileStorageService.getUrl(vehicleImage);
+                const saved =
+                    await this.serviceReportRepository.create(reportEntity);
+                return saved.toObject();
             } catch {
-                // Keep stored key if signing fails
+                const existing =
+                    await this.serviceReportRepository.findByEmergencyRequestId(
+                        requestId
+                    );
+                if (existing) {
+                    return existing.toObject();
+                }
             }
         }
 
-        return {
-            reportReference: `EM-${request.id!.slice(-6).toUpperCase()}`,
-            emergencyRequestId: request.id!,
-            serviceDate: request.createdAt ?? new Date(),
-            completedAt: repair.completedAt ?? request.completedAt ?? new Date(),
-            issueCategory: request.emergencyIssueCategory,
-            issueTitle: request.issueTitle,
-            ...(request.issueDescription !== undefined
-                ? { issueDescription: request.issueDescription }
-                : {}),
-            ...(request.location.address !== undefined
-                ? { serviceAddress: request.location.address }
-                : {}),
-            latitude: request.location.latitude,
-            longitude: request.location.longitude,
-            customer: {
-                userId: customer.userId!,
-                fullName: customer.fullName,
-                email: customer.email,
-                phoneNumber: customer.phoneNumber,
-            },
-            mechanic: {
-                mechanicId: mechanic.userId!,
-                fullName: mechanic.fullName,
-                email: mechanic.email,
-                phoneNumber: mechanic.phoneNumber,
-                ...(mechanicApp?.workshopName
-                    ? { workshopName: mechanicApp.workshopName }
-                    : {}),
-            },
-            vehicle: {
-                vehicleId: vehicle.id!,
-                brand: vehicle.brand,
-                model: vehicle.model,
-                registrationNumber: vehicle.registrationNumber,
-                vehicleType: vehicle.vehicleType,
-                year: vehicle.year,
-                fuelType: vehicle.fuelType,
-                color: vehicle.color,
-                ...(vehicleImage ? { vehicleImage } : {}),
-            },
-            inspection,
-            approvedEstimate: paidEstimate,
-            estimateHistoryCount: estimates.length,
-            payment: {
-                paymentId: payment.id!,
-                status: payment.status,
-                amount: payment.amount,
-                currency: payment.currency,
-                razorpayOrderId: payment.razorpayOrderId,
-                ...(payment.razorpayPaymentId
-                    ? { razorpayPaymentId: payment.razorpayPaymentId }
-                    : {}),
-                ...(payment.paidAt ? { paidAt: payment.paidAt } : {}),
-            },
-            repair,
-        };
+        return reportEntity.toObject();
     }
 }
-

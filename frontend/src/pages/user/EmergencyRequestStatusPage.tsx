@@ -56,6 +56,8 @@ import {
     Navigation,
     Car,
     XCircle,
+    FileText,
+    RefreshCw,
 } from "lucide-react";
 
 const STATUS_CONFIG: Record<
@@ -154,6 +156,8 @@ export default function EmergencyRequestStatusPage() {
         useState<MechanicLiveLocation | null>(null);
     const [serviceReport, setServiceReport] =
         useState<EmergencyServiceReport | null>(null);
+    const [reportLoading, setReportLoading] = useState(false);
+    const [reportError, setReportError] = useState("");
     const [cancelling, setCancelling] = useState(false);
     const [cancelReason, setCancelReason] = useState("");
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
@@ -197,6 +201,21 @@ export default function EmergencyRequestStatusPage() {
         void fetchStatus();
     }, [fetchStatus]);
 
+    const loadServiceReport = useCallback(async () => {
+        if (!requestId) return;
+        setReportLoading(true);
+        setReportError("");
+        try {
+            const report =
+                await emergencyRequestService.getServiceReport(requestId);
+            setServiceReport(report);
+        } catch (err) {
+            setReportError(getApiErrorMessage(err));
+        } finally {
+            setReportLoading(false);
+        }
+    }, [requestId]);
+
     useEffect(() => {
         if (!requestId || data?.request.status !== "completed") {
             return;
@@ -205,10 +224,15 @@ export default function EmergencyRequestStatusPage() {
         emergencyRequestService
             .getServiceReport(requestId)
             .then((report) => {
-                if (active) setServiceReport(report);
+                if (active) {
+                    setServiceReport(report);
+                    setReportError("");
+                }
             })
-            .catch(() => {
-                // Report fetch is non-fatal while status stays visible
+            .catch((err) => {
+                if (active) {
+                    setReportError(getApiErrorMessage(err));
+                }
             });
         return () => {
             active = false;
@@ -680,8 +704,60 @@ export default function EmergencyRequestStatusPage() {
             )}
 
             {/* Completed Service Report & Invoice */}
-            {request.status === "completed" && serviceReport && (
-                <EmergencyServiceReportCard report={serviceReport} />
+            {request.status === "completed" && (
+                <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-xs">
+                        <span className="font-semibold text-emerald-400">
+                            Emergency service completed. Your final invoice &amp;
+                            service report is ready.
+                        </span>
+                        <Link
+                            to={`/user/emergency-requests/${request.id ?? request._id ?? requestId}/report`}
+                        >
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="gap-1.5"
+                            >
+                                <FileText className="size-3.5" />
+                                Open Full Service Report
+                            </Button>
+                        </Link>
+                    </div>
+
+                    {reportLoading && !serviceReport && (
+                        <Card>
+                            <CardContent className="flex items-center justify-center gap-2 p-6 text-xs text-muted-foreground">
+                                <Loader2 className="size-4 animate-spin text-primary" />
+                                Loading service report…
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {reportError && !serviceReport && (
+                        <Card className="border-destructive/30 bg-destructive/5">
+                            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+                                <span className="text-destructive">
+                                    Unable to load service report: {reportError}
+                                </span>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => void loadServiceReport()}
+                                    className="gap-1.5"
+                                >
+                                    <RefreshCw className="size-3.5" />
+                                    Retry
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {serviceReport && (
+                        <EmergencyServiceReportCard report={serviceReport} />
+                    )}
+                </div>
             )}
 
             {/* Request & Vehicle Details */}

@@ -131,6 +131,7 @@ import {
     MongoEmergencyInspectionRepository,
     MongoEmergencyPaymentRepository,
     MongoEmergencyRepairRepository,
+    MongoEmergencyServiceReportRepository,
 } from "../infrastructure/repositories/MongoEmergencyWorkflowRepositories.js";
 import { CancelEmergencyRequestUseCase } from "../application/useCase/emergency/CancelEmergencyRequestUseCase.js";
 import {
@@ -337,6 +338,7 @@ const emergencyInspectionRepository = new MongoEmergencyInspectionRepository();
 const emergencyEstimateRepository = new MongoEmergencyEstimateRepository();
 const emergencyPaymentRepository = new MongoEmergencyPaymentRepository();
 const emergencyRepairRepository = new MongoEmergencyRepairRepository();
+const emergencyServiceReportRepository = new MongoEmergencyServiceReportRepository();
 
 const emergencyNotificationService = new SocketMechanicNotificationService();
 const createEmergencyRequestValidator = new CreateEmerencyRequestValidator();
@@ -635,7 +637,17 @@ const completeRepairUseCase = new CompleteEmergencyRepairUseCase(
     emergencyRepairRepository,
     transactionMapper,
     mechanicLocationStore,
-    emergencyNotificationService
+    emergencyNotificationService,
+    {
+        userRepository,
+        vehicleRepository: vehiceRepository,
+        mechanicApplicationRepository,
+        inspectionRepository: emergencyInspectionRepository,
+        estimateRepository: emergencyEstimateRepository,
+        emergencyPaymentRepository,
+        serviceReportRepository: emergencyServiceReportRepository,
+        fileStorageService: s3StorageService,
+    }
 )
 
 const getEmergencyServiceReportUseCase = new GetEmergencyServiceReportUseCase(
@@ -647,7 +659,8 @@ const getEmergencyServiceReportUseCase = new GetEmergencyServiceReportUseCase(
     emergencyEstimateRepository,
     emergencyPaymentRepository,
     emergencyRepairRepository,
-    s3StorageService
+    s3StorageService,
+    emergencyServiceReportRepository
 )
 
 export const emergencyWorkflowController = new EmergencyWorkflowController(

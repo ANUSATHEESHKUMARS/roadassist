@@ -156,11 +156,17 @@ export const mechanicEmergencyService = {
     ): Promise<{
         request: EmergencyRequestDetail;
         repair: EmergencyRepairDetail;
+        serviceReport?: EmergencyServiceReport;
+        serviceReportId?: string;
+        reportReference?: string;
     }> {
         const response = await apiClient.post<
             ApiResponse<{
                 request: EmergencyRequestDetail;
                 repair: EmergencyRepairDetail;
+                serviceReport?: EmergencyServiceReport;
+                serviceReportId?: string;
+                reportReference?: string;
             }>
         >(API_ROUTES.MECHANIC.COMPLETE_REPAIR(requestId), payload);
         return response.data.data;

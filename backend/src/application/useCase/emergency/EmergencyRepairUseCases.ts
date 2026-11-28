@@ -4,7 +4,11 @@ import type {
     IEmergencyInspectionRepository,
     IEmergencyPaymentRepository,
     IEmergencyRepairRepository,
+    IEmergencyServiceReportRepository,
 } from "../../../domain/repositories/IEmergencyWorkflowRepositories.js";
+import type { IMechanicApplicationRepository } from "../../../domain/repositories/IMechanicApplicationRepository.js";
+import type { IUserRepository } from "../../../domain/repositories/IUserRepository.js";
+import type { IVehicleRepository } from "../../../domain/repositories/IVehicleRepository.js";
 import type { EmergencyRequest } from "../../../domain/User/entities/EmergencyRequest.js";
 import {
     EmergencyRepair,
@@ -15,8 +19,10 @@ import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { ConflictError } from "../../../shared/errors/ConflitError.js";
 import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
+import type { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import type {
     CompleteRepairDto,
+    EmergencyServiceReportDto,
     UpdateRepairProgressDto,
 } from "../../dtos/emergency/EmergencyWorkflowDtos.js";
 import type {
@@ -26,6 +32,7 @@ import type {
 } from "../../interfaces/emergency/IEmergencyWorkflowUseCases.js";
 import type { IMechanicLocationStore } from "../../interfaces/mechanic/IMechanicLocationStore.js";
 import type { IMechanicNotificationService } from "../../interfaces/mechanic/IMechanicNotificationService.js";
+import { buildEmergencyServiceReport } from "../../services/EmergencyServiceReportBuilder.js";
 
 export class StartEmergencyRepairUseCase
     implements IStartEmergencyRepairUseCase
@@ -198,6 +205,17 @@ export class UpdateEmergencyRepairProgressUseCase
     }
 }
 
+export interface CompleteEmergencyRepairReportDeps {
+    userRepository: IUserRepository;
+    vehicleRepository: IVehicleRepository;
+    mechanicApplicationRepository: IMechanicApplicationRepository;
+    inspectionRepository: IEmergencyInspectionRepository;
+    estimateRepository: IEmergencyEstimateRepository;
+    emergencyPaymentRepository: IEmergencyPaymentRepository;
+    serviceReportRepository: IEmergencyServiceReportRepository;
+    fileStorageService?: IFileStorageService;
+}
+
 export class CompleteEmergencyRepairUseCase
     implements ICompleteEmergencyRepairUseCase
 {
@@ -206,14 +224,21 @@ export class CompleteEmergencyRepairUseCase
         private readonly repairRepository: IEmergencyRepairRepository,
         private readonly transactionManager: ITransactionManager,
         private readonly locationStore?: IMechanicLocationStore,
-        private readonly notificationService?: IMechanicNotificationService
+        private readonly notificationService?: IMechanicNotificationService,
+        private readonly reportDeps?: CompleteEmergencyRepairReportDeps
     ) {}
 
     async execute(
         requestId: string,
         mechanicId: string,
         dto: CompleteRepairDto
-    ): Promise<{ request: EmergencyRequest; repair: EmergencyRepair }> {
+    ): Promise<{
+        request: EmergencyRequest;
+        repair: EmergencyRepair;
+        serviceReport?: EmergencyServiceReportDto;
+        serviceReportId?: string;
+        reportReference?: string;
+    }> {
         if (
             !dto ||
             typeof dto.workPerformed !== "string" ||
@@ -294,13 +319,59 @@ export class CompleteEmergencyRepairUseCase
                 );
             }
 
+            let persistedReportDto: EmergencyServiceReportDto | undefined;
+            if (this.reportDeps) {
+                const existingReport =
+                    await this.reportDeps.serviceReportRepository.findByEmergencyRequestId(
+                        requestId,
+                        tx
+                    );
+
+                if (existingReport) {
+                    persistedReportDto = existingReport.toObject();
+                } else {
+                    const reportEntity = await buildEmergencyServiceReport(
+                        {
+                            emergencyRequestRepository:
+                                this.emergencyRequestRepository,
+                            userRepository: this.reportDeps.userRepository,
+                            vehicleRepository: this.reportDeps.vehicleRepository,
+                            mechanicApplicationRepository:
+                                this.reportDeps.mechanicApplicationRepository,
+                            inspectionRepository:
+                                this.reportDeps.inspectionRepository,
+                            estimateRepository:
+                                this.reportDeps.estimateRepository,
+                            emergencyPaymentRepository:
+                                this.reportDeps.emergencyPaymentRepository,
+                            fileStorageService:
+                                this.reportDeps.fileStorageService,
+                        },
+                        {
+                            request,
+                            repair: completedRepair,
+                            completedAt: now,
+                            transaction: tx,
+                        }
+                    );
+
+                    const savedReport =
+                        await this.reportDeps.serviceReportRepository.create(
+                            reportEntity,
+                            tx
+                        );
+                    persistedReportDto = savedReport.toObject();
+                }
+            }
+
             const completedRequest =
                 await this.emergencyRequestRepository.updateAssignedRequestStatus(
                     requestId,
                     mechanicId,
                     "arrived",
                     "completed",
-                    { completedAt: now }
+                    { completedAt: now },
+                    tx
                 );
 
             if (!completedRequest) {
@@ -309,7 +380,19 @@ export class CompleteEmergencyRepairUseCase
                 );
             }
 
-            return { request: completedRequest, repair: completedRepair };
+            return {
+                request: completedRequest,
+                repair: completedRepair,
+                ...(persistedReportDto
+                    ? {
+                          serviceReport: persistedReportDto,
+                          ...(persistedReportDto.id
+                              ? { serviceReportId: persistedReportDto.id }
+                              : {}),
+                          reportReference: persistedReportDto.reportReference,
+                      }
+                    : {}),
+            };
         });
 
         if (this.locationStore) {
@@ -321,7 +404,15 @@ export class CompleteEmergencyRepairUseCase
                 result.request,
                 {
                     eventName: "emergency_repair_updated",
-                    extraPayload: { repair: result.repair.toObject() },
+                    extraPayload: {
+                        repair: result.repair.toObject(),
+                        ...(result.serviceReportId
+                            ? { serviceReportId: result.serviceReportId }
+                            : {}),
+                        ...(result.reportReference
+                            ? { reportReference: result.reportReference }
+                            : {}),
+                    },
                 }
             );
         }

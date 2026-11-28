@@ -12,6 +12,7 @@ import type {
     EmergencyRepair,
     EmergencyRepairProps,
     EmergencyRepairStatus,
+    EmergencyServiceReport,
     RepairProgressLog,
 } from "../User/entities/EmergencyWorkflow.js";
 
@@ -129,5 +130,17 @@ export interface IEmergencyRepairRepository {
         updates?: Partial<EmergencyRepairProps>,
         transaction?: ITransactionContext
     ): Promise<EmergencyRepair | null>;
+}
+
+export interface IEmergencyServiceReportRepository {
+    create(
+        report: EmergencyServiceReport,
+        transaction?: ITransactionContext
+    ): Promise<EmergencyServiceReport>;
+
+    findByEmergencyRequestId(
+        emergencyRequestId: string,
+        transaction?: ITransactionContext
+    ): Promise<EmergencyServiceReport | null>;
 }
 

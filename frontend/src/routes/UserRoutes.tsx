@@ -18,6 +18,7 @@ import UserEmergencyRequestsListPage from "@/pages/user/UserEmergencyRequestsLis
 import CustomerBookingsPage from "@/pages/user/CustomerBookingsPage";
 import BookingDetailsPage from "@/pages/user/BookingDetailsPage";
 import ScheduledBookingPage from "@/pages/user/ScheduledBookingPage";
+import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPage";
 
 export const userRoutes: RouteObject[] = [
     {
@@ -65,6 +66,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "emergency-requests/:requestId",
                                 element: <EmergencyRequestStatusPage />,
+                            },
+                            {
+                                path: "emergency-requests/:requestId/report",
+                                element: <EmergencyServiceReportPage portal="user" />,
                             },
                             {
                                 path: "bookings",

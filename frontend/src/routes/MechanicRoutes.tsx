@@ -13,6 +13,7 @@ import { MechanicScheduleSuccessPage } from "@/pages/mechanic/MechanicScheduleSu
 import { MechanicServiceLocationPage } from "@/pages/mechanic/MechanicServiceLocation";
 import MechanicBookingsPage from "@/pages/mechanic/MechanicBookingsPage";
 import MechanicBookingDetailsPage from "@/pages/mechanic/MechanicBookingDetailsPage";
+import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPage";
 
 
 export const mechanicRoutes: RouteObject[] = [
@@ -46,6 +47,10 @@ export const mechanicRoutes: RouteObject[] = [
                             {
                                 path: "/mechanic/emergency-requests/:requestId",
                                 element: <MechanicAcceptedRequestPage />,
+                            },
+                            {
+                                path: "/mechanic/emergency-requests/:requestId/report",
+                                element: <EmergencyServiceReportPage portal="mechanic" />,
                             },
                             {
                                 path:"/mechanic/schedule",

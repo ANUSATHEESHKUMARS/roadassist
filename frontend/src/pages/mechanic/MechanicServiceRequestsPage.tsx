@@ -249,6 +249,15 @@ export default function MechanicServiceRequestsPage() {
                     <div className="grid gap-4 lg:grid-cols-2">
                         {acceptedRequests.map((request) => {
                             const requestId = request.id ?? request._id ?? "";
+                            const isCompleted = request.status === "completed";
+                            const statusBadgeLabel =
+                                request.status === "completed"
+                                    ? "Completed"
+                                    : request.status === "arrived"
+                                      ? "Arrived"
+                                      : request.status === "on_the_way"
+                                        ? "On the Way"
+                                        : "Accepted";
 
                             return (
                                 <Card key={requestId} className="border-border">
@@ -258,8 +267,14 @@ export default function MechanicServiceRequestsPage() {
                                                 {request.issueTitle}
                                             </CardTitle>
 
-                                            <span className="rounded-full bg-green-500/10 px-2 py-1 text-xs font-medium text-green-500">
-                                                Accepted
+                                            <span
+                                                className={`rounded-full px-2 py-1 text-xs font-medium ${
+                                                    isCompleted
+                                                        ? "bg-emerald-500/10 text-emerald-400"
+                                                        : "bg-green-500/10 text-green-500"
+                                                }`}
+                                            >
+                                                {statusBadgeLabel}
                                             </span>
                                         </div>
                                     </CardHeader>
@@ -279,16 +294,31 @@ export default function MechanicServiceRequestsPage() {
                                             </p>
                                         </div>
 
-                                        <Button
-                                            className="w-full"
-                                            onClick={() =>
-                                                navigate(
-                                                    `/mechanic/emergency-requests/${requestId}`
-                                                )
-                                            }
-                                        >
-                                            View Request Details
-                                        </Button>
+                                        <div className="flex flex-wrap gap-2">
+                                            {isCompleted && (
+                                                <Button
+                                                    className="flex-1"
+                                                    onClick={() =>
+                                                        navigate(
+                                                            `/mechanic/emergency-requests/${requestId}/report`
+                                                        )
+                                                    }
+                                                >
+                                                    View Service Report
+                                                </Button>
+                                            )}
+                                            <Button
+                                                variant={isCompleted ? "outline" : "default"}
+                                                className="flex-1"
+                                                onClick={() =>
+                                                    navigate(
+                                                        `/mechanic/emergency-requests/${requestId}`
+                                                    )
+                                                }
+                                            >
+                                                View Request Details
+                                            </Button>
+                                        </div>
                                     </CardContent>
                                 </Card>
                             );

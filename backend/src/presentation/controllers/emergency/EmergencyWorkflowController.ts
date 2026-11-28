@@ -274,12 +274,24 @@ export class EmergencyWorkflowController {
         const response: CommonResponse<{
             request: typeof result.request;
             repair: ReturnType<typeof result.repair.toObject>;
+            serviceReport?: typeof result.serviceReport;
+            serviceReportId?: string;
+            reportReference?: string;
         }> = {
             success: true,
             message: "Repair completed successfully",
             data: {
                 request: result.request,
                 repair: result.repair.toObject(),
+                ...(result.serviceReport
+                    ? { serviceReport: result.serviceReport }
+                    : {}),
+                ...(result.serviceReportId
+                    ? { serviceReportId: result.serviceReportId }
+                    : {}),
+                ...(result.reportReference
+                    ? { reportReference: result.reportReference }
+                    : {}),
             },
         };
         res.status(HttpStatusCode.OK).json(response);

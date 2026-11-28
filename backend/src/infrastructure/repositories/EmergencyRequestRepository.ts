@@ -1,4 +1,6 @@
 import { Types } from "mongoose";
+import type { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js";
+import { MongoTransactionContext } from "../databases/MongoTransactionContext.js";
 import { IEmergencyRequestRepository } from "../../domain/repositories/IEmergencyRequestRepository.js";
 import { EmergencyRequest, EmergencyRequestStatus } from "../../domain/User/entities/EmergencyRequest.js";
 import { EmergencyRequestModel } from "../databases/models/EmergencyRequestModel.js";
@@ -470,7 +472,8 @@ async findNearbyPending(
             travelStartedAt: Date;
             arrivedAt: Date;
             completedAt: Date;
-        }>
+        }>,
+        transaction?: ITransactionContext
     ): Promise<EmergencyRequest | null> {
 
         if (
@@ -479,6 +482,11 @@ async findNearbyPending(
         ) {
             return null;
         }
+
+        const session =
+            transaction instanceof MongoTransactionContext
+                ? transaction.session
+                : undefined;
 
         const setFields: Record<string, unknown> = {
             status: newStatus,
@@ -501,7 +509,8 @@ async findNearbyPending(
             },
             {
                 new: true,
-                runValidators: true
+                runValidators: true,
+                ...(session ? { session } : {}),
             }
         ).exec();
 
