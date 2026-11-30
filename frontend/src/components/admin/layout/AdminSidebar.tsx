@@ -2,6 +2,7 @@ import React from "react";
 import { NavLink } from "react-router-dom";
 import {
   Images,
+  Landmark,
   Tags,
   Users,
   Wrench,
@@ -40,7 +41,12 @@ const navItems: NavItem[] = [
     label : "Mechanic Categories",
     path : "/admin/mechanic-categories",
     icon : Tags
-  }
+  },
+  {
+    label: "Bank Verifications",
+    path: "/admin/bank-verifications",
+    icon: Landmark,
+  },
   
 ];
 

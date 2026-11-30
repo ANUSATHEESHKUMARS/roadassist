@@ -9,6 +9,7 @@ import { EmergencyVideoCallProvider } from "@/context/EmergencyVideoCallContext"
 
 export const MechanicLayout: React.FC = () => {
     const [newRequestCount, setNewRequestCount] = useState(0);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const notifiedRequestIds = useRef(new Set<string>());
 
@@ -89,10 +90,16 @@ export const MechanicLayout: React.FC = () => {
         <EmergencyVideoCallProvider role="mechanic">
             <div className="min-h-screen bg-background text-foreground">
                 <div className="flex min-h-screen">
-                    <MechanicSidebar newRequestCount={newRequestCount} />
+                    <MechanicSidebar
+                        newRequestCount={newRequestCount}
+                        isOpen={sidebarOpen}
+                        onClose={() => setSidebarOpen(false)}
+                    />
 
                     <div className="flex min-w-0 flex-1 flex-col">
-                        <MechanicHeader />
+                        <MechanicHeader
+                            onOpenMenu={() => setSidebarOpen(true)}
+                        />
 
                         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
                             <Outlet />

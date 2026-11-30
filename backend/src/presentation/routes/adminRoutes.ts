@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminController, auth, mechaniccategoryController, reviewMechanicSpecializationController, uploadMediaController } from "../../di/container.js";
+import { adminBankController, adminController, auth, mechaniccategoryController, reviewMechanicSpecializationController, uploadMediaController } from "../../di/container.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
@@ -47,6 +47,48 @@ adminRouter.get('/mechanic-categories',auth, asyncHandler(mechaniccategoryContro
 adminRouter.put('/mechanic-categories/:id', auth , authorizeRoles("admin"),asyncHandler(mechaniccategoryController.update))
 
 adminRouter.patch('/mechanic-categories/:id/status',auth,asyncHandler(mechaniccategoryController.updateStatus))
+
+adminRouter.get(
+    '/bank-verifications',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.listSubmissions)
+)
+
+adminRouter.get(
+    '/bank-verifications/:bankAccountId',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.getSubmissionDetails)
+)
+
+adminRouter.get(
+    '/bank-verifications/:bankAccountId/history',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.getVerificationHistory)
+)
+
+adminRouter.patch(
+    '/bank-verifications/:bankAccountId/approve',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.approveSubmission)
+)
+
+adminRouter.patch(
+    '/bank-verifications/:bankAccountId/reject',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.rejectSubmission)
+)
+
+adminRouter.patch(
+    '/bank-verifications/:bankAccountId/request-corrections',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.requestCorrections)
+)
 
 export default adminRouter
 

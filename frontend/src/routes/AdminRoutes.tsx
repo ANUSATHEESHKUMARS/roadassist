@@ -9,6 +9,7 @@ import MediaManagementPage from "@/pages/admin/MediaMangements";
 
 import MechanicApplicationsPage from "@/pages/admin/AdminMechanicpage";
 import MechanicCategoryPage from "@/pages/admin/MechanicCategoryPage";
+import AdminBankVerificationPage from "@/pages/admin/AdminBankVerificationPage";
 export const adminRoutes: RouteObject[] = [
   {
     element: <ProtectedRoute />,
@@ -36,6 +37,10 @@ export const adminRoutes: RouteObject[] = [
               {
                 path:"mechanic-categories",
                 element:<MechanicCategoryPage/>
+              },
+              {
+                path: "bank-verifications",
+                element: <AdminBankVerificationPage />
               }
             ],
           },

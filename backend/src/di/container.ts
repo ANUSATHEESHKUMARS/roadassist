@@ -156,6 +156,22 @@ import {
 import { GetEmergencyServiceReportUseCase } from "../application/useCase/emergency/GetEmergencyServiceReportUseCase.js";
 import { EmergencyWorkflowController } from "../presentation/controllers/emergency/EmergencyWorkflowController.js";
 import { EmergencyCallSocketHandler } from "../presentation/socket/EmergencyCallSocketHandler.js";
+import { AesBankEncryptionService } from "../infrastructure/services/AesBankEncryptionService.js";
+import { MongoMechanicBankAccountRepository } from "../infrastructure/repositories/MongoMechanicBankAccountRepository.js";
+import {
+    GetMyMechanicBankDetailsUseCase,
+    UpsertMechanicBankDetailsUseCase,
+} from "../application/useCase/mechanic/MechanicBankUseCases.js";
+import {
+    ApproveMechanicBankDetailsUseCase,
+    GetAdminBankSubmissionDetailsUseCase,
+    GetAdminBankSubmissionsUseCase,
+    GetMechanicBankVerificationHistoryUseCase,
+    RejectMechanicBankDetailsUseCase,
+    RequestMechanicBankCorrectionsUseCase,
+} from "../application/useCase/admin/AdminBankVerificationUseCases.js";
+import { MechanicBankController } from "../presentation/controllers/mechanic/MechanicBankController.js";
+import { AdminBankController } from "../presentation/controllers/admin/AdminBankController.js";
 
 // ─── Infrastructure Layer (Repositories & Services) ─────────────────────────
 
@@ -840,5 +856,60 @@ export const mechanicScheduleController =
         getMechanicScheduleUseCase,
         updateMechanicSceduleUseCase
     );
+
+const bankEncryptionService = new AesBankEncryptionService();
+const mechanicBankAccountRepository = new MongoMechanicBankAccountRepository();
+
+const getMyMechanicBankDetailsUseCase = new GetMyMechanicBankDetailsUseCase(
+    mechanicBankAccountRepository,
+    userRepository
+);
+const upsertMechanicBankDetailsUseCase = new UpsertMechanicBankDetailsUseCase(
+    mechanicBankAccountRepository,
+    userRepository,
+    bankEncryptionService
+);
+
+export const mechanicBankController = new MechanicBankController(
+    getMyMechanicBankDetailsUseCase,
+    upsertMechanicBankDetailsUseCase
+);
+
+const getAdminBankSubmissionsUseCase = new GetAdminBankSubmissionsUseCase(
+    mechanicBankAccountRepository,
+    userRepository
+);
+const getAdminBankSubmissionDetailsUseCase =
+    new GetAdminBankSubmissionDetailsUseCase(
+        mechanicBankAccountRepository,
+        userRepository
+    );
+const approveMechanicBankDetailsUseCase =
+    new ApproveMechanicBankDetailsUseCase(
+        mechanicBankAccountRepository,
+        userRepository
+    );
+const rejectMechanicBankDetailsUseCase = new RejectMechanicBankDetailsUseCase(
+    mechanicBankAccountRepository,
+    userRepository
+);
+const requestMechanicBankCorrectionsUseCase =
+    new RequestMechanicBankCorrectionsUseCase(
+        mechanicBankAccountRepository,
+        userRepository
+    );
+const getMechanicBankVerificationHistoryUseCase =
+    new GetMechanicBankVerificationHistoryUseCase(
+        mechanicBankAccountRepository
+    );
+
+export const adminBankController = new AdminBankController(
+    getAdminBankSubmissionsUseCase,
+    getAdminBankSubmissionDetailsUseCase,
+    approveMechanicBankDetailsUseCase,
+    rejectMechanicBankDetailsUseCase,
+    requestMechanicBankCorrectionsUseCase,
+    getMechanicBankVerificationHistoryUseCase
+);
 
 

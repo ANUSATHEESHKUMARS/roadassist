@@ -1,6 +1,6 @@
 
 import React from "react";
-import { Bell, ArrowLeftRight } from "lucide-react";
+import { Bell, ArrowLeftRight, Menu } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useNavigate } from "react-router-dom";
 import { handleLogout } from "@/utils/logoutHandler";
@@ -18,7 +18,13 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-export const MechanicHeader: React.FC = () => {
+interface MechanicHeaderProps {
+    onOpenMenu?: () => void;
+}
+
+export const MechanicHeader: React.FC<MechanicHeaderProps> = ({
+    onOpenMenu,
+}) => {
     const { showToast } = useToast();
     const user = useAuthStore((state) => state.user);
     const switchRole = useAuthStore((state) => state.switchRole);
@@ -70,13 +76,26 @@ export const MechanicHeader: React.FC = () => {
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background px-4 sm:px-8">
 
             {/* Left Section */}
-            <div>
-                <p className="text-sm font-semibold text-foreground">
-                    Mechanic Portal
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    Manage your roadside assistance services
-                </p>
+            <div className="flex items-center gap-3">
+                {onOpenMenu && (
+                    <button
+                        type="button"
+                        onClick={onOpenMenu}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground md:hidden"
+                        aria-label="Open navigation menu"
+                    >
+                        <Menu className="size-4" />
+                    </button>
+                )}
+
+                <div>
+                    <p className="text-sm font-semibold text-foreground">
+                        Mechanic Portal
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                        Manage your roadside assistance services
+                    </p>
+                </div>
             </div>
 
             {/* Right Section */}

@@ -5,6 +5,7 @@ import {
   uploadMediaController,
   mechanicEmergencyController,
   emergencyWorkflowController,
+  mechanicBankController,
 } from "../../di/container.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
@@ -152,6 +153,27 @@ mechanicRouter.patch(
     asyncHandler(
         mechanicApplicationController.updateServiceLocation
     )
+);
+
+mechanicRouter.get(
+    "/bank-details",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(mechanicBankController.getMyBankDetails)
+);
+
+mechanicRouter.post(
+    "/bank-details",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(mechanicBankController.upsertMyBankDetails)
+);
+
+mechanicRouter.put(
+    "/bank-details",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(mechanicBankController.upsertMyBankDetails)
 );
 
 export default mechanicRouter;

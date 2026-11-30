@@ -71,6 +71,7 @@ const API_ROUTES = {
       `/mechanic/emergency-requests/${requestId}/repair/complete`,
     SERVICE_REPORT: (requestId: string) =>
       `/mechanic/emergency-requests/${requestId}/service-report`,
+    BANK_DETAILS: "/mechanic/bank-details",
   },
 
   ADMIN: {
@@ -111,6 +112,19 @@ const API_ROUTES = {
     UPDATE_STATUS: (categoryId: string) =>
         `/admin/mechanic-categories/${categoryId}/status`,
 },
+    BANK_VERIFICATIONS: {
+      BASE: "/admin/bank-verifications",
+      BY_ID: (bankAccountId: string) =>
+        `/admin/bank-verifications/${bankAccountId}`,
+      HISTORY: (bankAccountId: string) =>
+        `/admin/bank-verifications/${bankAccountId}/history`,
+      APPROVE: (bankAccountId: string) =>
+        `/admin/bank-verifications/${bankAccountId}/approve`,
+      REJECT: (bankAccountId: string) =>
+        `/admin/bank-verifications/${bankAccountId}/reject`,
+      REQUEST_CORRECTIONS: (bankAccountId: string) =>
+        `/admin/bank-verifications/${bankAccountId}/request-corrections`,
+    },
   },
   SUPERADMIN: {
     ADMINS: "/superadmin/admins",
