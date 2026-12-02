@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import type { IAdminJobMonitorNotifier } from "../../application/interfaces/admin/IAdminJobMonitorNotifier.js";
 import { EmergencyRequest } from "../../domain/User/entities/EmergencyRequest.js";
 import {
     EmergencyMechanicSummary,
@@ -10,7 +11,8 @@ export class SocketMechanicNotificationService
     implements IMechanicNotificationService {
 
     constructor(
-        private io?: Server
+        private io?: Server,
+        private readonly adminJobMonitorNotifier?: IAdminJobMonitorNotifier
     ) {}
 
     setServer(io: Server): void {
@@ -62,6 +64,17 @@ export class SocketMechanicNotificationService
             requestId,
             assignedMechanicId,
         });
+
+        try {
+            this.adminJobMonitorNotifier?.notifyJobUpdated({
+                jobType: "emergency",
+                jobId: requestId,
+                status: "assigned",
+                event: "emergency_request_taken",
+            });
+        } catch {
+            // Non-blocking admin monitoring broadcast
+        }
     }
 
     async notifyCustomerRequestUpdated(
@@ -91,6 +104,17 @@ export class SocketMechanicNotificationService
 
         if (options?.eventName && options.eventName !== "emergency_status_updated") {
             this.io.to(userRoom).to(trackingRoom).emit(options.eventName, basePayload);
+        }
+
+        try {
+            this.adminJobMonitorNotifier?.notifyJobUpdated({
+                jobType: "emergency",
+                jobId: request.id,
+                status: request.status,
+                event: options?.eventName ?? "emergency_status_updated",
+            });
+        } catch {
+            // Non-blocking admin monitoring broadcast
         }
     }
 

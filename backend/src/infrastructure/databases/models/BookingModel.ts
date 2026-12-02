@@ -244,6 +244,18 @@ bookingSchema.index({
     reservationExpiresAt: 1,
 });
 
+// Admin job monitoring overview & sorting lookup
+bookingSchema.index({
+    bookingType: 1,
+    status: 1,
+    createdAt: -1,
+});
+
+bookingSchema.index({
+    bookingType: 1,
+    createdAt: -1,
+});
+
 export const BookingModel = model<IBookingDocument>(
     "Booking",
     bookingSchema

@@ -50,10 +50,11 @@ export const socketAuthMiddleware = (
                 return next(new Error("Invalid active role"));
             }
 
-            // Allow only mechanics and customers.
+            // Allow mechanics, customers, and active admins (exclude superadmin).
             if (
                 user.activeRole !== "mechanic" &&
-                user.activeRole !== "user"
+                user.activeRole !== "user" &&
+                user.activeRole !== "admin"
             ) {
                 return next(new Error("Socket access not allowed"));
             }

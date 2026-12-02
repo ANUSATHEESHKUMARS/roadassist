@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminBankController, adminController, auth, mechaniccategoryController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
+import { adminBankController, adminController, adminJobController, auth, mechaniccategoryController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
@@ -102,6 +102,41 @@ adminRouter.get(
     auth,
     authorizeRoles("admin"),
     asyncHandler(walletDashboardController.getAdminCommissionTransactions)
+)
+
+adminRouter.get(
+    '/jobs/stats',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getStats)
+)
+
+adminRouter.get(
+    '/jobs/emergency/:requestId/service-report',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getEmergencyServiceReport)
+)
+
+adminRouter.get(
+    '/jobs/emergency/:requestId/live-location',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getEmergencyLiveLocation)
+)
+
+adminRouter.get(
+    '/jobs/:jobType/:jobId',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getJobDetails)
+)
+
+adminRouter.get(
+    '/jobs',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.listJobs)
 )
 
 export default adminRouter

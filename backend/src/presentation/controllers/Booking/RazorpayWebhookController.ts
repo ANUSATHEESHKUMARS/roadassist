@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.js";
 import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
 import { IHandlePaymentWebhookUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.js";
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
@@ -8,7 +9,8 @@ type RequestWithRawBody = Request & { rawBody?: Buffer };
 
 export class RazorpayWebhookController {
     constructor(
-        private readonly handlePaymentWebhookUseCase: IHandlePaymentWebhookUseCase
+        private readonly handlePaymentWebhookUseCase: IHandlePaymentWebhookUseCase,
+        private readonly adminJobMonitorNotifier?: IAdminJobMonitorNotifier
     ) {}
 
     handle = async (req: Request, res: Response): Promise<void> => {
@@ -29,6 +31,31 @@ export class RazorpayWebhookController {
             signature,
             req.body
         );
+
+        if (result.processed) {
+            try {
+                const notes = req.body?.payload?.payment?.entity?.notes;
+                const bookingId =
+                    typeof notes?.bookingId === "string"
+                        ? notes.bookingId
+                        : undefined;
+                const emergencyRequestId =
+                    typeof notes?.emergencyRequestId === "string"
+                        ? notes.emergencyRequestId
+                        : undefined;
+                const jobId = bookingId ?? emergencyRequestId;
+
+                if (jobId) {
+                    this.adminJobMonitorNotifier?.notifyJobUpdated({
+                        jobType: bookingId ? "scheduled" : "emergency",
+                        jobId,
+                        event: result.event,
+                    });
+                }
+            } catch {
+                // Non-blocking admin monitoring notification
+            }
+        }
 
         const response: CommonResponse<typeof result> = {
             success: true,

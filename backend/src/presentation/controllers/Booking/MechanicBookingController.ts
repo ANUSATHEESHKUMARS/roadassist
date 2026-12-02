@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.js";
 import {
     GetMechanicBookingsQueryDto,
     MechanicBookingFilterTab,
@@ -33,7 +34,8 @@ export class MechanicBookingController {
         private readonly getMechanicBookingsUseCase: IGetMechanicBookingsUseCase,
         private readonly getBookingDetailsUseCase: IGetBookingDetailsUseCase,
         private readonly startMechanicBookingUseCase: IStartMechanicBookingUseCase,
-        private readonly completeMechanicBookingUseCase: ICompleteMechanicBookingUseCase
+        private readonly completeMechanicBookingUseCase: ICompleteMechanicBookingUseCase,
+        private readonly adminJobMonitorNotifier?: IAdminJobMonitorNotifier
     ) {}
 
     getBookings = async (req: Request, res: Response): Promise<void> => {
@@ -114,6 +116,17 @@ export class MechanicBookingController {
             bookingId
         );
 
+        try {
+            this.adminJobMonitorNotifier?.notifyJobUpdated({
+                jobType: "scheduled",
+                jobId: result.bookingId,
+                status: result.status,
+                event: "booking_started",
+            });
+        } catch {
+            // Non-blocking admin monitoring notification
+        }
+
         const response: CommonResponse<typeof result> = {
             success: true,
             message: "Service started successfully",
@@ -134,6 +147,17 @@ export class MechanicBookingController {
             mechanicId,
             bookingId
         );
+
+        try {
+            this.adminJobMonitorNotifier?.notifyJobUpdated({
+                jobType: "scheduled",
+                jobId: result.bookingId,
+                status: result.status,
+                event: "booking_completed",
+            });
+        } catch {
+            // Non-blocking admin monitoring notification
+        }
 
         const response: CommonResponse<typeof result> = {
             success: true,

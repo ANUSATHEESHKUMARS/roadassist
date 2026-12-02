@@ -1,4 +1,14 @@
 import { LoginUserUseCase } from "../application/useCase/auth/LoginUserUseCase.js";
+import { AdminJobController } from "../presentation/controllers/admin/AdminJobController.js";
+import {
+    GetAdminEmergencyLiveLocationUseCase,
+    GetAdminEmergencyServiceReportUseCase,
+    GetAdminJobDetailsUseCase,
+    GetAdminJobOverviewStatsUseCase,
+    GetAdminJobsUseCase,
+} from "../application/useCase/admin/AdminJobMonitoringUseCases.js";
+import { MongoAdminJobMonitoringRepository } from "../infrastructure/repositories/admin/MongoAdminJobMonitoringRepository.js";
+import { SocketAdminJobMonitorNotifier } from "../infrastructure/services/SocketAdminJobMonitorNotifier.js";
 import { RegisterUserUseCase } from "../application/useCase/auth/RegisterUserUseCase.js";
 import { SendOtpUseCase } from "../application/useCase/auth/SendOtpUseCase.js";
 import { VerifyOtpUseCase } from "../application/useCase/auth/VerifyOtpUseCase.js";
@@ -357,18 +367,23 @@ const bookingRepository = new BookingRepository()
 const razorpayService = new RazorpayService()
 export const mechanicLocationStore = new RedisMechanicLocationStore()
 
-const emergencyRequestRepository = new EmergencyRequestRepository();
+export const emergencyRequestRepository = new EmergencyRequestRepository();
 const emergencyInspectionRepository = new MongoEmergencyInspectionRepository();
 const emergencyEstimateRepository = new MongoEmergencyEstimateRepository();
 const emergencyPaymentRepository = new MongoEmergencyPaymentRepository();
 const emergencyRepairRepository = new MongoEmergencyRepairRepository();
 const emergencyServiceReportRepository = new MongoEmergencyServiceReportRepository();
 
-const emergencyNotificationService = new SocketMechanicNotificationService();
+const adminJobMonitorNotifier = new SocketAdminJobMonitorNotifier();
+const emergencyNotificationService = new SocketMechanicNotificationService(
+    undefined,
+    adminJobMonitorNotifier
+);
 const createEmergencyRequestValidator = new CreateEmerencyRequestValidator();
 
 export function createEmergencyDependencies(io: Server) {
     emergencyNotificationService.setServer(io);
+    adminJobMonitorNotifier.setServer(io);
 
     const createEmergencyRequestUseCase =
         new CreateEmergencyRequestUseCase(
@@ -385,7 +400,8 @@ export function createEmergencyDependencies(io: Server) {
 
     const createEmergencyRequestController =
         new CreateEmergencyRequestController(
-            createEmergencyRequestUseCase
+            createEmergencyRequestUseCase,
+            adminJobMonitorNotifier
         );
 
     const emergencyCallSocketHandler =
@@ -838,7 +854,8 @@ export const discoverMechanicsController = new DiscoverMechanicsController(
 )
 
 export const createReservationController = new CreateReservationController(
-    createBookingReservationUseCase
+    createBookingReservationUseCase,
+    adminJobMonitorNotifier
 )
 
 export const createPaymentOrderController = new CreatePaymentOrderController(
@@ -846,7 +863,8 @@ export const createPaymentOrderController = new CreatePaymentOrderController(
 )
 
 export const verifyPaymentController = new VerifyPaymentController(
-    verifyPaymentUseCase
+    verifyPaymentUseCase,
+    adminJobMonitorNotifier
 )
 
 export const bookingStatusController = new BookingStatusController(
@@ -862,11 +880,13 @@ export const mechanicBookingController = new MechanicBookingController(
     getMechanicBookingsUseCase,
     getBookingDetailsUseCase,
     startMechanicBookingUseCase,
-    completeMechanicBookingUseCase
+    completeMechanicBookingUseCase,
+    adminJobMonitorNotifier
 )
 
 export const razorpayWebhookController = new RazorpayWebhookController(
-    handlePaymentWebhookUseCase
+    handlePaymentWebhookUseCase,
+    adminJobMonitorNotifier
 )
 
 export const mechanicScheduleController =
@@ -962,6 +982,55 @@ export const walletDashboardController = new WalletDashboardController(
     getMechanicWalletDashboardUseCase,
     getAdminCommissionDashboardUseCase,
     getSuperAdminRevenueDashboardUseCase
+);
+
+const adminJobMonitoringRepository = new MongoAdminJobMonitoringRepository();
+
+const getAdminJobOverviewStatsUseCase = new GetAdminJobOverviewStatsUseCase(
+    adminJobMonitoringRepository,
+    userRepository
+);
+
+const getAdminJobsUseCase = new GetAdminJobsUseCase(
+    adminJobMonitoringRepository,
+    userRepository,
+    vehiceRepository
+);
+
+const getAdminJobDetailsUseCase = new GetAdminJobDetailsUseCase(
+    adminJobMonitoringRepository,
+    userRepository,
+    vehiceRepository,
+    mechanicApplicationRepository,
+    s3StorageService
+);
+
+const getAdminEmergencyServiceReportUseCase =
+    new GetAdminEmergencyServiceReportUseCase(
+        adminJobMonitoringRepository,
+        emergencyRequestRepository,
+        userRepository,
+        vehiceRepository,
+        mechanicApplicationRepository,
+        emergencyInspectionRepository,
+        emergencyEstimateRepository,
+        emergencyPaymentRepository,
+        s3StorageService
+    );
+
+const getAdminEmergencyLiveLocationUseCase =
+    new GetAdminEmergencyLiveLocationUseCase(
+        emergencyRequestRepository,
+        userRepository,
+        mechanicLocationStore
+    );
+
+export const adminJobController = new AdminJobController(
+    getAdminJobOverviewStatsUseCase,
+    getAdminJobsUseCase,
+    getAdminJobDetailsUseCase,
+    getAdminEmergencyServiceReportUseCase,
+    getAdminEmergencyLiveLocationUseCase
 );
 
 

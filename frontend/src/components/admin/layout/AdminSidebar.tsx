@@ -1,6 +1,7 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import {
+  Briefcase,
   Images,
   Landmark,
   Tags,
@@ -52,6 +53,11 @@ const navItems: NavItem[] = [
     label: "Commission Pool",
     path: "/admin/commissions",
     icon: Wallet,
+  },
+  {
+    label: "Job Monitoring",
+    path: "/admin/jobs",
+    icon: Briefcase,
   },
   
 ];

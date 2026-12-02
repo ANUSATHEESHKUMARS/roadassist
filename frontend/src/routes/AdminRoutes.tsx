@@ -11,6 +11,8 @@ import MechanicApplicationsPage from "@/pages/admin/AdminMechanicpage";
 import MechanicCategoryPage from "@/pages/admin/MechanicCategoryPage";
 import AdminBankVerificationPage from "@/pages/admin/AdminBankVerificationPage";
 import AdminCommissionPage from "@/pages/admin/AdminCommissionPage";
+import AdminJobMonitoringPage from "@/pages/admin/AdminJobMonitoringPage";
+import AdminJobDetailsPage from "@/pages/admin/AdminJobDetailsPage";
 export const adminRoutes: RouteObject[] = [
   {
     element: <ProtectedRoute />,
@@ -46,6 +48,14 @@ export const adminRoutes: RouteObject[] = [
               {
                 path: "commissions",
                 element: <AdminCommissionPage />
+              },
+              {
+                path: "jobs",
+                element: <AdminJobMonitoringPage />
+              },
+              {
+                path: "jobs/:jobType/:jobId",
+                element: <AdminJobDetailsPage />
               }
             ],
           },

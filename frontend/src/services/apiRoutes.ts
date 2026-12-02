@@ -131,6 +131,16 @@ const API_ROUTES = {
       WALLET: "/admin/commissions/wallet",
       TRANSACTIONS: "/admin/commissions/wallet/transactions",
     },
+    JOBS: {
+      STATS: "/admin/jobs/stats",
+      LIST: "/admin/jobs",
+      DETAILS: (jobType: "emergency" | "scheduled", jobId: string) =>
+        `/admin/jobs/${jobType}/${jobId}`,
+      EMERGENCY_REPORT: (requestId: string) =>
+        `/admin/jobs/emergency/${requestId}/service-report`,
+      EMERGENCY_LIVE_LOCATION: (requestId: string) =>
+        `/admin/jobs/emergency/${requestId}/live-location`,
+    },
   },
   SUPERADMIN: {
     ADMINS: "/superadmin/admins",

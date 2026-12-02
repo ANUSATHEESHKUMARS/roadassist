@@ -1,6 +1,29 @@
 export const DEFAULT_EMERGENCY_LOCATION_FRESHNESS_MINUTES = 60;
 export const EMERGENCY_PRIMARY_RADIUS_KM = 5;
 export const EMERGENCY_FALLBACK_RADIUS_KM = 10;
+export const DEFAULT_EMERGENCY_UNASSIGNED_ATTENTION_MINUTES = 15;
+export const DEFAULT_SCHEDULED_DELAYED_ATTENTION_HOURS = 24;
+export const MECHANIC_LIVE_LOCATION_TTL_SECONDS = 300;
+
+export function getEmergencyUnassignedAttentionMinutes(): number {
+    const raw = Number(
+        process.env.ADMIN_EMERGENCY_UNASSIGNED_THRESHOLD_MINUTES
+    );
+    if (!Number.isFinite(raw) || raw < 1) {
+        return DEFAULT_EMERGENCY_UNASSIGNED_ATTENTION_MINUTES;
+    }
+    return Math.floor(raw);
+}
+
+export function getScheduledDelayedAttentionHours(): number {
+    const raw = Number(
+        process.env.ADMIN_SCHEDULED_DELAYED_THRESHOLD_HOURS
+    );
+    if (!Number.isFinite(raw) || raw < 1) {
+        return DEFAULT_SCHEDULED_DELAYED_ATTENTION_HOURS;
+    }
+    return Math.floor(raw);
+}
 
 export function getEmergencyLocationFreshnessMinutes(): number {
     const raw = Number(process.env.EMERGENCY_LOCATION_FRESHNESS_MINUTES);

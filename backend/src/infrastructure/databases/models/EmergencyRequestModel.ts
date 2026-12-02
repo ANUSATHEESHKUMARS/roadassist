@@ -166,6 +166,8 @@ const emergencyRequestSchema = new Schema<IEmergencyRequestDocument>({
 
 
 emergencyRequestSchema.index({ geoLocation: "2dsphere" });
+emergencyRequestSchema.index({ status: 1, createdAt: -1 });
+emergencyRequestSchema.index({ createdAt: -1 });
 emergencyRequestSchema.index(
     { userId: 1 },
     {

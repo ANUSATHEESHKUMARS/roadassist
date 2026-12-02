@@ -7,7 +7,9 @@ import { connectRedis } from './infrastructure/redis.js';
 import { socketAuthMiddleware } from './presentation/middlewares/SocketAuthMiddleware.js';
 import { MechanicLocationSocketHandler } from './presentation/socket/MechanicLocationSocketHandler.js';
 import { CustomerTrackingSocketHandler } from './presentation/socket/CustomerTrackingSocketHandler.js';
-import { mechanicLocationStore } from './di/container.js';
+import { AdminTrackingSocketHandler } from './presentation/socket/AdminTrackingSocketHandler.js';
+import { ADMIN_MONITORING_ROOM } from './infrastructure/services/SocketAdminJobMonitorNotifier.js';
+import { emergencyRequestRepository, mechanicLocationStore } from './di/container.js';
 
 
 const {
@@ -41,9 +43,16 @@ const mechanicLocationSocketHandler =
 
 const customerTrackingSocketHandler = new CustomerTrackingSocketHandler(joinEmergencyTrackingUseCase, mechanicLocationStore)
 
+const adminTrackingSocketHandler = new AdminTrackingSocketHandler(
+    emergencyRequestRepository,
+    userRepository,
+    mechanicLocationStore
+);
+
 io.on('connection', (socket) => {
     const userId = socket.data.userId;
     const activeRole = socket.data.activeRole;
+    const roles = socket.data.roles;
 
     if (activeRole === "mechanic") {
         socket.join(`mechanic:${userId}`);
@@ -60,6 +69,15 @@ io.on('connection', (socket) => {
         console.log("Customer connected:", userId);
         customerTrackingSocketHandler.register(socket);
         emergencyCallSocketHandler.register(socket);
+    }
+
+    if (
+        activeRole === "admin" &&
+        Array.isArray(roles) &&
+        roles.includes("admin")
+    ) {
+        socket.join(ADMIN_MONITORING_ROOM);
+        adminTrackingSocketHandler.register(socket);
     }
 
     socket.on("disconnect", () => {
