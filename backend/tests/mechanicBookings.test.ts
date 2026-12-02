@@ -11,10 +11,21 @@ import { Booking, BookingProps } from "../src/domain/User/entities/Booking.js";
 import { Payment, PaymentProps } from "../src/domain/User/entities/Payment.js";
 import { PaymentAllocation } from "../src/domain/User/entities/PaymentAllocation.js";
 import {
+    buildUserWalletOwnerKey,
+    Wallet,
+} from "../src/domain/User/entities/Wallet.js";
+import { WalletTransaction } from "../src/domain/User/entities/WalletTransaction.js";
+import {
+    AllocationSettlementStatus,
     BookingSlot,
     BookingStatus,
     PaymentStatus,
 } from "../src/domain/User/Types/BookingTypes.js";
+import type { WalletReferenceType } from "../src/domain/User/Types/WalletTypes.js";
+import {
+    SYSTEM_ADMIN_POOL_OWNER_KEY,
+    SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
+} from "../src/application/constants/walletConfig.js";
 
 import { IUserRepository } from "../src/domain/repositories/IUserRepository.js";
 import { IVehicleRepository } from "../src/domain/repositories/IVehicleRepository.js";
@@ -25,7 +36,12 @@ import {
     FindMechanicBookingsCriteria,
     IBookingRepository,
 } from "../src/domain/repositories/IBookingRepository.js";
-import { IPaymentRepository } from "../src/domain/repositories/IPaymentRepository.js";
+import {
+    IPaymentAllocationSettlementRepository,
+    IPaymentRepository,
+} from "../src/domain/repositories/IPaymentRepository.js";
+import type { IWalletRepository } from "../src/domain/repositories/IWalletRepository.js";
+import type { IWalletTransactionRepository } from "../src/domain/repositories/IWalletTransactionRepository.js";
 import { IFileStorageService } from "../src/application/contracts/IFileStorageService.js";
 import { ITransactionManager } from "../src/infrastructure/databases/interface/IMongoTransactionManger.js";
 import { ITransactionContext } from "../src/infrastructure/databases/interface/ITransactionContext.js";
@@ -123,8 +139,10 @@ function createHarness() {
     const bookings = new Map<string, Booking>();
     const payments = new Map<string, Payment>();
     const allocations = new Map<string, PaymentAllocation>();
+    const wallets = new Map<string, Wallet>();
+    const walletTxs: WalletTransaction[] = [];
     let seq = 1;
-    const nextHexId = () => `67a1b2c3d4e5f6000000${String(seq++).padStart(4, "0")}`;
+    const nextHexId = () => `67a1b2c3d4e5f6abcdef${String(seq++).padStart(4, "0")}`;
 
     const userRepo: IUserRepository = {
         async save(u) {
@@ -522,7 +540,8 @@ function createHarness() {
         },
     };
 
-    const paymentRepo: IPaymentRepository = {
+    const paymentRepo: IPaymentRepository &
+        IPaymentAllocationSettlementRepository = {
         async create(payment) {
             const id = payment.id ?? nextHexId();
             const saved = Payment.create({ ...payment.toObject(), id });
@@ -596,6 +615,169 @@ function createHarness() {
                 null
             );
         },
+        async updateAllocationSettlementStatus(
+            allocationId: string,
+            settlementStatus: AllocationSettlementStatus,
+            fields?: { settledAt?: Date },
+            expectedStatuses?: AllocationSettlementStatus[]
+        ) {
+            const existing = [...allocations.values()].find(
+                (a) => a.id === allocationId
+            );
+            if (!existing) return null;
+            if (
+                expectedStatuses &&
+                existing.settlementStatus !== undefined &&
+                !expectedStatuses.includes(existing.settlementStatus)
+            ) {
+                return null;
+            }
+            const updated = PaymentAllocation.create({
+                ...existing.toObject(),
+                settlementStatus,
+                ...(fields?.settledAt !== undefined
+                    ? { settledAt: fields.settledAt }
+                    : {}),
+            });
+            allocations.set(existing.bookingId, updated);
+            return updated;
+        },
+    };
+
+    const walletRepo: IWalletRepository = {
+        async findOrCreateWallet(input) {
+            for (const w of wallets.values()) {
+                if (
+                    w.ownerRole === input.ownerRole &&
+                    w.ownerKey === input.ownerKey.trim()
+                ) {
+                    return w;
+                }
+            }
+            const id = nextHexId();
+            const created = Wallet.create({
+                id,
+                ownerType: input.ownerType,
+                ownerRole: input.ownerRole,
+                ownerKey: input.ownerKey,
+                currency: "INR",
+                isWithdrawable: input.isWithdrawable,
+                pendingBalancePaise: 0,
+                availableBalancePaise: 0,
+                reservedBalancePaise: 0,
+                totalWithdrawnPaise: 0,
+                totalEarningsPaise: 0,
+                ...(input.ownerId !== undefined
+                    ? { ownerId: input.ownerId }
+                    : {}),
+            });
+            wallets.set(id, created);
+            return created;
+        },
+        async findById(id) {
+            return wallets.get(id) ?? null;
+        },
+        async findByOwner(ownerRole, ownerKey) {
+            for (const w of wallets.values()) {
+                if (w.ownerRole === ownerRole && w.ownerKey === ownerKey.trim()) {
+                    return w;
+                }
+            }
+            return null;
+        },
+        async creditPendingBalance(walletId, amountPaise) {
+            const w = wallets.get(walletId);
+            if (!w) throw new Error("Wallet missing");
+            const props = w.toObject();
+            const updated = Wallet.create({
+                ...props,
+                pendingBalancePaise: props.pendingBalancePaise + amountPaise,
+                totalEarningsPaise: props.totalEarningsPaise + amountPaise,
+            });
+            wallets.set(walletId, updated);
+            return {
+                wallet: updated,
+                previousBalancePaise: props.pendingBalancePaise,
+                newBalancePaise: updated.pendingBalancePaise,
+            };
+        },
+        async releasePendingToAvailable(walletId, amountPaise) {
+            const w = wallets.get(walletId);
+            if (!w || w.pendingBalancePaise < amountPaise) return null;
+            const props = w.toObject();
+            const updated = Wallet.create({
+                ...props,
+                pendingBalancePaise: props.pendingBalancePaise - amountPaise,
+                availableBalancePaise: props.availableBalancePaise + amountPaise,
+            });
+            wallets.set(walletId, updated);
+            return {
+                wallet: updated,
+                pendingBeforePaise: props.pendingBalancePaise,
+                pendingAfterPaise: updated.pendingBalancePaise,
+                availableBeforePaise: props.availableBalancePaise,
+                availableAfterPaise: updated.availableBalancePaise,
+            };
+        },
+        async creditAvailableBalance() {
+            throw new Error("Unused");
+        },
+        async reserveAvailableBalance() {
+            return null;
+        },
+        async releaseReservedToAvailable() {
+            return null;
+        },
+        async markReservedAsWithdrawn() {
+            return null;
+        },
+    };
+
+    const walletTxRepo: IWalletTransactionRepository = {
+        async createEntry(entry) {
+            if (
+                walletTxs.some(
+                    (t) => t.idempotencyKey === entry.idempotencyKey
+                )
+            ) {
+                throw new Error("Duplicate idempotency key");
+            }
+            const saved = WalletTransaction.create({
+                ...entry.toObject(),
+                id: nextHexId(),
+                createdAt: new Date(),
+            });
+            walletTxs.push(saved);
+            return saved;
+        },
+        async findByIdempotencyKey(key) {
+            return (
+                walletTxs.find((t) => t.idempotencyKey === key.trim()) ?? null
+            );
+        },
+        async findByWalletId(criteria) {
+            const items = walletTxs.filter(
+                (t) => t.walletId === criteria.walletId
+            );
+            return { items, total: items.length };
+        },
+        async findByReference(
+            referenceType: WalletReferenceType,
+            referenceId: string
+        ) {
+            return walletTxs.filter(
+                (t) =>
+                    t.referenceType === referenceType &&
+                    t.referenceId === referenceId
+            );
+        },
+        async summarizeByWalletId() {
+            return {
+                pendingNetPaise: 0,
+                availableNetPaise: 0,
+                reservedNetPaise: 0,
+            };
+        },
     };
 
     return {
@@ -607,6 +789,8 @@ function createHarness() {
         bookings,
         payments,
         allocations,
+        wallets,
+        walletTxs,
         userRepo,
         vehicleRepo,
         appRepo,
@@ -615,6 +799,8 @@ function createHarness() {
         fileStorage,
         bookingRepo,
         paymentRepo,
+        walletRepo,
+        walletTxRepo,
         nextHexId,
     };
 }
@@ -1007,6 +1193,104 @@ test("Ownership enforcement, filtering, search, pagination, and atomic confirmed
         })
     );
 
+    const b1Payment = await h.paymentRepo.create(
+        Payment.create({
+            bookingId: b1.id!,
+            userId: "cust_1",
+            mechanicId: "mech_1",
+            amount: 800,
+            amountPaise: 80000,
+            currency: "INR",
+            razorpayOrderId: `order_${b1.id}`,
+            razorpayPaymentId: `pay_rzp_${b1.id}`,
+            status: "paid",
+            idempotencyKey: `${b1.id}:order_${b1.id}`,
+            paidAt: new Date(),
+        })
+    );
+    await h.bookingRepo.attachPaymentId(b1.id!, b1Payment.id!);
+    const b1Alloc = await h.paymentRepo.createAllocation(
+        PaymentAllocation.create({
+            paymentId: b1Payment.id!,
+            bookingId: b1.id!,
+            mechanicId: "mech_1",
+            totalAmount: 800,
+            superAdminShare: 60,
+            adminShare: 40,
+            mechanicShare: 700,
+            currency: "INR",
+            status: "allocated",
+            settlementStatus: "pending_wallet_credited",
+            allocatedAt: new Date(),
+        })
+    );
+    const seedPendingLeg = async (
+        ownerType: "user" | "system",
+        ownerRole: "mechanic" | "admin" | "platform_revenue",
+        ownerKey: string,
+        isWithdrawable: boolean,
+        amountPaise: number,
+        ownerId?: string
+    ) => {
+        const wallet = await h.walletRepo.findOrCreateWallet({
+            ownerType,
+            ownerRole,
+            ownerKey,
+            isWithdrawable,
+            ...(ownerId !== undefined ? { ownerId } : {}),
+        });
+        const credited = await h.walletRepo.creditPendingBalance(
+            wallet.id!,
+            amountPaise
+        );
+        await h.walletTxRepo.createEntry(
+            WalletTransaction.create({
+                walletId: wallet.id!,
+                ownerType,
+                ownerRole,
+                ownerKey,
+                type: "BOOKING_EARNING_PENDING",
+                direction: "credit",
+                balanceBucket: "pending",
+                amountPaise,
+                currency: "INR",
+                previousBalancePaise: credited.previousBalancePaise,
+                newBalancePaise: credited.newBalancePaise,
+                status: "posted",
+                referenceType: "payment_allocation",
+                referenceId: b1Alloc.id!,
+                bookingId: b1.id!,
+                paymentId: b1Payment.id!,
+                allocationId: b1Alloc.id!,
+                idempotencyKey: `booking_pending:${b1Alloc.id!}:${ownerKey}:pending`,
+                description: `Seeded pending balance for ${ownerKey}`,
+                ...(ownerId !== undefined ? { ownerId } : {}),
+            })
+        );
+    };
+    await seedPendingLeg(
+        "user",
+        "mechanic",
+        buildUserWalletOwnerKey("mech_1"),
+        true,
+        70000,
+        "mech_1"
+    );
+    await seedPendingLeg(
+        "system",
+        "admin",
+        SYSTEM_ADMIN_POOL_OWNER_KEY,
+        true,
+        4000
+    );
+    await seedPendingLeg(
+        "system",
+        "platform_revenue",
+        SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
+        false,
+        6000
+    );
+
     const b2 = await h.bookingRepo.create(
         Booking.create({
             userId: "cust_2",
@@ -1108,7 +1392,14 @@ test("Ownership enforcement, filtering, search, pagination, and atomic confirmed
         h.categoryRepo
     );
     const startUC = new StartMechanicBookingUseCase(h.bookingRepo);
-    const completeUC = new CompleteMechanicBookingUseCase(h.bookingRepo);
+    const completeUC = new CompleteMechanicBookingUseCase(
+        h.bookingRepo,
+        h.paymentRepo,
+        h.paymentRepo,
+        h.walletRepo,
+        h.walletTxRepo,
+        new FakeTransactionManager()
+    );
 
     // Counts & pagination
     const page1 = await listUC.execute("mech_1", { page: 1, limit: 2 });

@@ -1,6 +1,9 @@
 import { Payment, PaymentProps } from "../User/entities/Payment.js";
 import { PaymentAllocation } from "../User/entities/PaymentAllocation.js";
-import { PaymentStatus } from "../User/Types/BookingTypes.js";
+import {
+    AllocationSettlementStatus,
+    PaymentStatus,
+} from "../User/Types/BookingTypes.js";
 import { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js";
 
 export interface IPaymentRepository {
@@ -40,6 +43,22 @@ export interface IPaymentRepository {
 
     findAllocationByPaymentId(
         paymentId: string,
+        transaction?: ITransactionContext
+    ): Promise<PaymentAllocation | null>;
+}
+
+/**
+ * Segregated repository contract for updating PaymentAllocation settlement
+ * lifecycle independently of existing payment order/capture operations (ISP).
+ */
+export interface IPaymentAllocationSettlementRepository {
+    updateAllocationSettlementStatus(
+        allocationId: string,
+        settlementStatus: AllocationSettlementStatus,
+        fields?: {
+            settledAt?: Date;
+        },
+        expectedCurrentSettlementStatuses?: AllocationSettlementStatus[],
         transaction?: ITransactionContext
     ): Promise<PaymentAllocation | null>;
 }

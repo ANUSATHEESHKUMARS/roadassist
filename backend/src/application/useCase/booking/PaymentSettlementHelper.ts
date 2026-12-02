@@ -1,12 +1,27 @@
 import { IBookingRepository } from "../../../domain/repositories/IBookingRepository.js";
-import { IPaymentRepository } from "../../../domain/repositories/IPaymentRepository.js";
+import {
+    IPaymentAllocationSettlementRepository,
+    IPaymentRepository,
+} from "../../../domain/repositories/IPaymentRepository.js";
+import type { IWalletRepository } from "../../../domain/repositories/IWalletRepository.js";
+import type { IWalletTransactionRepository } from "../../../domain/repositories/IWalletTransactionRepository.js";
 import { Booking } from "../../../domain/User/entities/Booking.js";
 import { Payment } from "../../../domain/User/entities/Payment.js";
 import { PaymentAllocation } from "../../../domain/User/entities/PaymentAllocation.js";
+import { WalletTransaction } from "../../../domain/User/entities/WalletTransaction.js";
+import type {
+    WalletOwnerRole,
+    WalletOwnerType,
+} from "../../../domain/User/Types/WalletTypes.js";
+import { ITransactionContext } from "../../../infrastructure/databases/interface/ITransactionContext.js";
 import { ITransactionManager } from "../../../infrastructure/databases/interface/IMongoTransactionManger.js";
 import { ConflictError } from "../../../shared/errors/ConflitError.js";
 import { IPaymentGateway } from "../../contracts/IPaymentGateway.js";
 import { getPaymentAllocationBreakdown } from "../../constants/bookingConfig.js";
+import {
+    getScheduledAllocationPaiseBreakdown,
+    getWalletOwnerKeysForScheduledAllocation,
+} from "../../constants/walletConfig.js";
 import { VerifyPaymentResponseDto } from "../../dtos/booking/ScheduledBookingDtos.js";
 
 export interface SettlePaidPaymentInput {
@@ -21,8 +36,32 @@ export class PaymentSettlementHelper {
         private readonly bookingRepository: IBookingRepository,
         private readonly paymentRepository: IPaymentRepository,
         private readonly paymentGateway: IPaymentGateway,
-        private readonly transactionManager: ITransactionManager
+        private readonly transactionManager: ITransactionManager,
+        private readonly walletRepository?: IWalletRepository,
+        private readonly walletTransactionRepository?: IWalletTransactionRepository,
+        private readonly allocationSettlementRepository?: IPaymentAllocationSettlementRepository
     ) {}
+
+    private hasWalletIntegration(): boolean {
+        return Boolean(
+            this.walletRepository &&
+                this.walletTransactionRepository &&
+                this.allocationSettlementRepository
+        );
+    }
+
+    private isPendingWalletStepNeeded(
+        allocation: PaymentAllocation
+    ): boolean {
+        if (!this.hasWalletIntegration()) {
+            return false;
+        }
+        return (
+            allocation.settlementStatus === undefined ||
+            allocation.settlementStatus === "pending" ||
+            allocation.settlementStatus === "failed"
+        );
+    }
 
     async settleOrRefund(
         input: SettlePaidPaymentInput
@@ -30,11 +69,14 @@ export class PaymentSettlementHelper {
         const { booking, payment, razorpayPaymentId, razorpaySignature } = input;
         const now = new Date();
 
-        // Idempotency: already paid and confirmed
+        // Idempotency: already paid, confirmed, and pending wallet credits posted
         if (payment.status === "paid" && booking.status === "confirmed") {
             const existingAllocation =
                 await this.paymentRepository.findAllocationByBookingId(booking.id!);
-            if (existingAllocation) {
+            if (
+                existingAllocation &&
+                !this.isPendingWalletStepNeeded(existingAllocation)
+            ) {
                 return this.buildResponse(booking, payment, existingAllocation);
             }
         }
@@ -86,10 +128,17 @@ export class PaymentSettlementHelper {
                         transaction
                     );
                 if (existingAllocation) {
+                    const syncedAllocation =
+                        await this.creditPendingAllocationWallets(
+                            existingAllocation,
+                            freshPayment,
+                            freshBooking,
+                            transaction
+                        );
                     return this.buildResponse(
                         freshBooking,
                         freshPayment,
-                        existingAllocation
+                        syncedAllocation
                     );
                 }
             }
@@ -134,10 +183,17 @@ export class PaymentSettlementHelper {
                     latestBooking?.status === "confirmed" &&
                     existingAllocation
                 ) {
+                    const syncedAllocation =
+                        await this.creditPendingAllocationWallets(
+                            existingAllocation,
+                            latestPayment,
+                            latestBooking,
+                            transaction
+                        );
                     return this.buildResponse(
                         latestBooking,
                         latestPayment,
-                        existingAllocation
+                        syncedAllocation
                     );
                 }
                 throw new ConflictError(
@@ -185,14 +241,185 @@ export class PaymentSettlementHelper {
                         mechanicShare: breakdown.mechanicShare,
                         currency: updatedPayment.currency,
                         status: "allocated",
+                        settlementStatus: "pending",
                         allocatedAt: now,
                     }),
                     transaction
                 );
             }
 
+            allocation = await this.creditPendingAllocationWallets(
+                allocation,
+                updatedPayment,
+                updatedBooking,
+                transaction
+            );
+
             return this.buildResponse(updatedBooking, updatedPayment, allocation);
         });
+    }
+
+    private async creditPendingAllocationWallets(
+        allocation: PaymentAllocation,
+        payment: Payment,
+        booking: Booking,
+        transaction: ITransactionContext
+    ): Promise<PaymentAllocation> {
+        if (!this.isPendingWalletStepNeeded(allocation)) {
+            return allocation;
+        }
+
+        const walletRepo = this.walletRepository!;
+        const walletTxRepo = this.walletTransactionRepository!;
+        const settlementRepo = this.allocationSettlementRepository!;
+
+        if (!allocation.id) {
+            throw new ConflictError(
+                "Payment allocation ID is missing during pending wallet credit",
+                "MISSING_ALLOCATION_ID"
+            );
+        }
+
+        const mechanicId = booking.mechanicId?.trim();
+        if (!mechanicId) {
+            throw new ConflictError(
+                "Booking mechanic owner is missing for pending wallet credit",
+                "MISSING_MECHANIC_WALLET_OWNER"
+            );
+        }
+
+        const paise = getScheduledAllocationPaiseBreakdown(allocation);
+        const ownerKeys = getWalletOwnerKeysForScheduledAllocation(mechanicId);
+
+        const creditTargets: Array<{
+            ownerType: WalletOwnerType;
+            ownerId?: string;
+            ownerRole: WalletOwnerRole;
+            ownerKey: string;
+            isWithdrawable: boolean;
+            amountPaise: number;
+            description: string;
+        }> = [
+            {
+                ownerType: "user",
+                ownerId: mechanicId,
+                ownerRole: "mechanic",
+                ownerKey: ownerKeys.mechanicOwnerKey,
+                isWithdrawable: true,
+                amountPaise: paise.mechanicPaise,
+                description:
+                    "Scheduled booking mechanic earning credited to pending balance",
+            },
+            {
+                ownerType: "system",
+                ownerRole: "admin",
+                ownerKey: ownerKeys.adminPoolOwnerKey,
+                isWithdrawable: true,
+                amountPaise: paise.adminPaise,
+                description:
+                    "Scheduled booking Central Admin Pool commission credited to pending balance",
+            },
+            {
+                ownerType: "system",
+                ownerRole: "platform_revenue",
+                ownerKey: ownerKeys.platformRevenueOwnerKey,
+                isWithdrawable: false,
+                amountPaise: paise.platformRevenuePaise,
+                description:
+                    "Scheduled booking platform revenue credited to pending balance",
+            },
+        ];
+
+        for (const target of creditTargets) {
+            if (target.amountPaise <= 0) {
+                continue;
+            }
+
+            const idempotencyKey = `booking_pending:${allocation.id}:${target.ownerKey}:pending`;
+            const existingEntry = await walletTxRepo.findByIdempotencyKey(
+                idempotencyKey,
+                transaction
+            );
+            if (existingEntry) {
+                continue;
+            }
+
+            const wallet = await walletRepo.findOrCreateWallet(
+                {
+                    ownerType: target.ownerType,
+                    ownerRole: target.ownerRole,
+                    ownerKey: target.ownerKey,
+                    isWithdrawable: target.isWithdrawable,
+                    ...(target.ownerId !== undefined
+                        ? { ownerId: target.ownerId }
+                        : {}),
+                },
+                transaction
+            );
+
+            if (!wallet.id) {
+                throw new ConflictError(
+                    `Wallet ID missing for ${target.ownerKey}`,
+                    "WALLET_CREATION_FAILED"
+                );
+            }
+
+            const mutation = await walletRepo.creditPendingBalance(
+                wallet.id,
+                target.amountPaise,
+                transaction
+            );
+
+            await walletTxRepo.createEntry(
+                WalletTransaction.create({
+                    walletId: wallet.id,
+                    ownerType: wallet.ownerType,
+                    ownerRole: wallet.ownerRole,
+                    ownerKey: wallet.ownerKey,
+                    type: "BOOKING_EARNING_PENDING",
+                    direction: "credit",
+                    balanceBucket: "pending",
+                    amountPaise: target.amountPaise,
+                    currency: "INR",
+                    previousBalancePaise: mutation.previousBalancePaise,
+                    newBalancePaise: mutation.newBalancePaise,
+                    status: "posted",
+                    referenceType: "payment_allocation",
+                    referenceId: allocation.id,
+                    bookingId: booking.id,
+                    paymentId: payment.id,
+                    allocationId: allocation.id,
+                    idempotencyKey,
+                    description: target.description,
+                    metadata: {
+                        recipientRole: target.ownerRole,
+                        stage: "payment_verification",
+                    },
+                    ...(wallet.ownerId !== undefined
+                        ? { ownerId: wallet.ownerId }
+                        : {}),
+                }),
+                transaction
+            );
+        }
+
+        const expectedStatuses =
+            allocation.settlementStatus !== undefined
+                ? (["pending", "failed"] as Array<
+                      "pending" | "failed"
+                  >)
+                : undefined;
+
+        const updatedAllocation =
+            await settlementRepo.updateAllocationSettlementStatus(
+                allocation.id,
+                "pending_wallet_credited",
+                undefined,
+                expectedStatuses,
+                transaction
+            );
+
+        return updatedAllocation ?? allocation;
     }
 
     private async handleExpiredReservationRefund(

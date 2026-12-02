@@ -5,6 +5,7 @@ import RoleRoute from "./RoleRoutes";
 
 import SuperAdminLayout from "@/layouts/SuperAdminLayout";
 import AdminManagementPage from "@/pages/superAdmin/AdminMangementPage";
+import SuperAdminRevenuePage from "@/pages/superAdmin/SuperAdminRevenuePage";
 
 export const superAdminRoutes: RouteObject[] = [
   {
@@ -20,6 +21,10 @@ export const superAdminRoutes: RouteObject[] = [
               {
                 path: "admins",
                 element: <AdminManagementPage />,
+              },
+              {
+                path: "revenue",
+                element: <SuperAdminRevenuePage />,
               },
             ],
           },

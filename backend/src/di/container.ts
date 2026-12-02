@@ -172,6 +172,14 @@ import {
 } from "../application/useCase/admin/AdminBankVerificationUseCases.js";
 import { MechanicBankController } from "../presentation/controllers/mechanic/MechanicBankController.js";
 import { AdminBankController } from "../presentation/controllers/admin/AdminBankController.js";
+import { MongoWalletRepository } from "../infrastructure/repositories/MongoWalletRepository.js";
+import { MongoWalletTransactionRepository } from "../infrastructure/repositories/MongoWalletTransactionRepository.js";
+import {
+    GetAdminCommissionDashboardUseCase,
+    GetMechanicWalletDashboardUseCase,
+    GetSuperAdminRevenueDashboardUseCase,
+} from "../application/useCase/wallet/WalletDashboardUseCases.js";
+import { WalletDashboardController } from "../presentation/controllers/wallet/WalletDashboardController.js";
 
 // ─── Infrastructure Layer (Repositories & Services) ─────────────────────────
 
@@ -724,11 +732,17 @@ export const bookingController = new BookingController(createSlotBookingUseCase)
 
 const paymentRepository = new PaymentRepository()
 
+export const walletRepository = new MongoWalletRepository();
+export const walletTransactionRepository = new MongoWalletTransactionRepository();
+
 const paymentSettlementHelper = new PaymentSettlementHelper(
     bookingRepository,
     paymentRepository,
     razorpayService,
-    transactionMapper
+    transactionMapper,
+    walletRepository,
+    walletTransactionRepository,
+    paymentRepository
 )
 
 const discoverAvailableMechanicsUseCase = new DiscoverAvailableMechanicsUseCase(
@@ -811,7 +825,12 @@ const startMechanicBookingUseCase = new StartMechanicBookingUseCase(
 )
 
 const completeMechanicBookingUseCase = new CompleteMechanicBookingUseCase(
-    bookingRepository
+    bookingRepository,
+    paymentRepository,
+    paymentRepository,
+    walletRepository,
+    walletTransactionRepository,
+    transactionMapper
 )
 
 export const discoverMechanicsController = new DiscoverMechanicsController(
@@ -910,6 +929,39 @@ export const adminBankController = new AdminBankController(
     rejectMechanicBankDetailsUseCase,
     requestMechanicBankCorrectionsUseCase,
     getMechanicBankVerificationHistoryUseCase
+);
+
+const getMechanicWalletDashboardUseCase =
+    new GetMechanicWalletDashboardUseCase(
+        userRepository,
+        walletRepository,
+        walletTransactionRepository,
+        walletTransactionRepository,
+        bookingRepository
+    );
+
+const getAdminCommissionDashboardUseCase =
+    new GetAdminCommissionDashboardUseCase(
+        userRepository,
+        walletRepository,
+        walletTransactionRepository,
+        walletTransactionRepository,
+        bookingRepository
+    );
+
+const getSuperAdminRevenueDashboardUseCase =
+    new GetSuperAdminRevenueDashboardUseCase(
+        userRepository,
+        walletRepository,
+        walletTransactionRepository,
+        walletTransactionRepository,
+        bookingRepository
+    );
+
+export const walletDashboardController = new WalletDashboardController(
+    getMechanicWalletDashboardUseCase,
+    getAdminCommissionDashboardUseCase,
+    getSuperAdminRevenueDashboardUseCase
 );
 
 

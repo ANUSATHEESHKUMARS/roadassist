@@ -1,4 +1,7 @@
-import { AllocationStatus } from "../Types/BookingTypes.js";
+import {
+    AllocationSettlementStatus,
+    AllocationStatus,
+} from "../Types/BookingTypes.js";
 
 export interface PaymentAllocationProps {
     id?: string;
@@ -11,7 +14,9 @@ export interface PaymentAllocationProps {
     mechanicShare: number;
     currency: string;
     status: AllocationStatus;
+    settlementStatus?: AllocationSettlementStatus | undefined;
     allocatedAt?: Date | undefined;
+    settledAt?: Date | undefined;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -63,8 +68,16 @@ export class PaymentAllocation {
         return this.props.status;
     }
 
+    get settlementStatus(): AllocationSettlementStatus | undefined {
+        return this.props.settlementStatus;
+    }
+
     get allocatedAt(): Date | undefined {
         return this.props.allocatedAt;
+    }
+
+    get settledAt(): Date | undefined {
+        return this.props.settledAt;
     }
 
     get createdAt(): Date | undefined {

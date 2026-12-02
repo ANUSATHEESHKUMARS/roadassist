@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import { BookingMapper } from "../../application/mappers/BookingMapper.js";
 import {
     FindMechanicBookingsCriteria,
+    IBookingBatchLookupRepository,
     IBookingRepository,
     MechanicBookingCounts,
 } from "../../domain/repositories/IBookingRepository.js";
@@ -34,7 +35,8 @@ function escapeRegex(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export class BookingRepository implements IBookingRepository {
+export class BookingRepository
+    implements IBookingRepository, IBookingBatchLookupRepository {
     private getSession(transaction?: ITransactionContext) {
         return transaction instanceof MongoTransactionContext
             ? transaction.session
@@ -598,5 +600,22 @@ export class BookingRepository implements IBookingRepository {
         ).exec();
 
         return result.modifiedCount;
+    }
+
+    async findByIds(bookingIds: string[]): Promise<Booking[]> {
+        const validIds = Array.from(
+            new Set(
+                bookingIds
+                    .map((id) => id.trim())
+                    .filter((id) => Types.ObjectId.isValid(id))
+            )
+        ).map((id) => new Types.ObjectId(id));
+
+        if (validIds.length === 0) {
+            return [];
+        }
+
+        const docs = await BookingModel.find({ _id: { $in: validIds } }).exec();
+        return docs.map((doc) => BookingMapper.toDomain(doc));
     }
 }

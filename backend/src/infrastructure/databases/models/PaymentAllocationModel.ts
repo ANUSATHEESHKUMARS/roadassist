@@ -1,5 +1,8 @@
 import { model, Schema, Types, Document } from "mongoose";
-import { AllocationStatus } from "../../../domain/User/Types/BookingTypes.js";
+import {
+    AllocationSettlementStatus,
+    AllocationStatus,
+} from "../../../domain/User/Types/BookingTypes.js";
 
 export interface IPaymentAllocationDocument extends Document {
     paymentId: Types.ObjectId;
@@ -11,7 +14,9 @@ export interface IPaymentAllocationDocument extends Document {
     mechanicShare: number;
     currency: string;
     status: AllocationStatus;
+    settlementStatus?: AllocationSettlementStatus;
     allocatedAt?: Date;
+    settledAt?: Date;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -68,7 +73,24 @@ const paymentAllocationSchema = new Schema<IPaymentAllocationDocument>(
             default: "allocated",
             required: true,
         },
+        settlementStatus: {
+            type: String,
+            enum: [
+                "pending",
+                "pending_wallet_credited",
+                "processing",
+                "settled",
+                "failed",
+                "reversed",
+            ],
+            default: "pending",
+            required: false,
+        },
         allocatedAt: {
+            type: Date,
+            required: false,
+        },
+        settledAt: {
             type: Date,
             required: false,
         },
@@ -79,6 +101,7 @@ const paymentAllocationSchema = new Schema<IPaymentAllocationDocument>(
 );
 
 paymentAllocationSchema.index({ mechanicId: 1, createdAt: -1 });
+paymentAllocationSchema.index({ settlementStatus: 1, createdAt: -1 });
 
 export const PaymentAllocationModel = model<IPaymentAllocationDocument>(
     "PaymentAllocation",

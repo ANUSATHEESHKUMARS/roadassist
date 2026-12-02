@@ -10,6 +10,7 @@ import {
     Settings,
     Wrench,
     CalendarClock,
+    Wallet,
     X,
 } from "lucide-react";
 
@@ -38,6 +39,11 @@ const mainNavItems = [
         label: "My Schedule",
         icon: CalendarClock,
         path: "/mechanic/schedule",
+    },
+    {
+        label: "Wallet",
+        icon: Wallet,
+        path: "/mechanic/wallet",
     },
 
 ];

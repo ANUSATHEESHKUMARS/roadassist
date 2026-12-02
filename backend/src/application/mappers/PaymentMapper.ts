@@ -87,8 +87,14 @@ export class PaymentMapper {
             mechanicShare: document.mechanicShare,
             currency: document.currency,
             status: document.status,
+            ...(document.settlementStatus !== undefined
+                ? { settlementStatus: document.settlementStatus }
+                : {}),
             ...(document.allocatedAt !== undefined
                 ? { allocatedAt: document.allocatedAt }
+                : {}),
+            ...(document.settledAt !== undefined
+                ? { settledAt: document.settledAt }
                 : {}),
             createdAt: document.createdAt,
             updatedAt: document.updatedAt,
@@ -106,8 +112,14 @@ export class PaymentMapper {
             mechanicShare: allocation.mechanicShare,
             currency: allocation.currency,
             status: allocation.status,
+            ...(allocation.settlementStatus !== undefined
+                ? { settlementStatus: allocation.settlementStatus }
+                : {}),
             ...(allocation.allocatedAt !== undefined
                 ? { allocatedAt: allocation.allocatedAt }
+                : {}),
+            ...(allocation.settledAt !== undefined
+                ? { settledAt: allocation.settledAt }
                 : {}),
         };
     }

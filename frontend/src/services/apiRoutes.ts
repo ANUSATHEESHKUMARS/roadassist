@@ -72,6 +72,8 @@ const API_ROUTES = {
     SERVICE_REPORT: (requestId: string) =>
       `/mechanic/emergency-requests/${requestId}/service-report`,
     BANK_DETAILS: "/mechanic/bank-details",
+    WALLET: "/mechanic/wallet",
+    WALLET_TRANSACTIONS: "/mechanic/wallet/transactions",
   },
 
   ADMIN: {
@@ -125,9 +127,17 @@ const API_ROUTES = {
       REQUEST_CORRECTIONS: (bankAccountId: string) =>
         `/admin/bank-verifications/${bankAccountId}/request-corrections`,
     },
+    COMMISSIONS: {
+      WALLET: "/admin/commissions/wallet",
+      TRANSACTIONS: "/admin/commissions/wallet/transactions",
+    },
   },
   SUPERADMIN: {
     ADMINS: "/superadmin/admins",
+    PLATFORM_REVENUE: {
+      WALLET: "/superadmin/platform-revenue/wallet",
+      TRANSACTIONS: "/superadmin/platform-revenue/wallet/transactions",
+    },
   },
 
 

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminBankController, adminController, auth, mechaniccategoryController, reviewMechanicSpecializationController, uploadMediaController } from "../../di/container.js";
+import { adminBankController, adminController, auth, mechaniccategoryController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
@@ -88,6 +88,20 @@ adminRouter.patch(
     auth,
     authorizeRoles("admin", "superadmin"),
     asyncHandler(adminBankController.requestCorrections)
+)
+
+adminRouter.get(
+    '/commissions/wallet',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(walletDashboardController.getAdminCommissionWallet)
+)
+
+adminRouter.get(
+    '/commissions/wallet/transactions',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(walletDashboardController.getAdminCommissionTransactions)
 )
 
 export default adminRouter

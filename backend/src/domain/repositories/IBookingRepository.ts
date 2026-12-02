@@ -2,6 +2,13 @@ import { Booking, BookingProps } from "../User/entities/Booking.js";
 import { BookingSlot, BookingStatus } from "../User/Types/BookingTypes.js";
 import { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js";
 
+/**
+ * Segregated read contract for batch-loading bookings referenced by wallet ledger rows (ISP).
+ */
+export interface IBookingBatchLookupRepository {
+    findByIds(bookingIds: string[]): Promise<Booking[]>;
+}
+
 export type MechanicBookingFilterOption =
     | "all"
     | "upcoming"

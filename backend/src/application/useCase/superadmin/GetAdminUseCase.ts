@@ -1,35 +1,62 @@
-import { ISuperAdminRepository } from "../../../domain/repositories/superadmin/ISuperAdminRepository.js";
+import {
+    AdminStats,
+    ISuperAdminRepository,
+} from "../../../domain/repositories/superadmin/ISuperAdminRepository.js";
 import { IGetAdminsUseCase } from "../../interfaces/superadmin/IGetAdminsUseCase.js";
 import { AdminUser } from "../../types/admin/AdminUser.js";
 
-export class GetAdminUseCase  implements IGetAdminsUseCase{
-    constructor(private superAdminRepository : ISuperAdminRepository){}
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 50;
 
-    async execute(search : string | undefined,
-        page : number,
-        limit:number
+export class GetAdminUseCase implements IGetAdminsUseCase {
+    constructor(private readonly superAdminRepository: ISuperAdminRepository) {}
+
+    async execute(
+        search: string | undefined,
+        page: number,
+        limit: number
     ): Promise<{
-        admins : AdminUser[]
-        pagination : {
-            currentPage:number,
-            totalPage:number,
-            totalRecords: number,
-            pageSize:number
-        }
+        admins: AdminUser[];
+        pagination: {
+            currentPage: number;
+            totalPage: number;
+            totalRecords: number;
+            pageSize: number;
+        };
+        stats: AdminStats;
     }> {
-        const result = await this.superAdminRepository.findAdmins(search,
-            page,
-            limit
-        )
-       const totalPage = Math.ceil(result.totalRecords / limit)
-       return {
-         admins : result.admins,
-         pagination : {
-            currentPage:page,
-            totalPage,
-            totalRecords:result.totalRecords,
-            pageSize:limit
-         }
-       }
+        const safePage =
+            Number.isFinite(page) && page >= 1 ? Math.floor(page) : DEFAULT_PAGE;
+        const safeLimit =
+            Number.isFinite(limit) && limit >= 1
+                ? Math.min(MAX_LIMIT, Math.floor(limit))
+                : DEFAULT_LIMIT;
+        const normalizedSearch =
+            typeof search === "string" && search.trim()
+                ? search.trim()
+                : undefined;
+
+        const result = await this.superAdminRepository.findAdmins(
+            normalizedSearch,
+            safePage,
+            safeLimit
+        );
+
+        const totalPage =
+            result.totalRecords === 0
+                ? 0
+                : Math.ceil(result.totalRecords / safeLimit);
+
+        return {
+            admins: result.admins,
+            pagination: {
+                currentPage: safePage,
+                totalPage,
+                totalRecords: result.totalRecords,
+                pageSize: safeLimit,
+            },
+            stats: result.stats,
+        };
     }
 }

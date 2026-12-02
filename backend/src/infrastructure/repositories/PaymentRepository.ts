@@ -1,15 +1,23 @@
 import { Types } from "mongoose";
 import { PaymentMapper } from "../../application/mappers/PaymentMapper.js";
-import { IPaymentRepository } from "../../domain/repositories/IPaymentRepository.js";
+import {
+    IPaymentAllocationSettlementRepository,
+    IPaymentRepository,
+} from "../../domain/repositories/IPaymentRepository.js";
 import { Payment, PaymentProps } from "../../domain/User/entities/Payment.js";
 import { PaymentAllocation } from "../../domain/User/entities/PaymentAllocation.js";
-import { PaymentStatus } from "../../domain/User/Types/BookingTypes.js";
+import {
+    AllocationSettlementStatus,
+    PaymentStatus,
+} from "../../domain/User/Types/BookingTypes.js";
 import { ITransactionContext } from "../databases/interface/ITransactionContext.js";
 import { PaymentAllocationModel } from "../databases/models/PaymentAllocationModel.js";
 import { PaymentModel } from "../databases/models/PaymentModel.js";
 import { MongoTransactionContext } from "../databases/MongoTransactionContext.js";
 
-export class PaymentRepository implements IPaymentRepository {
+export class PaymentRepository
+    implements IPaymentRepository, IPaymentAllocationSettlementRepository
+{
     private getSession(transaction?: ITransactionContext) {
         return transaction instanceof MongoTransactionContext
             ? transaction.session
@@ -240,5 +248,51 @@ export class PaymentRepository implements IPaymentRepository {
         if (session) query.session(session);
         const doc = await query.exec();
         return doc ? PaymentMapper.allocationToDomain(doc) : null;
+    }
+
+    async updateAllocationSettlementStatus(
+        allocationId: string,
+        settlementStatus: AllocationSettlementStatus,
+        fields?: {
+            settledAt?: Date;
+        },
+        expectedCurrentSettlementStatuses?: AllocationSettlementStatus[],
+        transaction?: ITransactionContext
+    ): Promise<PaymentAllocation | null> {
+        if (!Types.ObjectId.isValid(allocationId)) {
+            return null;
+        }
+
+        const filter: Record<string, unknown> = {
+            _id: new Types.ObjectId(allocationId),
+        };
+        if (
+            expectedCurrentSettlementStatuses &&
+            expectedCurrentSettlementStatuses.length > 0
+        ) {
+            filter.settlementStatus = {
+                $in: expectedCurrentSettlementStatuses,
+            };
+        }
+
+        const updateFields: Record<string, unknown> = {
+            settlementStatus,
+            ...(fields?.settledAt !== undefined
+                ? { settledAt: fields.settledAt }
+                : {}),
+        };
+
+        const session = this.getSession(transaction);
+        const updated = await PaymentAllocationModel.findOneAndUpdate(
+            filter,
+            { $set: updateFields },
+            {
+                new: true,
+                runValidators: true,
+                ...(session ? { session } : {}),
+            }
+        ).exec();
+
+        return updated ? PaymentMapper.allocationToDomain(updated) : null;
     }
 }

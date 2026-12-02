@@ -6,6 +6,7 @@ import {
   mechanicEmergencyController,
   emergencyWorkflowController,
   mechanicBankController,
+  walletDashboardController,
 } from "../../di/container.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
@@ -174,6 +175,20 @@ mechanicRouter.put(
     auth,
     authorizeRoles("mechanic"),
     asyncHandler(mechanicBankController.upsertMyBankDetails)
+);
+
+mechanicRouter.get(
+    "/wallet",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(walletDashboardController.getMechanicWallet)
+);
+
+mechanicRouter.get(
+    "/wallet/transactions",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(walletDashboardController.getMechanicTransactions)
 );
 
 export default mechanicRouter;

@@ -5,6 +5,7 @@ import {
   Landmark,
   Tags,
   Users,
+  Wallet,
   Wrench,
   X,
 } from "lucide-react";
@@ -46,6 +47,11 @@ const navItems: NavItem[] = [
     label: "Bank Verifications",
     path: "/admin/bank-verifications",
     icon: Landmark,
+  },
+  {
+    label: "Commission Pool",
+    path: "/admin/commissions",
+    icon: Wallet,
   },
   
 ];
