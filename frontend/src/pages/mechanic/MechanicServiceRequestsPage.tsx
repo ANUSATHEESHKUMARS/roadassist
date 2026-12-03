@@ -57,21 +57,40 @@ export default function MechanicServiceRequestsPage() {
     const [requests, setRequests] = useState<EmergencyRequestDetail[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [isAvailabilityError, setIsAvailabilityError] = useState(false);
     const [actionLoading, setActionLoading] = useState<string | null>(null);
     const [acceptedRequests, setAcceptedRequest] = useState<EmergencyRequestDetail[]>([])
     const [acceptedLoading, setAcceptedLoading] = useState(true)
     const fetchRequests = useCallback(async () => {
         setLoading(true);
         setError("");
+        setIsAvailabilityError(false);
 
         try {
             const data = await mechanicEmergencyService.getNearbyRequests();
             setRequests(data);
         } catch (err: unknown) {
+            const axiosErr = err as {
+                response?: {
+                    status?: number;
+                    data?: { message?: string; code?: string };
+                };
+            };
+            const status = axiosErr?.response?.status;
+            const code = axiosErr?.response?.data?.code;
+            const availabilityIssue =
+                status === 400 ||
+                status === 403 ||
+                code === "STALE_MECHANIC_LOCATION" ||
+                code === "MECHANIC_INACTIVE" ||
+                code === "MECHANIC_NOT_APPROVED";
+
+            setIsAvailabilityError(availabilityIssue);
             const message =
-                (err as { response?: { data?: { message?: string } } })
-                    ?.response?.data?.message ??
-                "Failed to load nearby requests. Make sure you are online.";
+                axiosErr?.response?.data?.message ??
+                (availabilityIssue
+                    ? "Make sure you are online with a fresh location."
+                    : "Unable to load nearby requests due to a server or network error.");
             setError(message);
         } finally {
             setLoading(false);
@@ -366,8 +385,9 @@ export default function MechanicServiceRequestsPage() {
                                 {error}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Make sure your location is enabled and you are
-                                online from the Dashboard.
+                                {isAvailabilityError
+                                    ? "Make sure your location is enabled and you are online from the Dashboard."
+                                    : "A server or connection error occurred while loading nearby requests. Please retry in a moment."}
                             </p>
                         </div>
                     </div>

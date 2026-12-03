@@ -2,12 +2,14 @@ import { Request, Response, NextFunction } from "express";
 
 import { IReviewMechanicSpecializationUseCase } from "../../../application/interfaces/admin/IReviewMechanicSpecializationUseCase.js";
 import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.js";
+import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.js";
 
 import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
 export class ReviewMechanicSpecializationController {
 
     constructor(
-        private readonly reviewMechanicSpecializationUseCase: IReviewMechanicSpecializationUseCase
+        private readonly reviewMechanicSpecializationUseCase: IReviewMechanicSpecializationUseCase,
+        private readonly categoryLookupService?: MechanicCategoryLookupService
     ) { }
 
 
@@ -83,11 +85,16 @@ export class ReviewMechanicSpecializationController {
 
             // 5. Send response
 
+            const categoryMap = this.categoryLookupService
+                ? await this.categoryLookupService.getLookupMap()
+                : undefined;
+
             res.status(200).json({
                 success: true,
                 message: `Specialization ${decision} successfully`,
                 data: MechanicApplicationMapper.toResponse(
-                    updatedApplication
+                    updatedApplication,
+                    { categoryMap, includeFileKeys: false }
                 )
             });
 

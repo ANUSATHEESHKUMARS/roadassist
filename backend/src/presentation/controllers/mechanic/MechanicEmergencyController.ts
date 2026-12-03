@@ -5,6 +5,7 @@ import { CommonResponse } from "../../../shared/types/CommonResponse.js";
 import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
 
 import {
+    IGetMechanicAvailabilityUseCase,
     IUpdateMechanicAvailabilityUseCase,
     IGetNearbyEmergencyRequestsUseCase,
     IAcceptEmergencyRequestUseCase,
@@ -24,8 +25,33 @@ export class MechanicEmergencyController {
         private readonly getAssignedEmergencyRequestDetailsUseCase: IGetAssignedEmergencyRequestDetailsUseCase,
         private readonly getMechanicAcceptedRequestsUseCase: IGetMechanicAcceptedRequestsUseCase,
         private readonly startemergencyTravelUseCase: IStartEmergencyTravelUseCase,
-        private readonly confirmArrivalUseCase: IConfirmArrivalUseCase
+        private readonly confirmArrivalUseCase: IConfirmArrivalUseCase,
+        private readonly getMechanicAvailabilityUseCase: IGetMechanicAvailabilityUseCase
     ) {}
+
+    getAvailability = async (req: Request, res: Response): Promise<void> => {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            const response: CommonResponse = {
+                success: false,
+                message: "Unauthorized, please log in.",
+            };
+            res.status(HttpStatusCode.UNAUTHORIZED).json(response);
+            return;
+        }
+
+        const availability =
+            await this.getMechanicAvailabilityUseCase.execute(userId);
+
+        const response: CommonResponse<typeof availability> = {
+            success: true,
+            message: "Mechanic availability retrieved successfully",
+            data: availability,
+        };
+
+        res.status(HttpStatusCode.OK).json(response);
+    };
 
     updateAvailability = async (req: Request, res: Response): Promise<void> => {
         const userId = req.user?.userId;
@@ -39,18 +65,22 @@ export class MechanicEmergencyController {
             return;
         }
 
-        const { isAvailable, latitude, longitude } = req.body;
+        const body = (req.body ?? {}) as {
+            isAvailable?: boolean;
+            latitude?: number;
+            longitude?: number;
+        };
 
         const availability = await this.updateMechanicAvailabilityUseCase.execute(
             userId,
-            isAvailable,
-            latitude,
-            longitude
+            body.isAvailable as boolean,
+            body.latitude,
+            body.longitude
         );
 
         const response: CommonResponse<typeof availability> = {
             success: true,
-            message: isAvailable
+            message: availability.isAvailable
                 ? "You are now online and visible to nearby customers"
                 : "You are now offline",
             data: availability,

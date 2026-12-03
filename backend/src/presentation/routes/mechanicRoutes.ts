@@ -32,6 +32,12 @@ mechanicRouter.get(
   asyncHandler(mechanicApplicationController.getMyApplication)
 );
 
+mechanicRouter.get(
+  "/my-application/documents/:documentType/view",
+  auth,
+  asyncHandler(mechanicApplicationController.getMyDocumentViewUrl)
+);
+
 mechanicRouter.post(
   "/media/upload",
   auth,
@@ -40,6 +46,13 @@ mechanicRouter.post(
 );
 
 // ─── Mechanic Emergency Endpoints ───────────────────────────────────────────
+
+mechanicRouter.get(
+  "/availability",
+  auth,
+  authorizeRoles("mechanic"),
+  asyncHandler(mechanicEmergencyController.getAvailability)
+);
 
 mechanicRouter.patch(
   "/availability",

@@ -886,7 +886,10 @@ test("Mechanic application location: numeric string normalization, exact coordin
         ],
         supportedVehicleTypes: submitted.supportedVehicleTypes,
         serviceOffered: submitted.serviceOffered,
-        documents: submitted.documents,
+        documents: submitted.documents.map((doc) => ({
+            ...doc,
+            verificationStatus: "verified",
+        })),
         ...(submitted.profilePhotoKey !== undefined && { profilePhotoKey: submitted.profilePhotoKey }),
         ...(submitted.experienceYears !== undefined && { experienceYears: submitted.experienceYears }),
         ...(submitted.serviceModel !== undefined && { serviceModel: submitted.serviceModel }),

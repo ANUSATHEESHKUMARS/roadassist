@@ -1,6 +1,11 @@
 import { Types } from "mongoose";
 import { IMechanicAvailabilityRepository } from "../../domain/repositories/IMechanicAvailabilityRepository.js";
 import { MechanicAvailability } from "../../domain/User/entities/MechanicAvailability.js";
+import { BadRequest } from "../../shared/errors/BadRequestError.js";
+import {
+    ensureEmergencyGeospatialIndexesOnce,
+    isMissingGeoIndexError,
+} from "../databases/connections.js";
 import { MechanicAvailabilityModel } from "../databases/models/MechanicAvailabilityModel.js";
 
 export class MongoMechanicAvailabilityRepository implements IMechanicAvailabilityRepository {
@@ -118,20 +123,48 @@ export class MongoMechanicAvailabilityRepository implements IMechanicAvailabilit
         longitude: number,
         radiusKm: number
     ): Promise<MechanicAvailability[]> {
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180 ||
+            !Number.isFinite(radiusKm) ||
+            radiusKm <= 0
+        ) {
+            throw new BadRequest(
+                "Valid coordinates and positive search radius are required",
+                "INVALID_LOCATION_COORDINATES"
+            );
+        }
+
         const radiusInMeters = radiusKm * 1000;
 
-        const documents = await MechanicAvailabilityModel.find({
-            isAvailable: true,
-            geoLocation: {
-                $nearSphere: {
-                    $geometry: {
-                        type: "Point",
-                        coordinates: [longitude, latitude],
+        const runAvailabilityGeoQuery = () =>
+            MechanicAvailabilityModel.find({
+                isAvailable: true,
+                geoLocation: {
+                    $nearSphere: {
+                        $geometry: {
+                            type: "Point",
+                            coordinates: [longitude, latitude],
+                        },
+                        $maxDistance: radiusInMeters,
                     },
-                    $maxDistance: radiusInMeters,
                 },
-            },
-        }).exec();
+            }).exec();
+
+        let documents;
+        try {
+            documents = await runAvailabilityGeoQuery();
+        } catch (error) {
+            if (!isMissingGeoIndexError(error)) {
+                throw error;
+            }
+            await ensureEmergencyGeospatialIndexesOnce();
+            documents = await runAvailabilityGeoQuery();
+        }
 
         return documents.map((document) =>
             new MechanicAvailability(

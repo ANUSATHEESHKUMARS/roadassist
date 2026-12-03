@@ -40,6 +40,13 @@ import {
     formatIndiaBookingDate,
     formatIndiaBookingDateTime,
 } from "@/utils/scheduledBookingFormat";
+import {
+    formatBookingStatusLabel,
+    resolveBalanceBucketMeta,
+    resolveTransactionDirectionMeta,
+    resolveTransactionStatusMeta,
+    resolveTransactionTypeMeta,
+} from "@/utils/walletTransactionMeta";
 
 export interface TransactionTypeOption {
     value: WalletTransactionType;
@@ -71,41 +78,17 @@ export interface WalletDashboardViewProps {
     renderBookingRef?: (booking: WalletBookingSummary) => React.ReactNode;
 }
 
-const TRANSACTION_TYPE_META: Record<
-    WalletTransactionType,
-    { label: string; badgeClassName: string }
-> = {
-    BOOKING_EARNING_PENDING: {
-        label: "Pending Credit",
-        badgeClassName: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    },
-    BOOKING_EARNING_RELEASED: {
-        label: "Booking Settlement",
-        badgeClassName:
-            "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-    },
-    PLATFORM_REVENUE_CREDITED: {
-        label: "Platform Revenue",
-        badgeClassName: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-    },
-    REFUND_ADJUSTMENT: {
-        label: "Refund Adjustment",
-        badgeClassName:
-            "bg-destructive/10 text-destructive border-destructive/20",
-    },
-    REVERSAL_ADJUSTMENT: {
-        label: "Reversal",
-        badgeClassName: "bg-muted text-muted-foreground border-border",
-    },
-};
-
-function formatInrAmount(amountInr: number): string {
+function formatInrAmount(amountInr?: number | null): string {
+    const safeAmount =
+        typeof amountInr === "number" && Number.isFinite(amountInr)
+            ? amountInr
+            : 0;
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
         currency: "INR",
-        minimumFractionDigits: amountInr % 1 === 0 ? 0 : 2,
+        minimumFractionDigits: safeAmount % 1 === 0 ? 0 : 2,
         maximumFractionDigits: 2,
-    }).format(amountInr);
+    }).format(safeAmount);
 }
 
 export const WalletDashboardView: React.FC<WalletDashboardViewProps> = ({
@@ -505,11 +488,22 @@ export const WalletDashboardView: React.FC<WalletDashboardViewProps> = ({
 
                                 {!loading &&
                                     !transactionsLoading &&
+                                    Array.isArray(transactions) &&
                                     transactions.map((tx) => {
                                         const typeMeta =
-                                            TRANSACTION_TYPE_META[tx.type];
-                                        const isCredit =
-                                            tx.direction === "credit";
+                                            resolveTransactionTypeMeta(tx.type);
+                                        const bucketMeta =
+                                            resolveBalanceBucketMeta(
+                                                tx.balanceBucket
+                                            );
+                                        const statusMeta =
+                                            resolveTransactionStatusMeta(
+                                                tx.status
+                                            );
+                                        const directionMeta =
+                                            resolveTransactionDirectionMeta(
+                                                tx.direction
+                                            );
 
                                         return (
                                             <TableRow
@@ -540,17 +534,17 @@ export const WalletDashboardView: React.FC<WalletDashboardViewProps> = ({
                                                                     </span>
                                                                 )}
                                                                 <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] capitalize text-muted-foreground">
-                                                                    {tx.booking.status.replace(
-                                                                        /_/g,
-                                                                        " "
+                                                                    {formatBookingStatusLabel(
+                                                                        tx
+                                                                            .booking
+                                                                            .status
                                                                     )}
                                                                 </span>
                                                             </div>
                                                             <p className="text-xs text-foreground">
-                                                                {
-                                                                    tx.booking
-                                                                        .serviceType
-                                                                }
+                                                                {tx.booking
+                                                                    .serviceType ||
+                                                                    "—"}
                                                             </p>
                                                             <p className="text-[11px] text-muted-foreground">
                                                                 Scheduled:{" "}
@@ -563,8 +557,9 @@ export const WalletDashboardView: React.FC<WalletDashboardViewProps> = ({
                                                                     tx.booking
                                                                         .slot
                                                                 ] ??
-                                                                    tx.booking
-                                                                        .slot}
+                                                                    (tx.booking
+                                                                        .slot ||
+                                                                        "—")}
                                                                 )
                                                             </p>
                                                             {tx.booking
@@ -581,7 +576,8 @@ export const WalletDashboardView: React.FC<WalletDashboardViewProps> = ({
                                                         </div>
                                                     ) : (
                                                         <span className="font-mono text-xs text-muted-foreground">
-                                                            {tx.referenceId}
+                                                            {tx.referenceId ||
+                                                                "—"}
                                                         </span>
                                                     )}
                                                 </TableCell>
@@ -593,26 +589,37 @@ export const WalletDashboardView: React.FC<WalletDashboardViewProps> = ({
                                                         >
                                                             {typeMeta.label}
                                                         </span>
-                                                        <span className="rounded border border-border bg-secondary px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                                            {tx.balanceBucket}
-                                                        </span>
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <span
+                                                                className={`rounded border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${bucketMeta.badgeClassName}`}
+                                                            >
+                                                                {
+                                                                    bucketMeta.label
+                                                                }
+                                                            </span>
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${statusMeta.badgeClassName}`}
+                                                            >
+                                                                {
+                                                                    statusMeta.label
+                                                                }
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                 </TableCell>
 
                                                 <TableCell className="whitespace-nowrap">
                                                     <span
-                                                        className={`inline-flex items-center gap-1 font-mono text-xs font-semibold ${
-                                                            isCredit
-                                                                ? "text-emerald-400"
-                                                                : "text-amber-400"
-                                                        }`}
+                                                        className={`inline-flex items-center gap-1 font-mono text-xs font-semibold ${directionMeta.textClassName}`}
                                                     >
-                                                        {isCredit ? (
+                                                        {directionMeta.isCredit ===
+                                                        true ? (
                                                             <ArrowDownLeft className="h-3.5 w-3.5" />
-                                                        ) : (
+                                                        ) : directionMeta.isCredit ===
+                                                          false ? (
                                                             <ArrowUpRight className="h-3.5 w-3.5" />
-                                                        )}
-                                                        {isCredit ? "+" : "-"}
+                                                        ) : null}
+                                                        {directionMeta.sign}
                                                         {formatInrAmount(
                                                             tx.amountInr
                                                         )}
@@ -632,7 +639,7 @@ export const WalletDashboardView: React.FC<WalletDashboardViewProps> = ({
                                                 </TableCell>
 
                                                 <TableCell className="max-w-xs text-xs text-muted-foreground">
-                                                    {tx.description}
+                                                    {tx.description || "—"}
                                                 </TableCell>
                                             </TableRow>
                                         );

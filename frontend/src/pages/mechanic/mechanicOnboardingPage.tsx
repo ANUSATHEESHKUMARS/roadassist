@@ -612,10 +612,10 @@ export default function MechanicOnboardingPage() {
     }
 
     return (
-        <div className="min-h-screen bg-background text-foreground flex flex-col justify-between p-4 sm:p-6 lg:p-10 font-sans">
-            <div className="w-full max-w-3xl mx-auto space-y-6">
+        <div className="min-h-screen w-full bg-background text-foreground flex flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 font-sans">
+            <div className="mx-auto my-auto flex w-full max-w-3xl min-w-0 flex-col space-y-6">
                 {/* Header */}
-                <header className="flex items-center justify-between border-b border-border/40 pb-4">
+                <header className="flex w-full min-w-0 items-center justify-between gap-4 border-b border-border/40 pb-4">
                     <div className="flex items-center gap-2.5">
                         <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
                             <Wrench className="h-4 w-4" />
@@ -641,7 +641,7 @@ export default function MechanicOnboardingPage() {
                 </header>
 
                 {/* Page heading */}
-                <section>
+                <section className="w-full min-w-0">
                     <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
                         Become a RoadAssist Mechanic
                     </h1>
@@ -668,18 +668,18 @@ export default function MechanicOnboardingPage() {
 
                 {/* Onboarding form */}
                 {isLoadingExisting ? (
-                    <main className="bg-card border border-border rounded-2xl p-12 text-center shadow-xl flex flex-col items-center justify-center space-y-3">
+                    <main className="w-full min-w-0 bg-card border border-border rounded-2xl p-6 sm:p-10 lg:p-12 text-center shadow-xl flex flex-col items-center justify-center space-y-3">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                         <p className="text-sm text-muted-foreground">Checking existing application...</p>
                     </main>
                 ) : (
-                <main className="bg-card border border-border rounded-2xl p-4 sm:p-6 lg:p-8 shadow-xl">
+                <main className="w-full min-w-0 bg-card border border-border rounded-2xl p-4 sm:p-6 lg:p-8 shadow-xl">
                     <OnboardingStepper
                         currentStep={currentStep}
                         steps={STEPS}
                     />
 
-                    <div className="mt-6">
+                    <div className="mt-6 min-w-0">
                         {currentStep === 1 && (
                             <MechanicPersonalDetailsForm
                                 data={formData}
@@ -739,7 +739,7 @@ export default function MechanicOnboardingPage() {
                     )}
 
                     {/* Form actions */}
-                    <footer className="mt-8 pt-5 border-t border-border flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <footer className="mt-8 pt-5 border-t border-border flex flex-col-reverse items-stretch sm:flex-row sm:items-center sm:justify-between gap-3">
                         <Button
                             type="button"
                             variant="outline"
@@ -820,12 +820,12 @@ export default function MechanicOnboardingPage() {
                     </footer>
                 </main>
                 )}
-            </div>
 
-            {/* Page footer */}
-            <footer className="mt-8 text-center text-xs text-muted-foreground/60">
-                © 2026 RoadAssist Enterprise
-            </footer>
+                {/* Page footer */}
+                <footer className="w-full min-w-0 pt-2 text-center text-xs text-muted-foreground/60">
+                    © 2026 RoadAssist Enterprise
+                </footer>
+            </div>
         </div>
     );
 }

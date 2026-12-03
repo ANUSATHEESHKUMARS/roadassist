@@ -109,6 +109,7 @@ export class EmergencyEligibilityService {
         issueCategory: EmergencyIssueCategory;
         customerLatitude: number;
         customerLongitude: number;
+        customerUserId?: string;
         categories?: MechanicCategory[];
         hasIncompatibleActiveJob?: boolean;
         now?: Date;
@@ -122,6 +123,7 @@ export class EmergencyEligibilityService {
             issueCategory,
             customerLatitude,
             customerLongitude,
+            customerUserId,
             categories = [],
             hasIncompatibleActiveJob = false,
             now = new Date(),
@@ -130,6 +132,13 @@ export class EmergencyEligibilityService {
 
         if (!availability || !availability.isAvailable) {
             return { eligible: false, reason: "Mechanic is offline" };
+        }
+
+        if (customerUserId && availability.mechanicId === customerUserId) {
+            return {
+                eligible: false,
+                reason: "Mechanic cannot receive their own emergency request",
+            };
         }
 
         if (

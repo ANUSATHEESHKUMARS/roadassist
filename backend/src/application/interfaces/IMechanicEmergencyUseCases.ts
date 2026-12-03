@@ -1,13 +1,17 @@
-import { MechanicAvailability } from "../../domain/User/entities/MechanicAvailability.js";
 import { EmergencyRequest } from "../../domain/User/entities/EmergencyRequest.js";
+import type { MechanicAvailabilityStateDto } from "../dtos/mechanic/MechanicAvailabilityDto.js";
 
 export interface IUpdateMechanicAvailabilityUseCase {
     execute(
         mechanicId: string,
         isAvailable: boolean,
-        latitude: number,
-        longitude: number
-    ): Promise<MechanicAvailability>;
+        latitude?: number,
+        longitude?: number
+    ): Promise<MechanicAvailabilityStateDto>;
+}
+
+export interface IGetMechanicAvailabilityUseCase {
+    execute(mechanicId: string): Promise<MechanicAvailabilityStateDto>;
 }
 
 export interface IGetNearbyEmergencyRequestsUseCase {

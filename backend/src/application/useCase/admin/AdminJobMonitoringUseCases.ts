@@ -24,6 +24,7 @@ import {
     MECHANIC_LIVE_LOCATION_TTL_SECONDS,
 } from "../../constants/emergencyConfig.js";
 import type { IFileStorageService } from "../../contracts/IFileStorageService.js";
+import { resolveIssueImageUrls } from "../../services/resolveIssueImageUrls.js";
 import type {
     AdminEmergencyLiveLocationDto,
     AdminEmergencyServiceReportDto,
@@ -269,18 +270,9 @@ export class GetAdminJobDetailsUseCase implements IGetAdminJobDetailsUseCase {
                 if (user.userId) usersMap.set(user.userId, user);
             }
 
-            const rawImages = record.request.issueImages ?? [];
-            const issueImages = await Promise.all(
-                rawImages.map(async (img) => {
-                    if (!this.fileStorageService || /^https?:\/\//i.test(img)) {
-                        return img;
-                    }
-                    try {
-                        return await this.fileStorageService.getUrl(img);
-                    } catch {
-                        return img;
-                    }
-                })
+            const issueImages = await resolveIssueImageUrls(
+                record.request.issueImages,
+                this.fileStorageService
             );
 
             return AdminJobMapper.toEmergencyDetailsDto(

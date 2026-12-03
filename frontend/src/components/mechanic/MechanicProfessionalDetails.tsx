@@ -163,7 +163,7 @@ export const MechanicProfessionalDetailsForm: React.FC<
   const selectedModel = data.serviceModel;
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       <div className="border-b border-border/60 pb-3">
         <h3 className="text-base font-bold text-foreground">
           Professional Details
@@ -191,7 +191,7 @@ export const MechanicProfessionalDetailsForm: React.FC<
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onChange({ serviceModel: item.type })}
-                className={`rounded-xl border p-3.5 text-left transition-colors ${
+                className={`min-w-0 rounded-xl border p-3.5 text-left transition-colors ${
                   selected
                     ? "bg-primary/10 border-primary ring-1 ring-primary"
                     : "bg-input/60 border-border hover:bg-input"
@@ -211,7 +211,7 @@ export const MechanicProfessionalDetailsForm: React.FC<
       </section>
 
       {/* Experience */}
-      <section className="max-w-xs space-y-1.5">
+      <section className="w-full max-w-xs space-y-1.5">
         <Label
           htmlFor="experienceYears"
           className="flex items-center gap-1.5 text-xs font-medium text-foreground"
@@ -290,7 +290,7 @@ export const MechanicProfessionalDetailsForm: React.FC<
                 type="button"
                 aria-pressed={selected}
                 onClick={() => toggleVehicleType(vehicle.key)}
-                className={`flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
+                className={`flex min-w-0 items-center justify-between gap-2 rounded-lg border p-3 text-left transition-colors ${
                   selected
                     ? "bg-primary/10 border-primary text-foreground"
                     : "bg-input/40 border-border text-muted-foreground hover:bg-input"
@@ -374,23 +374,23 @@ export const MechanicProfessionalDetailsForm: React.FC<
               return (
                 <div
                   key={category.id}
-                  className="rounded-xl border border-border bg-card p-4"
+                  className="min-w-0 rounded-xl border border-border bg-card p-4"
                 >
                   <label className="flex cursor-pointer items-center gap-3">
                     <input
                       type="checkbox"
                       checked={selected}
                       onChange={() => toggleCategory(category.id!)}
-                      className="h-4 w-4 accent-primary"
+                      className="h-4 w-4 shrink-0 accent-primary"
                     />
 
-                    <span className="text-sm font-semibold text-foreground">
+                    <span className="min-w-0 break-words text-sm font-semibold text-foreground">
                       {category.name}
                     </span>
                   </label>
 
                   {selected && (
-                    <div className="ml-7 mt-3 space-y-2 border-l border-border pl-4">
+                    <div className="ml-6 mt-3 space-y-2 border-l border-border pl-3.5 sm:ml-7 sm:pl-4 min-w-0">
                       {activeSubcategories.length > 0 ? (
                         activeSubcategories.map((subcategory) => {
                           const subcategorySelected =
@@ -471,7 +471,7 @@ export const MechanicProfessionalDetailsForm: React.FC<
 
       {/* Conditional Workshop Details */}
       {(selectedModel === "workshop" || selectedModel === "both") && (
-        <section className="space-y-4 rounded-xl border border-border bg-secondary p-4">
+        <section className="min-w-0 space-y-4 rounded-xl border border-border bg-secondary p-4">
           <div className="flex items-center gap-2 border-b border-border/50 pb-2">
             <Building2 className="h-4 w-4 text-primary" />
 
@@ -532,7 +532,7 @@ export const MechanicProfessionalDetailsForm: React.FC<
             )}
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-border/50">
+          <div className="min-w-0 space-y-2 pt-2 border-t border-border/50">
             <Label className="text-xs text-foreground">
               Workshop Pin Location *
             </Label>

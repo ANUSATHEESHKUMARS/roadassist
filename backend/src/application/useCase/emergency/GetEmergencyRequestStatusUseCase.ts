@@ -14,6 +14,7 @@ import type { IFileStorageService } from "../../contracts/IFileStorageService.js
 import type { StoredMechanicLocation } from "../../dtos/mechanic/MechanicLiveLocationDto.js";
 import { IGetEmergencyRequestStatusUseCase } from "../../interfaces/IMechanicEmergencyUseCases.js";
 import type { IMechanicLocationStore } from "../../interfaces/mechanic/IMechanicLocationStore.js";
+import { withResolvedIssueImages } from "../../services/resolveIssueImageUrls.js";
 
 export class GetEmergencyRequestStatusUseCase
     implements IGetEmergencyRequestStatusUseCase
@@ -79,6 +80,7 @@ export class GetEmergencyRequestStatusUseCase
         );
 
         const [
+            resolvedRequest,
             vehicle,
             lastKnownLocation,
             inspection,
@@ -86,6 +88,7 @@ export class GetEmergencyRequestStatusUseCase
             payment,
             repair,
         ] = await Promise.all([
+            withResolvedIssueImages(result.request, this.fileStorageService),
             this.vehicleRepository
                 ? this.vehicleRepository.findById(result.request.vehicleId)
                 : Promise.resolve(null),
@@ -137,6 +140,7 @@ export class GetEmergencyRequestStatusUseCase
 
         return {
             ...result,
+            request: resolvedRequest,
             ...(this.vehicleRepository ? { vehicleDetails } : {}),
             ...(this.mechanicLocationStore ? { lastKnownLocation } : {}),
             ...(this.inspectionRepository

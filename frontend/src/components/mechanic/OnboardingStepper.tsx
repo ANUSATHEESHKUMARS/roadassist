@@ -36,21 +36,34 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
       </div>
 
       {/* Desktop Stepper */}
-      <div className="hidden md:flex items-center justify-between relative">
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 w-full bg-input z-0" />
+      <div className="hidden md:grid grid-cols-4 relative">
         <div
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 bg-primary transition-all duration-300 z-0"
-          style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
-        />
+          aria-hidden="true"
+          className="absolute top-[18px] left-[12.5%] right-[12.5%] -translate-y-1/2 h-0.5 bg-input z-0"
+        >
+          <div
+            className="h-full bg-primary transition-all duration-300"
+            style={{
+              width: `${
+                steps.length > 1
+                  ? ((currentStep - 1) / (steps.length - 1)) * 100
+                  : 0
+              }%`,
+            }}
+          />
+        </div>
 
         {steps.map((step) => {
           const isCompleted = step.id < currentStep;
           const isActive = step.id === currentStep;
 
           return (
-            <div key={step.id} className="relative z-10 flex flex-col items-center">
+            <div
+              key={step.id}
+              className="relative z-10 flex min-w-0 flex-col items-center px-1"
+            >
               <div
-                className={`h-9 w-9 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-200 border-2 ${
+                className={`h-9 w-9 shrink-0 rounded-full flex items-center justify-center font-bold text-xs transition-all duration-200 border-2 ${
                   isCompleted
                     ? "bg-primary border-primary text-primary-foreground shadow-sm"
                     : isActive
@@ -60,7 +73,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
               >
                 {isCompleted ? <Check className="h-4 w-4 stroke-[3]" /> : step.id}
               </div>
-              <div className="text-center mt-2">
+              <div className="mt-2 min-w-0 text-center">
                 <span
                   className={`text-xs font-semibold block leading-tight ${
                     isActive ? "text-foreground font-bold" : "text-muted-foreground"
@@ -68,7 +81,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
                 >
                   {step.title}
                 </span>
-                <span className="text-[10px] text-muted-foreground/80 block mt-0.5">
+                <span className="text-[10px] text-muted-foreground/80 block mt-0.5 leading-tight">
                   {step.description}
                 </span>
               </div>

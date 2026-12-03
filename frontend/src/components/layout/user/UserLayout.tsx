@@ -10,28 +10,31 @@ import { EmergencyVideoCallProvider } from "@/context/EmergencyVideoCallContext"
 export const UserLayout: React.FC = () => {
   const { pathname } = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.userId);
+  const activeRole = useAuthStore((state) => state.user?.activeRole);
 
   const isLandingPage =
     pathname === "/" || pathname === "/user";
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !userId || activeRole !== "user") {
       if (socket.connected) {
         socket.disconnect();
       }
       return;
     }
 
-    if (!socket.connected) {
-      socket.connect();
+    if (socket.connected) {
+      socket.disconnect();
     }
+    socket.connect();
 
     return () => {
       if (socket.connected) {
         socket.disconnect();
       }
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, userId, activeRole]);
 
   return (
     <EmergencyVideoCallProvider role="user">

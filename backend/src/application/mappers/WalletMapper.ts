@@ -64,6 +64,15 @@ export class WalletMapper {
             ...(doc.allocationId !== undefined
                 ? { allocationId: doc.allocationId.toString() }
                 : {}),
+            ...(doc.emergencyRequestId !== undefined
+                ? { emergencyRequestId: doc.emergencyRequestId.toString() }
+                : {}),
+            ...(doc.emergencyPaymentId !== undefined
+                ? { emergencyPaymentId: doc.emergencyPaymentId.toString() }
+                : {}),
+            ...(doc.emergencyAllocationId !== undefined
+                ? { emergencyAllocationId: doc.emergencyAllocationId.toString() }
+                : {}),
             ...(doc.withdrawalId !== undefined
                 ? { withdrawalId: doc.withdrawalId.toString() }
                 : {}),
@@ -112,6 +121,30 @@ export class WalletMapper {
             ...(entry.allocationId !== undefined &&
             Types.ObjectId.isValid(entry.allocationId)
                 ? { allocationId: new Types.ObjectId(entry.allocationId) }
+                : {}),
+            ...(entry.emergencyRequestId !== undefined &&
+            Types.ObjectId.isValid(entry.emergencyRequestId)
+                ? {
+                      emergencyRequestId: new Types.ObjectId(
+                          entry.emergencyRequestId
+                      ),
+                  }
+                : {}),
+            ...(entry.emergencyPaymentId !== undefined &&
+            Types.ObjectId.isValid(entry.emergencyPaymentId)
+                ? {
+                      emergencyPaymentId: new Types.ObjectId(
+                          entry.emergencyPaymentId
+                      ),
+                  }
+                : {}),
+            ...(entry.emergencyAllocationId !== undefined &&
+            Types.ObjectId.isValid(entry.emergencyAllocationId)
+                ? {
+                      emergencyAllocationId: new Types.ObjectId(
+                          entry.emergencyAllocationId
+                      ),
+                  }
                 : {}),
             ...(entry.withdrawalId !== undefined &&
             Types.ObjectId.isValid(entry.withdrawalId)

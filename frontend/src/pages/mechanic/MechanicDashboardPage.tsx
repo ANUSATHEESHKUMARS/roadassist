@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ElementType } from "react";
 import type { EmergencyRequestDetail } from "@/types/emergencyRequest";
 import { mechanicEmergencyService } from "@/services/mechanic/mechanicEmergencyService";
@@ -62,6 +62,7 @@ export default function MechanicDashboardPage() {
 
     // ── Availability ──────────────────────────────────────────────
     const [isOnline, setIsOnline] = useState(false);
+    const [locationFresh, setLocationFresh] = useState(false);
     const [availabilityLoading, setAvailabilityLoading] = useState(false);
 
     // ── Location ──────────────────────────────────────────────────
@@ -73,6 +74,30 @@ export default function MechanicDashboardPage() {
     const [locationLabel, setLocationLabel] = useState("Location not enabled");
     const [locationLoading, setLocationLoading] = useState(false);
     const [locationError, setLocationError] = useState("");
+    const isOnlineRef = useRef(isOnline);
+    const locationFreshRef = useRef(locationFresh);
+    const confirmedLocationRef = useRef<{
+        locationEnabled: boolean;
+        locationCoords: { latitude: number; longitude: number } | null;
+        locationLabel: string;
+        locationFresh: boolean;
+    }>({
+        locationEnabled: false,
+        locationCoords: null,
+        locationLabel: "Location not enabled",
+        locationFresh: false,
+    });
+
+    const isLocationExpired = isOnline && !locationFresh;
+    const isDiscoverableOnline =
+        isOnline && locationFresh && locationEnabled && Boolean(locationCoords);
+    const isDiscoverableRef = useRef(isDiscoverableOnline);
+
+    useEffect(() => {
+        isOnlineRef.current = isOnline;
+        locationFreshRef.current = locationFresh;
+        isDiscoverableRef.current = isDiscoverableOnline;
+    }, [isOnline, locationFresh, isDiscoverableOnline]);
 
     const [nearbyRequests, setNearbyRequests] = useState<
         EmergencyRequestDetail[]
@@ -80,83 +105,159 @@ export default function MechanicDashboardPage() {
     const [nearbyLoading, setNearbyLoading] = useState(false);
 
     const fetchNearby = useCallback(async () => {
-        if (!isOnline) return;
+        if (!isDiscoverableRef.current) return;
         setNearbyLoading(true);
         try {
             const data =
                 await mechanicEmergencyService.getNearbyRequests();
             setNearbyRequests(data);
         } catch {
+            // Avoid wiping displayed requests on transient polling errors
         } finally {
             setNearbyLoading(false);
         }
-    }, [isOnline]);
+    }, []);
 
     useEffect(() => {
-    if (!isOnline) {
-        return;
-    }
+        let active = true;
 
-    socket.connect();
+        const restoreAvailability = async () => {
+            try {
+                const state = await mechanicEmergencyService.getAvailability();
+                if (!active) return;
 
-    const handleNewEmergencyRequest = (
-        request: EmergencyRequestDetail
-    ) => {
-        setNearbyRequests((previousRequests) => {
+                setIsOnline(state.isAvailable);
+                setLocationFresh(state.locationFresh);
 
-            const requestId = request.id ?? request._id;
+                if (
+                    typeof state.latitude === "number" &&
+                    typeof state.longitude === "number" &&
+                    Number.isFinite(state.latitude) &&
+                    Number.isFinite(state.longitude) &&
+                    !(state.latitude === 0 && state.longitude === 0)
+                ) {
+                    const coords = {
+                        latitude: state.latitude,
+                        longitude: state.longitude,
+                    };
+                    const label = `${state.latitude.toFixed(4)}, ${state.longitude.toFixed(4)}`;
+                    setLocationEnabled(true);
+                    setLocationCoords(coords);
+                    setLocationLabel(label);
+                    confirmedLocationRef.current = {
+                        locationEnabled: true,
+                        locationCoords: coords,
+                        locationLabel: label,
+                        locationFresh: state.locationFresh,
+                    };
+                } else {
+                    setLocationEnabled(false);
+                    setLocationCoords(null);
+                    setLocationLabel("Location not enabled");
+                    confirmedLocationRef.current = {
+                        locationEnabled: false,
+                        locationCoords: null,
+                        locationLabel: "Location not enabled",
+                        locationFresh: false,
+                    };
+                }
 
-            const alreadyExists = previousRequests.some(
-                (item) => (item.id ?? item._id) === requestId
-            );
-
-            if (alreadyExists) {
-                return previousRequests;
+                if (state.isAvailable && !state.locationFresh) {
+                    setLocationError(
+                        "Your live location has expired, so discovery is paused. Click Refresh Location to become discoverable again."
+                    );
+                } else {
+                    setLocationError("");
+                }
+            } catch {
+                // Keep initial offline defaults if availability state fails to load
             }
+        };
 
-            return [request, ...previousRequests];
-        });
+        void restoreAvailability();
 
-        showToast(
-            "A new emergency request has arrived!",
-            "success"
-        );
-    };
+        return () => {
+            active = false;
+        };
+    }, []);
 
-    socket.on(
-        "new_emergency_request",
-        handleNewEmergencyRequest
-    );
+    useEffect(() => {
+        if (!isDiscoverableOnline) {
+            return;
+        }
 
-    return () => {
-        socket.off(
-            "new_emergency_request",
-            handleNewEmergencyRequest
-        );
+        const handleNewEmergencyRequest = (
+            request: EmergencyRequestDetail
+        ) => {
+            setNearbyRequests((previousRequests) => {
+                const requestId = request.id ?? request._id;
 
-        socket.disconnect();
-    };
-}, [isOnline, showToast]);
-    // useEffect(() => {
-    //     if (!isOnline) {
-    //         setNearbyRequests([]);
-    //         return;
-    //     }
-    //     void fetchNearby();
-    //     const interval = setInterval(() => void fetchNearby(), 15_000);
-    //     return () => clearInterval(interval);
-    // }, [isOnline, fetchNearby]);
+                const alreadyExists = previousRequests.some(
+                    (item) => (item.id ?? item._id) === requestId
+                );
+
+                if (alreadyExists) {
+                    return previousRequests;
+                }
+
+                return [request, ...previousRequests];
+            });
+
+            showToast(
+                "A new emergency request has arrived!",
+                "success"
+            );
+        };
+
+        // MechanicLayout owns the shared socket connection lifecycle; only manage page listeners here.
+        socket.on("new_emergency_request", handleNewEmergencyRequest);
+
+        return () => {
+            socket.off("new_emergency_request", handleNewEmergencyRequest);
+        };
+    }, [isDiscoverableOnline, showToast]);
+
+    useEffect(() => {
+        if (!isDiscoverableOnline) {
+            return;
+        }
+
+        const initialTimer = setTimeout(() => {
+            void fetchNearby();
+        }, 0);
+
+        const handleVisibilityChange = () => {
+            if (
+                document.visibilityState === "visible" &&
+                isDiscoverableRef.current
+            ) {
+                void fetchNearby();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        return () => {
+            clearTimeout(initialTimer);
+            document.removeEventListener(
+                "visibilitychange",
+                handleVisibilityChange
+            );
+        };
+    }, [isDiscoverableOnline, fetchNearby]);
 
     const handleAvailabilityChange = async () => {
         if (isOnline) {
             setAvailabilityLoading(true);
             try {
-                await mechanicEmergencyService.updateAvailability(
-                    false,
-                    locationCoords?.latitude ?? 0,
-                    locationCoords?.longitude ?? 0
-                );
-                setIsOnline(false);
+                const updated =
+                    await mechanicEmergencyService.updateAvailability(false);
+                setIsOnline(updated.isAvailable);
+                setLocationFresh(updated.locationFresh);
+                confirmedLocationRef.current = {
+                    ...confirmedLocationRef.current,
+                    locationFresh: updated.locationFresh,
+                };
+                setNearbyRequests([]);
                 setLocationError("");
                 showToast("You are now offline.", "info");
             } catch {
@@ -176,12 +277,34 @@ export default function MechanicDashboardPage() {
 
         setAvailabilityLoading(true);
         try {
-            await mechanicEmergencyService.updateAvailability(
+            const updated = await mechanicEmergencyService.updateAvailability(
                 true,
                 locationCoords.latitude,
                 locationCoords.longitude
             );
-            setIsOnline(true);
+            setIsOnline(updated.isAvailable);
+            setLocationFresh(updated.locationFresh);
+            if (
+                typeof updated.latitude === "number" &&
+                typeof updated.longitude === "number" &&
+                Number.isFinite(updated.latitude) &&
+                Number.isFinite(updated.longitude)
+            ) {
+                const confirmedCoords = {
+                    latitude: updated.latitude,
+                    longitude: updated.longitude,
+                };
+                const confirmedLabel = `${updated.latitude.toFixed(4)}, ${updated.longitude.toFixed(4)}`;
+                setLocationEnabled(true);
+                setLocationCoords(confirmedCoords);
+                setLocationLabel(confirmedLabel);
+                confirmedLocationRef.current = {
+                    locationEnabled: true,
+                    locationCoords: confirmedCoords,
+                    locationLabel: confirmedLabel,
+                    locationFresh: updated.locationFresh,
+                };
+            }
             setLocationError("");
             showToast(
                 "You are now online! Nearby requests will appear.",
@@ -206,8 +329,72 @@ export default function MechanicDashboardPage() {
         setLocationError("");
 
         navigator.geolocation.getCurrentPosition(
-            (position) => {
+            async (position) => {
                 const { latitude, longitude } = position.coords;
+                if (
+                    !Number.isFinite(latitude) ||
+                    !Number.isFinite(longitude) ||
+                    (latitude === 0 && longitude === 0)
+                ) {
+                    setLocationLoading(false);
+                    setLocationError(
+                        "Invalid GPS coordinates received. Please try again."
+                    );
+                    return;
+                }
+
+                if (isOnlineRef.current) {
+                    const previousConfirmed = confirmedLocationRef.current;
+                    try {
+                        const updated =
+                            await mechanicEmergencyService.updateAvailability(
+                                true,
+                                latitude,
+                                longitude
+                            );
+                        if (
+                            typeof updated.latitude !== "number" ||
+                            typeof updated.longitude !== "number" ||
+                            !Number.isFinite(updated.latitude) ||
+                            !Number.isFinite(updated.longitude)
+                        ) {
+                            throw new Error("Invalid location returned from backend");
+                        }
+
+                        const syncedCoords = {
+                            latitude: updated.latitude,
+                            longitude: updated.longitude,
+                        };
+                        const syncedLabel = `${updated.latitude.toFixed(4)}, ${updated.longitude.toFixed(4)}`;
+
+                        setIsOnline(updated.isAvailable);
+                        setLocationEnabled(true);
+                        setLocationCoords(syncedCoords);
+                        setLocationLabel(syncedLabel);
+                        setLocationFresh(updated.locationFresh);
+                        confirmedLocationRef.current = {
+                            locationEnabled: true,
+                            locationCoords: syncedCoords,
+                            locationLabel: syncedLabel,
+                            locationFresh: updated.locationFresh,
+                        };
+                        setLocationError("");
+                        showToast("Location refreshed and synced.", "success");
+                    } catch {
+                        setLocationEnabled(previousConfirmed.locationEnabled);
+                        setLocationCoords(previousConfirmed.locationCoords);
+                        setLocationLabel(previousConfirmed.locationLabel);
+                        setLocationFresh(previousConfirmed.locationFresh);
+                        setLocationError(
+                            "Failed to sync refreshed location with server. Your active location was not updated — please check your connection and try again."
+                        );
+                        showToast("Failed to sync refreshed location.", "error");
+                    } finally {
+                        setLocationLoading(false);
+                    }
+                    return;
+                }
+
                 setLocationEnabled(true);
                 setLocationCoords({ latitude, longitude });
                 setLocationLabel(
@@ -220,6 +407,14 @@ export default function MechanicDashboardPage() {
                 if (err.code === err.PERMISSION_DENIED) {
                     setLocationError(
                         "Location permission was denied. Allow location access in your browser settings."
+                    );
+                } else if (err.code === err.POSITION_UNAVAILABLE) {
+                    setLocationError(
+                        "Device GPS location is unavailable. Ensure location services are turned on."
+                    );
+                } else if (err.code === err.TIMEOUT) {
+                    setLocationError(
+                        "Location request timed out. Please try again."
                     );
                 } else {
                     setLocationError(
@@ -280,9 +475,11 @@ export default function MechanicDashboardPage() {
                                 <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                                     <div className="flex items-start gap-3">
                                         <div
-                                            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isOnline
+                                            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isDiscoverableOnline
                                                 ? "bg-emerald-500/10 text-emerald-400"
-                                                : "bg-muted text-muted-foreground"
+                                                : isLocationExpired
+                                                    ? "bg-amber-500/10 text-amber-400"
+                                                    : "bg-muted text-muted-foreground"
                                                 }`}
                                         >
                                             <Power className="size-5" />
@@ -295,21 +492,27 @@ export default function MechanicDashboardPage() {
                                                 </h2>
 
                                                 <span
-                                                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${isOnline
+                                                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${isDiscoverableOnline
                                                         ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                                                        : "border-border bg-muted text-muted-foreground"
+                                                        : isLocationExpired
+                                                            ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                                                            : "border-border bg-muted text-muted-foreground"
                                                         }`}
                                                 >
-                                                    {isOnline
+                                                    {isDiscoverableOnline
                                                         ? "ONLINE"
-                                                        : "OFFLINE"}
+                                                        : isLocationExpired
+                                                            ? "Location Expired"
+                                                            : "OFFLINE"}
                                                 </span>
                                             </div>
 
                                             <p className="mt-1 max-w-lg text-sm text-muted-foreground">
-                                                {isOnline
+                                                {isDiscoverableOnline
                                                     ? "You are visible to nearby customers and can receive service requests."
-                                                    : "Go online when you're ready to receive nearby service requests."}
+                                                    : isLocationExpired
+                                                        ? "Your live location has expired, so discovery is paused. Refresh your location to become discoverable again."
+                                                        : "Go online when you're ready to receive nearby service requests."}
                                             </p>
                                         </div>
                                     </div>
@@ -386,31 +589,47 @@ export default function MechanicDashboardPage() {
                                         ).padStart(2, "0")
                                 }
                                 description={
-                                    isOnline
+                                    isDiscoverableOnline
                                         ? "Within 5 km radius"
-                                        : "Go online to see"
+                                        : isLocationExpired
+                                            ? "Refresh location to resume"
+                                            : "Go online to see"
                                 }
                                 icon={BriefcaseBusiness}
                             />
                             <StatCard
                                 label="Status"
-                                value={isOnline ? "Online" : "Offline"}
+                                value={
+                                    isDiscoverableOnline
+                                        ? "Online"
+                                        : isLocationExpired
+                                            ? "Paused"
+                                            : "Offline"
+                                }
                                 description={
-                                    isOnline
+                                    isDiscoverableOnline
                                         ? "Receiving requests"
-                                        : "Not receiving"
+                                        : isLocationExpired
+                                            ? "Location expired — refresh GPS"
+                                            : "Not receiving"
                                 }
                                 icon={CheckCircle2}
                             />
                             <StatCard
                                 label="Location"
                                 value={
-                                    locationEnabled ? "Enabled" : "Disabled"
+                                    isLocationExpired
+                                        ? "Expired"
+                                        : locationEnabled
+                                            ? "Enabled"
+                                            : "Disabled"
                                 }
                                 description={
-                                    locationEnabled
-                                        ? "GPS active"
-                                        : "Enable to go online"
+                                    isLocationExpired
+                                        ? "Click Refresh Location"
+                                        : locationEnabled
+                                            ? "GPS active"
+                                            : "Enable to go online"
                                 }
                                 icon={MapPinned}
                             />
@@ -423,7 +642,7 @@ export default function MechanicDashboardPage() {
                         </div>
 
                         {/* Nearby Requests Overview (when online) */}
-                        {isOnline && (
+                        {isDiscoverableOnline && (
                             <div className="grid gap-4 xl:grid-cols-3">
                                 <Card className="xl:col-span-2">
                                     <CardHeader className="flex flex-row items-center justify-between">
@@ -586,9 +805,11 @@ export default function MechanicDashboardPage() {
                                             Nearby Assistance
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {isOnline
+                                            {isDiscoverableOnline
                                                 ? `${nearbyRequests.length} request(s) within your radius.`
-                                                : "Go online to become discoverable by customers."}
+                                                : isLocationExpired
+                                                    ? "Discovery is paused until you refresh your location."
+                                                    : "Go online to become discoverable by customers."}
                                         </p>
                                     </div>
                                 </CardContent>
@@ -605,9 +826,11 @@ export default function MechanicDashboardPage() {
                                             Service Requests
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {isOnline
+                                            {isDiscoverableOnline
                                                 ? "Click Service Requests to accept or reject."
-                                                : "Go online to view service requests."}
+                                                : isLocationExpired
+                                                    ? "Refresh your location to receive new service requests."
+                                                    : "Go online to view service requests."}
                                         </p>
                                     </div>
                                 </CardContent>

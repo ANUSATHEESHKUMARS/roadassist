@@ -32,6 +32,7 @@ export interface SpecializationReviewHistory {
 
 export interface MechanicSubcategory {
   subcategoryId: string;
+  subcategoryName?: string;
   verificationStatus: SpecializationVerificationStatus;
   reviewedBy?: string;
   reviewedAt?: string;
@@ -41,6 +42,7 @@ export interface MechanicSubcategory {
 
 export interface MechanicSpecialization {
   categoryId: string;
+  categoryName?: string;
   subcategories: MechanicSubcategory[];
 }
 
@@ -49,9 +51,38 @@ export interface MechanicSpecialization {
 export interface MechanicApplicationDocument {
   documentType: string;
   originalName: string;
+  mimeType?: string;
   verificationStatus: "pending" | "verified" | "rejected";
   rejectionReason?: string;
-  fileKey?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  uploadedAt?: string;
+}
+
+export interface MechanicApplicationDocumentViewData {
+  applicationId: string;
+  documentType: string;
+  originalName: string;
+  mimeType: string;
+  verificationStatus: "pending" | "verified" | "rejected";
+  rejectionReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  uploadedAt?: string;
+  previewSupported: boolean;
+  url: string;
+  expiresInSeconds: number;
+}
+
+export interface MechanicApplicationDocumentViewResponse {
+  success: boolean;
+  message: string;
+  data: MechanicApplicationDocumentViewData;
+}
+
+export interface ReviewMechanicDocumentDto {
+  decision: "verified" | "rejected";
+  rejectionReason?: string;
 }
 
 // ─── Mechanic Application ───────────────────────────────────
@@ -67,6 +98,7 @@ export interface MechanicApplication {
   specializations?: MechanicSpecialization[];
 
   supportedVehicleTypes?: string[];
+  serviceOffered?: string[];
 
   serviceModel?: string;
   serviceAddress?: string;
@@ -164,6 +196,35 @@ export const reviewMechanicSpecialization = async (
       categoryId,
       subcategoryId
     ),
+    dto
+  );
+
+  return response.data;
+};
+
+// ─── Secure Document View & Verification ────────────────────
+
+export const getMechanicDocumentViewUrl = async (
+  applicationId: string,
+  documentType: string
+): Promise<MechanicApplicationDocumentViewResponse> => {
+  const response = await apiClient.get<MechanicApplicationDocumentViewResponse>(
+    API_ROUTES.ADMIN.MECHANIC_APPLICATION_DOCUMENT_VIEW(
+      applicationId,
+      documentType
+    )
+  );
+
+  return response.data;
+};
+
+export const reviewMechanicDocument = async (
+  applicationId: string,
+  documentType: string,
+  dto: ReviewMechanicDocumentDto
+): Promise<MechanicApplicationActionResponse> => {
+  const response = await apiClient.patch<MechanicApplicationActionResponse>(
+    API_ROUTES.ADMIN.REVIEW_MECHANIC_DOCUMENT(applicationId, documentType),
     dto
   );
 

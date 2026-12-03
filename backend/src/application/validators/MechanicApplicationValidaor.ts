@@ -51,21 +51,50 @@ export class MechanicApplicationValidator {
         return Number.isFinite(parsed) ? parsed : NaN;
     }
 
+    static normalizeOptionalString(value: unknown): string | undefined {
+        if (typeof value !== "string") {
+            return undefined;
+        }
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? trimmed : undefined;
+    }
+
+    private validateOptionalDraftString(
+        value: unknown,
+        message: string,
+        code: string
+    ): void {
+        if (value === undefined || value === null) {
+            return;
+        }
+        if (typeof value !== "string") {
+            throw new BadRequest(message, code);
+        }
+    }
+
     // ==========================================
     // VALIDATE DRAFT
     // ==========================================
 
     validateDraft(data: SaveMechanicApplicationDraftDto): void {
 
-        if (data.profilePhotoKey !== undefined) {
-            this.validateNonEmptyString(
-                data.profilePhotoKey,
-                "Profile photo key cannot be empty",
-                "INVALID_PROFILE_PHOTO"
-            );
-        }
+        this.validateOptionalDraftString(
+            data.profilePhotoKey,
+            "Profile photo key must be a string",
+            "INVALID_PROFILE_PHOTO"
+        );
 
-        if (data.experienceYears !== undefined) {
+        this.validateOptionalDraftString(
+            data.professionalDescription,
+            "Professional description must be a string",
+            "INVALID_PROFESSIONAL_DESCRIPTION"
+        );
+
+        if (
+            data.experienceYears !== undefined &&
+            data.experienceYears !== null &&
+            String(data.experienceYears).trim() !== ""
+        ) {
             this.validateExperience(
                 MechanicApplicationValidator.normalizeFiniteNumber(
                     data.experienceYears
@@ -74,27 +103,62 @@ export class MechanicApplicationValidator {
         }
 
         if (data.specializations !== undefined) {
-            this.validateSpecializations(data.specializations);
+            if (!Array.isArray(data.specializations)) {
+                throw new BadRequest(
+                    "Invalid specialization selection",
+                    "INVALID_SPECIALIZATION"
+                );
+            }
+            if (data.specializations.length > 0) {
+                this.validateSpecializations(data.specializations);
+            }
         }
 
         if (data.supportedVehicleTypes !== undefined) {
-            this.validateVehicleTypes(data.supportedVehicleTypes);
+            if (!Array.isArray(data.supportedVehicleTypes)) {
+                throw new BadRequest(
+                    "Supported vehicle types must be an array",
+                    "INVALID_VEHICLE_TYPE"
+                );
+            }
+            if (data.supportedVehicleTypes.length > 0) {
+                this.validateVehicleTypes(data.supportedVehicleTypes);
+            }
+        }
+
+        if (data.serviceOffered !== undefined) {
+            if (
+                !Array.isArray(data.serviceOffered) ||
+                data.serviceOffered.some((service) => typeof service !== "string")
+            ) {
+                throw new BadRequest(
+                    "Services offered must be an array of strings",
+                    "INVALID_SERVICES_OFFERED"
+                );
+            }
         }
 
         if (data.serviceModel !== undefined) {
             this.validateServiceModel(data.serviceModel);
         }
 
-        if (data.serviceAddress !== undefined) {
-            this.validateNonEmptyString(
-                data.serviceAddress,
-                "Service address cannot be empty",
-                "INVALID_SERVICE_ADDRESS"
-            );
-        }
+        this.validateOptionalDraftString(
+            data.serviceAddress,
+            "Service address must be a string",
+            "INVALID_SERVICE_ADDRESS"
+        );
 
-        if (data.pincode !== undefined) {
-            this.validatePincode(data.pincode);
+        if (data.pincode !== undefined && data.pincode !== null) {
+            if (typeof data.pincode !== "string") {
+                throw new BadRequest(
+                    "Enter a valid 6-digit Indian pincode",
+                    "INVALID_PINCODE"
+                );
+            }
+            const trimmedPincode = data.pincode.trim();
+            if (trimmedPincode !== "") {
+                this.validatePincode(trimmedPincode);
+            }
         }
 
         this.validateCoordinates(
@@ -106,7 +170,11 @@ export class MechanicApplicationValidator {
             this.validateLocationSource(data.locationSource);
         }
 
-        if (data.serviceRadiusKm !== undefined) {
+        if (
+            data.serviceRadiusKm !== undefined &&
+            data.serviceRadiusKm !== null &&
+            String(data.serviceRadiusKm).trim() !== ""
+        ) {
             this.validateServiceRadius(
                 MechanicApplicationValidator.normalizeFiniteNumber(
                     data.serviceRadiusKm
@@ -114,21 +182,17 @@ export class MechanicApplicationValidator {
             );
         }
 
-        if (data.workshopName !== undefined) {
-            this.validateNonEmptyString(
-                data.workshopName,
-                "Workshop name cannot be empty",
-                "INVALID_WORKSHOP_NAME"
-            );
-        }
+        this.validateOptionalDraftString(
+            data.workshopName,
+            "Workshop name must be a string",
+            "INVALID_WORKSHOP_NAME"
+        );
 
-        if (data.workshopAddress !== undefined) {
-            this.validateNonEmptyString(
-                data.workshopAddress,
-                "Workshop address cannot be empty",
-                "INVALID_WORKSHOP_ADDRESS"
-            );
-        }
+        this.validateOptionalDraftString(
+            data.workshopAddress,
+            "Workshop address must be a string",
+            "INVALID_WORKSHOP_ADDRESS"
+        );
 
         this.validateCoordinates(
             MechanicApplicationValidator.normalizeFiniteNumber(

@@ -34,6 +34,9 @@ export interface WalletTransactionProps {
     bookingId?: string | undefined;
     paymentId?: string | undefined;
     allocationId?: string | undefined;
+    emergencyRequestId?: string | undefined;
+    emergencyPaymentId?: string | undefined;
+    emergencyAllocationId?: string | undefined;
     withdrawalId?: string | undefined;
     payoutId?: string | undefined;
     reversedTransactionId?: string | undefined;
@@ -186,6 +189,18 @@ export class WalletTransaction {
 
     get allocationId(): string | undefined {
         return this.props.allocationId;
+    }
+
+    get emergencyRequestId(): string | undefined {
+        return this.props.emergencyRequestId;
+    }
+
+    get emergencyPaymentId(): string | undefined {
+        return this.props.emergencyPaymentId;
+    }
+
+    get emergencyAllocationId(): string | undefined {
+        return this.props.emergencyAllocationId;
     }
 
     get withdrawalId(): string | undefined {

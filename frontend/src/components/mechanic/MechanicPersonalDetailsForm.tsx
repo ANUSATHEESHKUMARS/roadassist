@@ -71,7 +71,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
   };
 
   return (
-    <div className="space-y-7">
+    <div className="w-full min-w-0 space-y-7">
       {/* Profile Photo */}
       <section className="space-y-4 border-b border-border/60 pb-6">
         <div>
@@ -134,7 +134,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
 
             {/* Custom Upload Area */}
             <div
-              className={`rounded-lg border border-dashed border-border bg-card transition-colors ${isUploadingProfilePhoto
+              className={`relative rounded-lg border border-dashed border-border bg-card transition-colors ${isUploadingProfilePhoto
                   ? "cursor-not-allowed opacity-60"
                   : "hover:border-primary/70 hover:bg-muted/40"
                 }`}
@@ -261,7 +261,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* Service Address */}
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className="min-w-0 space-y-1.5 sm:col-span-2">
             <Label
               htmlFor="serviceAddress"
               className="flex items-center gap-1.5 text-xs font-medium text-foreground"
@@ -292,7 +292,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
           </div>
 
           {/* Pincode */}
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <Label
               htmlFor="pincode"
               className="flex items-center gap-1.5 text-xs font-medium text-foreground"
@@ -329,7 +329,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
           </div>
 
           {/* Service Radius */}
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <Label
               htmlFor="serviceRadiusKm"
               className="flex items-center gap-1.5 text-xs font-medium text-foreground"
@@ -367,7 +367,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
           </div>
 
           {/* GPS / Map Location Picker */}
-          <div className="space-y-3 sm:col-span-2">
+          <div className="min-w-0 space-y-3 sm:col-span-2">
             <div className="border-t border-border/40 pt-4">
               <Label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <Navigation className="h-3.5 w-3.5 text-muted-foreground" />
@@ -404,7 +404,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
           {(data.serviceModel === "workshop" ||
             data.serviceModel === "both") && (
               <>
-                <div className="space-y-1.5 sm:col-span-2">
+                <div className="min-w-0 space-y-1.5 sm:col-span-2">
                   <Label
                     htmlFor="workshopName"
                     className="flex items-center gap-1.5 text-xs font-medium text-foreground"
@@ -434,7 +434,7 @@ export const MechanicPersonalDetailsForm: React.FC<PersonalProps> = ({
                   )}
                 </div>
 
-                <div className="space-y-1.5 sm:col-span-2">
+                <div className="min-w-0 space-y-1.5 sm:col-span-2">
                   <Label
                     htmlFor="workshopAddress"
                     className="text-xs font-medium text-foreground"

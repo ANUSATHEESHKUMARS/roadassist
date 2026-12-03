@@ -12,6 +12,7 @@ export type WalletTransactionStatus = "posted" | "reversed";
 
 export type WalletReferenceType =
     | "payment_allocation"
+    | "emergency_payment_allocation"
     | "booking"
     | "withdrawal_request"
     | "payout"
@@ -20,7 +21,10 @@ export type WalletReferenceType =
 export type WalletTransactionType =
     | "BOOKING_EARNING_PENDING"
     | "BOOKING_EARNING_RELEASED"
+    | "EMERGENCY_EARNING_PENDING"
+    | "EMERGENCY_EARNING_RELEASED"
     | "PLATFORM_REVENUE_CREDITED"
+    | "EMERGENCY_PLATFORM_REVENUE_CREDITED"
     | "WITHDRAWAL_REQUESTED"
     | "WITHDRAWAL_RESERVED"
     | "WITHDRAWAL_APPROVED"

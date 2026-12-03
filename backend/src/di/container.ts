@@ -1,5 +1,9 @@
 import { LoginUserUseCase } from "../application/useCase/auth/LoginUserUseCase.js";
 import { AdminJobController } from "../presentation/controllers/admin/AdminJobController.js";
+import { ReviewMechanicDocumentController } from "../presentation/controllers/admin/ReviewMechanicDocumentController.js";
+import { ReviewMechanicDocumentUseCase } from "../application/useCase/admin/ReviewMechanicDocumentUseCase.js";
+import { GetMechanicApplicationDocumentUrlUseCase } from "../application/useCase/mechanic/GetMechanicApplicationDocumentUrlUseCase.js";
+import { MechanicCategoryLookupService } from "../application/services/MechanicCategoryLookupService.js";
 import {
     GetAdminEmergencyLiveLocationUseCase,
     GetAdminEmergencyServiceReportUseCase,
@@ -99,6 +103,7 @@ import { ApproveMechanicApplicationUseCase } from "../application/useCase/admin/
 import { RejectMechanicApplicationUseCase } from "../application/useCase/admin/RejectMechanicApplicationUseCase.js";
 import { SwitchActiveRoleUseCase } from "../application/useCase/auth/SwitchActiveRoleUseCase.js";
 import { MongoMechanicAvailabilityRepository } from "../infrastructure/repositories/MongoMechanicAvailabilityRepository.js";
+import { GetMechanicAvailabilityUseCase } from "../application/useCase/mechanic/GetMechanicAvailabilityUseCase.js";
 import { UpdateMechanicAvailabilityUseCase } from "../application/useCase/mechanic/UpdateMechanicAvailabilityUseCase.js";
 import { GetNearbyEmergencyRequestsUseCase } from "../application/useCase/mechanic/GetNearbyEmergencyRequestsUseCase.js";
 import { AcceptEmergencyRequestUseCase } from "../application/useCase/mechanic/AcceptEmergencyRequestUseCase.js";
@@ -184,6 +189,7 @@ import { MechanicBankController } from "../presentation/controllers/mechanic/Mec
 import { AdminBankController } from "../presentation/controllers/admin/AdminBankController.js";
 import { MongoWalletRepository } from "../infrastructure/repositories/MongoWalletRepository.js";
 import { MongoWalletTransactionRepository } from "../infrastructure/repositories/MongoWalletTransactionRepository.js";
+import { MongoEmergencyPaymentAllocationRepository } from "../infrastructure/repositories/MongoEmergencyPaymentAllocationRepository.js";
 import {
     GetAdminCommissionDashboardUseCase,
     GetMechanicWalletDashboardUseCase,
@@ -324,7 +330,28 @@ const approveMechanicApplicationUseCase = new ApproveMechanicApplicationUseCase(
 )
 
 
-export const reviewMechanicSpecializationController = new ReviewMechanicSpecializationController(reviewMechanicSpecializationUseCase)
+const mechanicCategoryRepository = new MechanicCategoryRepository()
+const mechanicCategoryLookupService = new MechanicCategoryLookupService(mechanicCategoryRepository)
+
+const getMechanicApplicationDocumentUrlUseCase = new GetMechanicApplicationDocumentUrlUseCase(
+    mechanicApplicationRepository,
+    s3StorageService
+)
+
+const reviewMechanicDocumentUseCase = new ReviewMechanicDocumentUseCase(
+    mechanicApplicationRepository
+)
+
+export const reviewMechanicDocumentController = new ReviewMechanicDocumentController(
+    reviewMechanicDocumentUseCase,
+    getMechanicApplicationDocumentUrlUseCase,
+    mechanicCategoryLookupService
+)
+
+export const reviewMechanicSpecializationController = new ReviewMechanicSpecializationController(
+    reviewMechanicSpecializationUseCase,
+    mechanicCategoryLookupService
+)
 const rejectdMechanicAppliationUseCase = new RejectMechanicApplicationUseCase(mechanicApplicationRepository)
 
 export const adminController = new AdminController(
@@ -333,9 +360,8 @@ export const adminController = new AdminController(
     blockUserUseCase,
     unblockUserCase,
     approveMechanicApplicationUseCase,
-    rejectdMechanicAppliationUseCase)
-
-const mechanicCategoryRepository = new MechanicCategoryRepository()
+    rejectdMechanicAppliationUseCase,
+    mechanicCategoryLookupService)
 
 const createMechanicCategoryUseCase = new CreateMechanicCategoryUseCase(mechanicCategoryRepository)
 
@@ -431,7 +457,14 @@ const getMyMechanicApplicationUseCase = new GetMyMechanicApplicationUseCase(mech
 
 const updateMechanicServiceLocationuseCase = new UpdateMechanicServiceLocationUseCase(mechanicApplicationRepository)
 
-export const mechanicApplicationController = new MechanicApplicationController(saveMechanicDraftUseCase, submitMechanicApplicationUseCase, getMyMechanicApplicationUseCase, updateMechanicServiceLocationuseCase)
+export const mechanicApplicationController = new MechanicApplicationController(
+    saveMechanicDraftUseCase,
+    submitMechanicApplicationUseCase,
+    getMyMechanicApplicationUseCase,
+    updateMechanicServiceLocationuseCase,
+    mechanicCategoryLookupService,
+    getMechanicApplicationDocumentUrlUseCase
+)
 
 
 
@@ -495,6 +528,10 @@ export const resetPasswordController = new ResetPasswordController(resetPassword
 
 // ─── Mechanic Emergency (Availability, Nearby, Accept/Reject) ───────────────
 
+
+const getMechanicAvailabilityUseCase = new GetMechanicAvailabilityUseCase(
+    mechanicAvailabilityRepository
+)
 
 const updateMechanicAvailabilityUseCase = new UpdateMechanicAvailabilityUseCase(
     mechanicAvailabilityRepository
@@ -563,7 +600,8 @@ export const mechanicEmergencyController = new MechanicEmergencyController(
     getAssignedEmergencyRequestDetailsUseCase,
     getMechanicAcceptRequestUseCase,
     startemergencyTravelUseCase,
-    confirmArrivalUseCase
+    confirmArrivalUseCase,
+    getMechanicAvailabilityUseCase
 )
 
 
@@ -635,12 +673,20 @@ const rejectEstimateUseCase = new RejectEmergencyEstimateUseCase(
     emergencyNotificationService
 )
 
+export const walletRepository = new MongoWalletRepository();
+export const walletTransactionRepository = new MongoWalletTransactionRepository();
+const emergencyPaymentAllocationRepository =
+    new MongoEmergencyPaymentAllocationRepository();
+
 const emergencyPaymentSettlementHelper = new EmergencyPaymentSettlementHelper(
     emergencyRequestRepository,
     emergencyEstimateRepository,
     emergencyPaymentRepository,
     transactionMapper,
-    emergencyNotificationService
+    emergencyNotificationService,
+    emergencyPaymentAllocationRepository,
+    walletRepository,
+    walletTransactionRepository
 )
 
 const createEmergencyPaymentOrderUseCase = new CreateEmergencyPaymentOrderUseCase(
@@ -747,9 +793,6 @@ const createSlotBookingUseCase = new CreateSlotBookingUseCase(
 export const bookingController = new BookingController(createSlotBookingUseCase)
 
 const paymentRepository = new PaymentRepository()
-
-export const walletRepository = new MongoWalletRepository();
-export const walletTransactionRepository = new MongoWalletTransactionRepository();
 
 const paymentSettlementHelper = new PaymentSettlementHelper(
     bookingRepository,

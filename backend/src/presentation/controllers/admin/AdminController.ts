@@ -6,6 +6,7 @@ import { IApproveMechanicApplicationUseCase } from "../../../application/interfa
 import { IRejectMechanicApplictionUseCase } from "../../../application/interfaces/IRejectMechanicApplicaitonUseCase.js";
 import { IGetMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/IGetMechanicApplicationUseCase.js";
 import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.js";
+import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.js";
 import { MechanicApplicationStatus } from "../../../domain/User/entities/MechanicApplication.js";
 import { CommonResponse } from "../../../shared/types/CommonResponse.js";
 import { IAdminUserController } from "../../interfaces/admin/IAdminController.js";
@@ -26,7 +27,8 @@ export class AdminController implements IAdminUserController {
       private blockUserUseCase: IBlockUserUseCase,
       private unblockUserUseCase: IUnblockUserUseCase,
       private approveMechanicApplicationUseCase: IApproveMechanicApplicationUseCase,
-      private rejectMechanicApplicationUseCases: IRejectMechanicApplictionUseCase
+      private rejectMechanicApplicationUseCases: IRejectMechanicApplictionUseCase,
+      private readonly categoryLookupService?: MechanicCategoryLookupService
    ) { }
 
    getUsers = async (req: Request, res: Response): Promise<void> => {
@@ -56,14 +58,22 @@ export class AdminController implements IAdminUserController {
          return
       }
       const status = requestedStatus as MechanicApplicationStatus;
-      const application = await this.getMechanicApplicationUseCase.execute(status)
+      const [application, categoryMap] = await Promise.all([
+         this.getMechanicApplicationUseCase.execute(status),
+         this.categoryLookupService
+            ? this.categoryLookupService.getLookupMap()
+            : Promise.resolve(undefined),
+      ]);
 
-      const response: CommonResponse<ReturnType<typeof MechanicApplicationMapper.toResponse>[] >= {
+      const response: CommonResponse<ReturnType<typeof MechanicApplicationMapper.toResponse>[]> = {
          success: true,
          message: "Mechanic application retrieved succesfully",
-           data: application.map(
-    (item) => MechanicApplicationMapper.toResponse(item)
-  ),
+         data: application.map(
+            (item) => MechanicApplicationMapper.toResponse(item, {
+               categoryMap,
+               includeFileKeys: false,
+            })
+         ),
       }
       res.status(HttpStatusCode.OK).json(response)
    }
@@ -140,10 +150,17 @@ export class AdminController implements IAdminUserController {
             adminId
          );
 
+      const categoryMap = this.categoryLookupService
+         ? await this.categoryLookupService.getLookupMap()
+         : undefined;
+
       const response: CommonResponse<ReturnType<typeof MechanicApplicationMapper.toResponse>> = {
          success: true,
          message: "Mechanic application approved successfully",
-         data: MechanicApplicationMapper.toResponse(application)
+         data: MechanicApplicationMapper.toResponse(application, {
+            categoryMap,
+            includeFileKeys: false,
+         })
       }
       res.status(HttpStatusCode.OK).json(response)
    };
@@ -189,11 +206,17 @@ export class AdminController implements IAdminUserController {
             reason
          );
 
+      const categoryMap = this.categoryLookupService
+         ? await this.categoryLookupService.getLookupMap()
+         : undefined;
 
       const response: CommonResponse<ReturnType<typeof MechanicApplicationMapper.toResponse>> = {
          success: true,
          message: "Mechanic application rejected successfully",
-         data: MechanicApplicationMapper.toResponse(application)
+         data: MechanicApplicationMapper.toResponse(application, {
+            categoryMap,
+            includeFileKeys: false,
+         })
       }
       res.status(HttpStatusCode.OK).json(response)
    };

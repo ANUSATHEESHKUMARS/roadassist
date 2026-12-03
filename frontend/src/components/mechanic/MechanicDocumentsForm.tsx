@@ -159,7 +159,7 @@ export const MechanicDocumentsForm: React.FC<DocumentsProps> = ({
   ).length;
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       <div className="border-b border-border/60 pb-3">
         <h3 className="text-base font-bold text-foreground">
           Compliance & Verification
@@ -197,9 +197,9 @@ export const MechanicDocumentsForm: React.FC<DocumentsProps> = ({
           return (
             <div
               key={documentDefinition.type}
-              className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-input/40 p-4 sm:flex-row sm:items-center"
+              className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-border bg-input/40 p-4 sm:flex-row sm:items-center"
             >
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 flex-1 space-y-1">
                 <span className="flex items-center gap-2 text-xs font-bold text-foreground">
                   <span>{documentDefinition.title}</span>
                   <span className="text-primary">*</span>

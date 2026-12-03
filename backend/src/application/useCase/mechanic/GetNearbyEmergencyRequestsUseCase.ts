@@ -121,6 +121,9 @@ export class GetNearbyEmergencyRequestsUseCase
 
             const eligible: EmergencyRequest[] = [];
             for (const req of requests) {
+                if (req.userId === mechanicId) {
+                    continue;
+                }
                 const vehicle = vehicleMap.get(req.vehicleId);
                 if (application && vehicle) {
                     if (

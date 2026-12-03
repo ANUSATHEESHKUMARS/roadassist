@@ -324,6 +324,20 @@ class InMemoryEmergencyRepositories {
             this.availabilities.set(mechanicId, avail);
             return avail;
         },
+        updateAvailabilityStatus: async (mechanicId, isAvailable) => {
+            const existing = this.availabilities.get(mechanicId);
+            if (!existing) return null;
+            const updated = new MechanicAvailability(
+                existing.mechanicId,
+                isAvailable,
+                existing.latitude,
+                existing.longitude,
+                existing.id,
+                new Date()
+            );
+            this.availabilities.set(mechanicId, updated);
+            return updated;
+        },
         findByMechanicId: async (mechanicId) =>
             this.availabilities.get(mechanicId) ?? null,
         findNearbyAvailableMechanics: async (lat, lng, radiusKm) => {

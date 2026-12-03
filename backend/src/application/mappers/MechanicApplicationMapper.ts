@@ -5,6 +5,7 @@ import {
     MechanicApplication,
     MechanicApplicationProps,
 } from "../../domain/User/entities/MechanicApplication.js";
+import type { MechanicCategoryLookupMap } from "../services/MechanicCategoryLookupService.js";
 
 import type {
     IMechanicApplicationDocument
@@ -131,7 +132,25 @@ export class MechanicApplicationMapper {
                 workshopLocationSource: application.workshopLocationSource,
             }),
 
-            documents: application.documents,
+            documents: application.documents.map((doc) => ({
+                documentType: doc.documentType,
+                fileKey: doc.fileKey,
+                originalName: doc.originalName,
+                mimeType: doc.mimeType,
+                verificationStatus: doc.verificationStatus,
+                ...(doc.rejectionReason !== undefined && {
+                    rejectionReason: doc.rejectionReason,
+                }),
+                ...(doc.reviewedBy !== undefined && {
+                    reviewedBy: new Types.ObjectId(doc.reviewedBy),
+                }),
+                ...(doc.reviewedAt !== undefined && {
+                    reviewedAt: doc.reviewedAt,
+                }),
+                ...(doc.uploadedAt !== undefined && {
+                    uploadedAt: doc.uploadedAt,
+                }),
+            })),
 
             status: application.status,
 
@@ -211,7 +230,25 @@ export class MechanicApplicationMapper {
 
             serviceOffered: document.serviceOffered ?? [],
 
-            documents: document.documents ?? [],
+            documents: (document.documents ?? []).map((doc) => ({
+                documentType: doc.documentType,
+                fileKey: doc.fileKey,
+                originalName: doc.originalName,
+                mimeType: doc.mimeType,
+                verificationStatus: doc.verificationStatus,
+                ...(doc.rejectionReason !== undefined && {
+                    rejectionReason: doc.rejectionReason,
+                }),
+                ...(doc.reviewedBy != null && {
+                    reviewedBy: doc.reviewedBy.toString(),
+                }),
+                ...(doc.reviewedAt !== undefined && {
+                    reviewedAt: doc.reviewedAt,
+                }),
+                ...(doc.uploadedAt !== undefined && {
+                    uploadedAt: doc.uploadedAt,
+                }),
+            })),
 
             status: document.status,
 
@@ -305,7 +342,35 @@ export class MechanicApplicationMapper {
 
 
     // Domain Entity -> API Response
-    static toResponse(application: MechanicApplication) {
+    static toResponse(
+        application: MechanicApplication,
+        options?: {
+            categoryMap?: MechanicCategoryLookupMap | undefined;
+            includeFileKeys?: boolean | undefined;
+        }
+    ) {
+        const categoryMap = options?.categoryMap;
+        const includeFileKeys = options?.includeFileKeys ?? false;
+
+        const specializations = application.specializations.map((category) => {
+            const categoryEntry = categoryMap?.get(category.categoryId);
+
+            return {
+                categoryId: category.categoryId,
+                ...(categoryEntry ? { categoryName: categoryEntry.name } : {}),
+                subcategories: category.subcategories.map((sub) => {
+                    const subcategoryName = categoryEntry?.subcategories.get(
+                        sub.subcategoryId
+                    );
+                    return {
+                        ...sub,
+                        ...(subcategoryName !== undefined
+                            ? { subcategoryName }
+                            : {}),
+                    };
+                }),
+            };
+        });
 
         return {
             id: application.id,
@@ -316,7 +381,7 @@ export class MechanicApplicationMapper {
 
             experienceYears: application.experienceYears,
 
-            specializations: application.specializations,
+            specializations,
 
             supportedVehicleTypes: application.supportedVehicleTypes,
 
@@ -348,7 +413,25 @@ export class MechanicApplicationMapper {
 
             workshopLocationSource: application.workshopLocationSource,
 
-            documents: application.documents,
+            documents: application.documents.map((doc) => ({
+                documentType: doc.documentType,
+                originalName: doc.originalName,
+                mimeType: doc.mimeType,
+                verificationStatus: doc.verificationStatus,
+                ...(doc.rejectionReason !== undefined && {
+                    rejectionReason: doc.rejectionReason,
+                }),
+                ...(doc.reviewedBy !== undefined && {
+                    reviewedBy: doc.reviewedBy,
+                }),
+                ...(doc.reviewedAt !== undefined && {
+                    reviewedAt: doc.reviewedAt,
+                }),
+                ...(doc.uploadedAt !== undefined && {
+                    uploadedAt: doc.uploadedAt,
+                }),
+                ...(includeFileKeys ? { fileKey: doc.fileKey } : {}),
+            })),
 
             status: application.status,
 

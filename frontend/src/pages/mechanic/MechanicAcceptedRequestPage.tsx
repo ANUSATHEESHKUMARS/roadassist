@@ -25,6 +25,7 @@ import { MechanicEstimateForm } from "@/components/emergency/MechanicEstimateFor
 import { EstimateBreakdownCard } from "@/components/emergency/EstimateBreakdownCard";
 import { RepairProgressSection } from "@/components/emergency/RepairProgressSection";
 import { EmergencyServiceReportCard } from "@/components/emergency/EmergencyServiceReportCard";
+import { EmergencyIssuePhotoGallery } from "@/components/emergency/EmergencyIssuePhotoGallery";
 
 import {
     MapPin,
@@ -162,6 +163,15 @@ export default function MechanicAcceptedRequestPage() {
     useEffect(() => {
         void fetchRequest();
     }, [fetchRequest]);
+
+    const retryCustomerPhotos = useCallback(async () => {
+        if (!requestId) {
+            throw new Error("Emergency request ID is missing.");
+        }
+        const result = await mechanicEmergencyService.getAssignedRequest(requestId);
+        setData(result);
+        setError("");
+    }, [requestId]);
 
     useEffect(() => {
         if (!requestId) return;
@@ -817,23 +827,12 @@ export default function MechanicAcceptedRequestPage() {
                         </div>
                     </div>
 
-                    {request.issueImages.length > 0 && (
-                        <div className="space-y-2">
-                            <p className="text-xs text-muted-foreground">
-                                Customer Photos ({request.issueImages.length})
-                            </p>
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                {request.issueImages.map((src, idx) => (
-                                    <img
-                                        key={`${src}-${idx}`}
-                                        src={src}
-                                        alt={`Customer issue photo ${idx + 1}`}
-                                        className="h-24 w-full rounded-lg border border-border object-cover"
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                    <EmergencyIssuePhotoGallery
+                        images={request.issueImages}
+                        title="Customer Photos"
+                        altPrefix="Customer issue photo"
+                        onRetry={retryCustomerPhotos}
+                    />
 
                     {request.createdAt && (
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">

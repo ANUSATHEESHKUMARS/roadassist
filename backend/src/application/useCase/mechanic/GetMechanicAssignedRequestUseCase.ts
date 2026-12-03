@@ -12,6 +12,7 @@ import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import type { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import { IGetAssignedEmergencyRequestDetailsUseCase } from "../../interfaces/IMechanicEmergencyUseCases.js";
+import { withResolvedIssueImages } from "../../services/resolveIssueImageUrls.js";
 
 export class GetAssignedEmergencyRequestDetailsUseCase
     implements IGetAssignedEmergencyRequestDetailsUseCase
@@ -70,8 +71,9 @@ export class GetAssignedEmergencyRequestDetailsUseCase
             throw new ForbiddenError("You are not assigned to this request");
         }
 
-        const [vehicle, inspection, estimates, payment, repair] =
+        const [resolvedRequest, vehicle, inspection, estimates, payment, repair] =
             await Promise.all([
+                withResolvedIssueImages(result.request, this.fileStorageService),
                 this.vehicleRepository
                     ? this.vehicleRepository.findById(result.request.vehicleId)
                     : Promise.resolve(null),
@@ -124,6 +126,7 @@ export class GetAssignedEmergencyRequestDetailsUseCase
 
         return {
             ...result,
+            request: resolvedRequest,
             ...(this.vehicleRepository ? { vehicleDetails } : {}),
             ...(this.inspectionRepository
                 ? { inspection: inspection ? inspection.toObject() : null }

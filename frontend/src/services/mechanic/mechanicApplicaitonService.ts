@@ -2,21 +2,94 @@
 import apiClient from "../apiClient";
 import API_ROUTES from "../apiRoutes";
 import type {
-  MechanicOnboardingRequest,
   SaveMechanicDraftRequest,
   OnboardingApiResponse,
 } from "@/types/mechanic/mechanicOnboarding";
 
 import type { MechanicDocumentType } from '../../types/mechanic/common'
 
+function trimNonEmptyString(value: string | undefined): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function sanitizeMechanicDraftPayload(
+  payload: SaveMechanicDraftRequest
+): SaveMechanicDraftRequest {
+  const sanitized: SaveMechanicDraftRequest = {
+    ...(payload.experienceYears !== undefined
+      ? { experienceYears: payload.experienceYears }
+      : {}),
+    ...(payload.specializations !== undefined
+      ? { specializations: payload.specializations }
+      : {}),
+    ...(payload.supportedVehicleTypes !== undefined
+      ? { supportedVehicleTypes: payload.supportedVehicleTypes }
+      : {}),
+    ...(payload.serviceOffered !== undefined
+      ? { serviceOffered: payload.serviceOffered }
+      : {}),
+    ...(payload.serviceModel !== undefined
+      ? { serviceModel: payload.serviceModel }
+      : {}),
+    ...(payload.latitude !== undefined ? { latitude: payload.latitude } : {}),
+    ...(payload.longitude !== undefined
+      ? { longitude: payload.longitude }
+      : {}),
+    ...(payload.locationSource !== undefined
+      ? { locationSource: payload.locationSource }
+      : {}),
+    ...(payload.serviceRadiusKm !== undefined
+      ? { serviceRadiusKm: payload.serviceRadiusKm }
+      : {}),
+    ...(payload.workshopLatitude !== undefined
+      ? { workshopLatitude: payload.workshopLatitude }
+      : {}),
+    ...(payload.workshopLongitude !== undefined
+      ? { workshopLongitude: payload.workshopLongitude }
+      : {}),
+    ...(payload.workshopLocationSource !== undefined
+      ? { workshopLocationSource: payload.workshopLocationSource }
+      : {}),
+    ...(payload.documents !== undefined ? { documents: payload.documents } : {}),
+  };
+
+  const profilePhotoKey = trimNonEmptyString(payload.profilePhotoKey);
+  if (profilePhotoKey !== undefined) sanitized.profilePhotoKey = profilePhotoKey;
+
+  const professionalDescription = trimNonEmptyString(
+    payload.professionalDescription
+  );
+  if (professionalDescription !== undefined) {
+    sanitized.professionalDescription = professionalDescription;
+  }
+
+  const serviceAddress = trimNonEmptyString(payload.serviceAddress);
+  if (serviceAddress !== undefined) sanitized.serviceAddress = serviceAddress;
+
+  const pincode = trimNonEmptyString(payload.pincode);
+  if (pincode !== undefined) sanitized.pincode = pincode;
+
+  const workshopName = trimNonEmptyString(payload.workshopName);
+  if (workshopName !== undefined) sanitized.workshopName = workshopName;
+
+  const workshopAddress = trimNonEmptyString(payload.workshopAddress);
+  if (workshopAddress !== undefined) {
+    sanitized.workshopAddress = workshopAddress;
+  }
+
+  return sanitized;
+}
+
 export const saveMechanicDraft = async (
   payload: SaveMechanicDraftRequest
 ): Promise<OnboardingApiResponse> => {
+  const sanitizedPayload = sanitizeMechanicDraftPayload(payload);
   const response = await apiClient.patch<OnboardingApiResponse>(
     API_ROUTES.MECHANIC.DRAFT,
-    payload
+    sanitizedPayload
   );
-
 
   return response.data;
 };
@@ -120,8 +193,10 @@ export interface MyMechanicApplicationResponse {
     experienceYears?: number;
     specializations?: {
       categoryId: string;
+      categoryName?: string;
       subcategories: {
         subcategoryId: string;
+        subcategoryName?: string;
         verificationStatus: "pending" | "approved" | "rejected";
         reviewedBy?: string;
         reviewedAt?: string;
@@ -148,8 +223,11 @@ export interface MyMechanicApplicationResponse {
       fileKey?: string;
       originalName: string;
       mimeType?: string;
-      verificationStatus: string;
+      verificationStatus: "pending" | "verified" | "rejected";
       rejectionReason?: string;
+      reviewedBy?: string;
+      reviewedAt?: string;
+      uploadedAt?: string;
     }[];
     submittedAt?: string;
     reviewedAt?: string;
@@ -157,9 +235,40 @@ export interface MyMechanicApplicationResponse {
   } | null;
 }
 
+export interface MechanicDocumentViewData {
+  applicationId: string;
+  documentType: string;
+  originalName: string;
+  mimeType: string;
+  verificationStatus: "pending" | "verified" | "rejected";
+  rejectionReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  uploadedAt?: string;
+  previewSupported: boolean;
+  url: string;
+  expiresInSeconds: number;
+}
+
+export interface MechanicDocumentViewResponse {
+  success: boolean;
+  message: string;
+  data: MechanicDocumentViewData;
+}
+
 export const getMyMechanicApplication = async (): Promise<MyMechanicApplicationResponse> => {
   const response = await apiClient.get<MyMechanicApplicationResponse>(
     API_ROUTES.MECHANIC.MY_APPLICATION
+  );
+
+  return response.data;
+};
+
+export const getMyMechanicApplicationDocumentUrl = async (
+  documentType: string
+): Promise<MechanicDocumentViewResponse> => {
+  const response = await apiClient.get<MechanicDocumentViewResponse>(
+    API_ROUTES.MECHANIC.MY_APPLICATION_DOCUMENT_VIEW(documentType)
   );
 
   return response.data;

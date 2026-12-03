@@ -30,6 +30,8 @@ const API_ROUTES = {
     SUBMIT: "/mechanic/submit",
     UPLOAD_MEDIA: "/mechanic/media/upload",
     MY_APPLICATION: "/mechanic/my-application",
+    MY_APPLICATION_DOCUMENT_VIEW: (documentType: string) =>
+      `/mechanic/my-application/documents/${encodeURIComponent(documentType)}/view`,
     BOOKINGS: "/bookings/mechanic",
     SERVICE_LOCATION: "/mechanic/service-location",
     SCHEDULE: {
@@ -99,6 +101,18 @@ const API_ROUTES = {
       subcategoryId: string
     ) =>
       `/admin/mechanic-applications/${applicationId}/categories/${categoryId}/subcategories/${subcategoryId}/review`,
+
+    MECHANIC_APPLICATION_DOCUMENT_VIEW: (
+      applicationId: string,
+      documentType: string
+    ) =>
+      `/admin/mechanic-applications/${applicationId}/documents/${encodeURIComponent(documentType)}/view`,
+
+    REVIEW_MECHANIC_DOCUMENT: (
+      applicationId: string,
+      documentType: string
+    ) =>
+      `/admin/mechanic-applications/${applicationId}/documents/${encodeURIComponent(documentType)}/review`,
 
     UPLOAD_MEDIA: "/admin/media/upload",
     MEDIA: "/admin/media",

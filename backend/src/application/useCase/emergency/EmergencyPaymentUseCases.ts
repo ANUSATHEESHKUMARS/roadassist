@@ -1,15 +1,30 @@
+import type { IEmergencyPaymentAllocationRepository } from "../../../domain/repositories/IEmergencyPaymentAllocationRepository.js";
 import type { IEmergencyRequestRepository } from "../../../domain/repositories/IEmergencyRequestRepository.js";
 import type {
     IEmergencyEstimateRepository,
     IEmergencyPaymentRepository,
 } from "../../../domain/repositories/IEmergencyWorkflowRepositories.js";
-import { EmergencyPayment } from "../../../domain/User/entities/EmergencyWorkflow.js";
+import type { IWalletRepository } from "../../../domain/repositories/IWalletRepository.js";
+import type { IWalletTransactionRepository } from "../../../domain/repositories/IWalletTransactionRepository.js";
+import { EmergencyPaymentAllocation } from "../../../domain/User/entities/EmergencyPaymentAllocation.js";
+import {
+    EmergencyPayment,
+    type EmergencyEstimate,
+} from "../../../domain/User/entities/EmergencyWorkflow.js";
+import { buildUserWalletOwnerKey } from "../../../domain/User/entities/Wallet.js";
+import { WalletTransaction } from "../../../domain/User/entities/WalletTransaction.js";
+import type {
+    WalletOwnerRole,
+    WalletOwnerType,
+} from "../../../domain/User/Types/WalletTypes.js";
+import type { ITransactionContext } from "../../../infrastructure/databases/interface/ITransactionContext.js";
 import type { ITransactionManager } from "../../../infrastructure/databases/interface/IMongoTransactionManger.js";
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { ConflictError } from "../../../shared/errors/ConflitError.js";
 import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import { getBookingCurrency } from "../../constants/bookingConfig.js";
+import { SYSTEM_PLATFORM_REVENUE_OWNER_KEY } from "../../constants/walletConfig.js";
 import type { IPaymentGateway } from "../../contracts/IPaymentGateway.js";
 import type {
     CreateEmergencyPaymentOrderResponseDto,
@@ -21,6 +36,7 @@ import type {
     IVerifyEmergencyPaymentUseCase,
 } from "../../interfaces/emergency/IEmergencyWorkflowUseCases.js";
 import type { IMechanicNotificationService } from "../../interfaces/mechanic/IMechanicNotificationService.js";
+import { calculateEmergencyPaymentAllocation } from "../../services/EmergencyPaymentAllocationCalculator.js";
 
 export class EmergencyPaymentSettlementHelper {
     constructor(
@@ -28,8 +44,31 @@ export class EmergencyPaymentSettlementHelper {
         private readonly estimateRepository: IEmergencyEstimateRepository,
         private readonly emergencyPaymentRepository: IEmergencyPaymentRepository,
         private readonly transactionManager: ITransactionManager,
-        private readonly notificationService?: IMechanicNotificationService
-    ) {}
+        private readonly notificationService?: IMechanicNotificationService,
+        private readonly emergencyAllocationRepository?: IEmergencyPaymentAllocationRepository,
+        private readonly walletRepository?: IWalletRepository,
+        private readonly walletTransactionRepository?: IWalletTransactionRepository
+    ) {
+        const providedWalletDepsCount = [
+            emergencyAllocationRepository,
+            walletRepository,
+            walletTransactionRepository,
+        ].filter((dep) => dep !== undefined).length;
+        if (providedWalletDepsCount > 0 && providedWalletDepsCount < 3) {
+            throw new ConflictError(
+                "Emergency payment settlement wallet dependencies are partially configured",
+                "INCOMPLETE_EMERGENCY_WALLET_CONFIG"
+            );
+        }
+    }
+
+    private hasWalletAllocationDependencies(): boolean {
+        return (
+            this.emergencyAllocationRepository !== undefined &&
+            this.walletRepository !== undefined &&
+            this.walletTransactionRepository !== undefined
+        );
+    }
 
     async settlePaidPayment(input: {
         payment: EmergencyPayment;
@@ -57,6 +96,14 @@ export class EmergencyPaymentSettlementHelper {
             }
 
             if (freshPayment.status === "paid" && freshEstimate.status === "paid") {
+                if (this.hasWalletAllocationDependencies()) {
+                    await this.ensurePendingAllocationAndWalletCredits(
+                        freshPayment,
+                        freshEstimate,
+                        now,
+                        tx
+                    );
+                }
                 return { payment: freshPayment, estimate: freshEstimate, newlyPaid: false };
             }
 
@@ -109,6 +156,15 @@ export class EmergencyPaymentSettlementHelper {
                 throw new ConflictError(
                     "Concurrent estimate update detected during payment settlement",
                     "ESTIMATE_STATE_CONFLICT"
+                );
+            }
+
+            if (this.hasWalletAllocationDependencies()) {
+                await this.ensurePendingAllocationAndWalletCredits(
+                    paidPayment,
+                    paidEstimate,
+                    now,
+                    tx
                 );
             }
 
@@ -175,6 +231,263 @@ export class EmergencyPaymentSettlementHelper {
                 ? { paidAt: settled.payment.paidAt }
                 : {}),
         };
+    }
+
+    private async ensurePendingAllocationAndWalletCredits(
+        paidPayment: EmergencyPayment,
+        paidEstimate: EmergencyEstimate,
+        now: Date,
+        tx: ITransactionContext
+    ): Promise<EmergencyPaymentAllocation> {
+        const allocationRepo = this.emergencyAllocationRepository!;
+        const walletRepo = this.walletRepository!;
+        const walletTxRepo = this.walletTransactionRepository!;
+
+        if (!paidPayment.id || !paidEstimate.id) {
+            throw new ConflictError(
+                "Emergency payment or estimate ID missing during allocation",
+                "MISSING_EMERGENCY_SETTLEMENT_ID"
+            );
+        }
+
+        if (paidEstimate.emergencyRequestId !== paidPayment.emergencyRequestId) {
+            throw new ConflictError(
+                "Emergency estimate does not belong to the payment request",
+                "EMERGENCY_ESTIMATE_MISMATCH"
+            );
+        }
+
+        const expectedEstimatePaise = Math.round(paidEstimate.totalAmount * 100);
+        if (expectedEstimatePaise !== paidPayment.amountPaise) {
+            throw new ConflictError(
+                "Emergency payment amount does not match approved estimate amount",
+                "EMERGENCY_AMOUNT_MISMATCH"
+            );
+        }
+
+        const emergencyRequest =
+            await this.emergencyRequestRepository.findById(
+                paidPayment.emergencyRequestId
+            );
+        if (!emergencyRequest) {
+            throw new ConflictError(
+                "Emergency request not found during payment allocation",
+                "EMERGENCY_REQUEST_NOT_FOUND"
+            );
+        }
+
+        const mechanicId = paidPayment.mechanicId.trim();
+        if (!mechanicId) {
+            throw new ConflictError(
+                "Emergency payment mechanic owner is missing for wallet allocation",
+                "MISSING_MECHANIC_WALLET_OWNER"
+            );
+        }
+
+        if (
+            emergencyRequest.assignedMechanicId &&
+            emergencyRequest.assignedMechanicId !== mechanicId
+        ) {
+            throw new ConflictError(
+                "Emergency payment mechanic does not match assigned mechanic",
+                "EMERGENCY_MECHANIC_MISMATCH"
+            );
+        }
+
+        let allocation = await allocationRepo.findByEmergencyPaymentId(
+            paidPayment.id,
+            tx
+        );
+
+        if (!allocation) {
+            const breakdown = calculateEmergencyPaymentAllocation({
+                totalAmountPaise: paidPayment.amountPaise,
+                currency: paidPayment.currency,
+            });
+            allocation = await allocationRepo.create(
+                EmergencyPaymentAllocation.create({
+                    emergencyPaymentId: paidPayment.id,
+                    emergencyRequestId: paidPayment.emergencyRequestId,
+                    estimateId: paidEstimate.id,
+                    mechanicId,
+                    totalAmountPaise: breakdown.totalAmountPaise,
+                    mechanicSharePaise: breakdown.mechanicSharePaise,
+                    platformSharePaise: breakdown.platformSharePaise,
+                    adminSharePaise: breakdown.adminSharePaise,
+                    currency: breakdown.currency,
+                    status: "allocated",
+                    settlementStatus: "pending",
+                    allocatedAt: now,
+                }),
+                tx
+            );
+        } else {
+            if (allocation.mechanicId !== mechanicId) {
+                throw new ConflictError(
+                    "Existing emergency allocation mechanic does not match payment",
+                    "EMERGENCY_ALLOCATION_MISMATCH"
+                );
+            }
+            if (allocation.totalAmountPaise !== paidPayment.amountPaise) {
+                throw new ConflictError(
+                    "Existing emergency allocation amount does not match payment",
+                    "EMERGENCY_ALLOCATION_MISMATCH"
+                );
+            }
+        }
+
+        if (
+            allocation.settlementStatus !== "pending" &&
+            allocation.settlementStatus !== "failed"
+        ) {
+            return allocation;
+        }
+
+        if (!allocation.id) {
+            throw new ConflictError(
+                "Emergency payment allocation ID missing during pending wallet credit",
+                "MISSING_EMERGENCY_ALLOCATION_ID"
+            );
+        }
+
+        const mechanicOwnerKey = buildUserWalletOwnerKey(mechanicId);
+        // Emergency commission policy: 90% Mechanic (withdrawable on release), 10% Super Admin Platform Revenue (non-withdrawable), 0% Admin Pool.
+        const creditTargets: Array<{
+            ownerType: WalletOwnerType;
+            ownerId?: string;
+            ownerRole: WalletOwnerRole;
+            ownerKey: string;
+            isWithdrawable: boolean;
+            amountPaise: number;
+            description: string;
+        }> = [
+            {
+                ownerType: "user",
+                ownerId: mechanicId,
+                ownerRole: "mechanic",
+                ownerKey: mechanicOwnerKey,
+                isWithdrawable: true,
+                amountPaise: allocation.mechanicSharePaise,
+                description:
+                    "Emergency repair mechanic earning (90%) credited to pending balance",
+            },
+            {
+                ownerType: "system",
+                ownerRole: "platform_revenue",
+                ownerKey: SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
+                isWithdrawable: false,
+                amountPaise: allocation.platformSharePaise,
+                description:
+                    "Emergency repair platform revenue (10%) credited to pending balance",
+            },
+        ];
+
+        for (const target of creditTargets) {
+            if (target.amountPaise <= 0) {
+                continue;
+            }
+
+            const idempotencyKey = `emergency_pending:${allocation.id}:${target.ownerKey}:pending`;
+            const existingEntry = await walletTxRepo.findByIdempotencyKey(
+                idempotencyKey,
+                tx
+            );
+            if (existingEntry) {
+                continue;
+            }
+
+            const wallet = await walletRepo.findOrCreateWallet(
+                {
+                    ownerType: target.ownerType,
+                    ownerRole: target.ownerRole,
+                    ownerKey: target.ownerKey,
+                    isWithdrawable: target.isWithdrawable,
+                    ...(target.ownerId !== undefined
+                        ? { ownerId: target.ownerId }
+                        : {}),
+                },
+                tx
+            );
+
+            if (!wallet.id) {
+                throw new ConflictError(
+                    `Wallet ID missing for ${target.ownerKey}`,
+                    "WALLET_CREATION_FAILED"
+                );
+            }
+
+            const mutation = await walletRepo.creditPendingBalance(
+                wallet.id,
+                target.amountPaise,
+                tx
+            );
+
+            await walletTxRepo.createEntry(
+                WalletTransaction.create({
+                    walletId: wallet.id,
+                    ownerType: wallet.ownerType,
+                    ownerRole: wallet.ownerRole,
+                    ownerKey: wallet.ownerKey,
+                    type: "EMERGENCY_EARNING_PENDING",
+                    direction: "credit",
+                    balanceBucket: "pending",
+                    amountPaise: target.amountPaise,
+                    currency: allocation.currency,
+                    previousBalancePaise: mutation.previousBalancePaise,
+                    newBalancePaise: mutation.newBalancePaise,
+                    status: "posted",
+                    referenceType: "emergency_payment_allocation",
+                    referenceId: allocation.id,
+                    emergencyRequestId: paidPayment.emergencyRequestId,
+                    emergencyPaymentId: paidPayment.id,
+                    emergencyAllocationId: allocation.id,
+                    idempotencyKey,
+                    description: target.description,
+                    metadata: {
+                        domain: "emergency",
+                        recipientRole: target.ownerRole,
+                        stage: "payment_verification",
+                        emergencyRequestId: paidPayment.emergencyRequestId,
+                        emergencyPaymentId: paidPayment.id,
+                    },
+                    ...(wallet.ownerId !== undefined
+                        ? { ownerId: wallet.ownerId }
+                        : {}),
+                }),
+                tx
+            );
+        }
+
+        const updatedAllocation =
+            await allocationRepo.updateSettlementStatus(
+                {
+                    allocationId: allocation.id,
+                    expectedStatuses: ["pending", "failed"],
+                    settlementStatus: "pending_wallet_credited",
+                },
+                tx
+            );
+
+        if (!updatedAllocation) {
+            const latestAllocation =
+                await allocationRepo.findByEmergencyPaymentId(
+                    paidPayment.id,
+                    tx
+                );
+            if (
+                latestAllocation &&
+                (latestAllocation.settlementStatus === "pending_wallet_credited" ||
+                    latestAllocation.settlementStatus === "settled")
+            ) {
+                return latestAllocation;
+            }
+            throw new ConflictError(
+                "Concurrent emergency allocation settlement status update detected",
+                "ALLOCATION_STATE_CONFLICT"
+            );
+        }
+
+        return updatedAllocation;
     }
 }
 

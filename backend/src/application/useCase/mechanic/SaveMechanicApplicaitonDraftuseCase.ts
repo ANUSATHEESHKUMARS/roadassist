@@ -48,6 +48,20 @@ export class SaveMechanicDraftUseCase
             MechanicApplicationValidator.normalizeFiniteNumber(
                 dto.experienceYears
             );
+        const normalizedProfilePhotoKey =
+            MechanicApplicationValidator.normalizeOptionalString(
+                dto.profilePhotoKey
+            );
+        const normalizedProfessionalDescription =
+            MechanicApplicationValidator.normalizeOptionalString(
+                dto.professionalDescription
+            );
+        const normalizedServiceAddress =
+            MechanicApplicationValidator.normalizeOptionalString(
+                dto.serviceAddress
+            );
+        const normalizedPincode =
+            MechanicApplicationValidator.normalizeOptionalString(dto.pincode);
         const normalizedLatitude =
             MechanicApplicationValidator.normalizeFiniteNumber(dto.latitude);
         const normalizedLongitude =
@@ -55,6 +69,14 @@ export class SaveMechanicDraftUseCase
         const normalizedServiceRadiusKm =
             MechanicApplicationValidator.normalizeFiniteNumber(
                 dto.serviceRadiusKm
+            );
+        const normalizedWorkshopName =
+            MechanicApplicationValidator.normalizeOptionalString(
+                dto.workshopName
+            );
+        const normalizedWorkshopAddress =
+            MechanicApplicationValidator.normalizeOptionalString(
+                dto.workshopAddress
             );
         const normalizedWorkshopLatitude =
             MechanicApplicationValidator.normalizeFiniteNumber(
@@ -97,30 +119,34 @@ export class SaveMechanicDraftUseCase
 
                 serviceOffered: dto.serviceOffered ?? [],
 
-                documents: dto.documents ?? [],
+                documents: (dto.documents ?? []).map((doc) => ({
+                    ...doc,
+                    verificationStatus: doc.verificationStatus ?? "pending",
+                    uploadedAt: doc.uploadedAt ?? new Date(),
+                })),
 
-                ...(dto.profilePhotoKey !== undefined && {
-                    profilePhotoKey: dto.profilePhotoKey
+                ...(normalizedProfilePhotoKey !== undefined && {
+                    profilePhotoKey: normalizedProfilePhotoKey
                 }),
 
                 ...(normalizedExperienceYears !== undefined && {
                     experienceYears: normalizedExperienceYears
                 }),
 
-                ...(dto.professionalDescription !== undefined && {
-                    professionalDescription: dto.professionalDescription
+                ...(normalizedProfessionalDescription !== undefined && {
+                    professionalDescription: normalizedProfessionalDescription
                 }),
 
                 ...(dto.serviceModel !== undefined && {
                     serviceModel: dto.serviceModel
                 }),
 
-                ...(dto.serviceAddress !== undefined && {
-                    serviceAddress: dto.serviceAddress
+                ...(normalizedServiceAddress !== undefined && {
+                    serviceAddress: normalizedServiceAddress
                 }),
 
-                ...(dto.pincode !== undefined && {
-                    pincode: dto.pincode
+                ...(normalizedPincode !== undefined && {
+                    pincode: normalizedPincode
                 }),
 
                 ...(normalizedLatitude !== undefined && {
@@ -139,12 +165,12 @@ export class SaveMechanicDraftUseCase
                     serviceRadiusKm: normalizedServiceRadiusKm
                 }),
 
-                ...(dto.workshopName !== undefined && {
-                    workshopName: dto.workshopName
+                ...(normalizedWorkshopName !== undefined && {
+                    workshopName: normalizedWorkshopName
                 }),
 
-                ...(dto.workshopAddress !== undefined && {
-                    workshopAddress: dto.workshopAddress
+                ...(normalizedWorkshopAddress !== undefined && {
+                    workshopAddress: normalizedWorkshopAddress
                 }),
 
                 ...(normalizedWorkshopLatitude !== undefined && {
@@ -217,16 +243,18 @@ export class SaveMechanicDraftUseCase
                 existingApplication.serviceOffered,
 
             documents:
-                dto.documents ??
-                existingApplication.documents,
+                dto.documents !== undefined
+                    ? this.mergeDocuments(
+                          dto.documents,
+                          existingApplication.documents
+                      )
+                    : existingApplication.documents,
 
-            ...(existingApplication.profilePhotoKey !== undefined && {
-                profilePhotoKey: existingApplication.profilePhotoKey
-            }),
-
-            ...(dto.profilePhotoKey !== undefined && {
-                profilePhotoKey: dto.profilePhotoKey
-            }),
+            ...(normalizedProfilePhotoKey !== undefined
+                ? { profilePhotoKey: normalizedProfilePhotoKey }
+                : existingApplication.profilePhotoKey !== undefined
+                    ? { profilePhotoKey: existingApplication.profilePhotoKey }
+                    : {}),
 
             ...(normalizedExperienceYears !== undefined
                 ? { experienceYears: normalizedExperienceYears }
@@ -234,8 +262,8 @@ export class SaveMechanicDraftUseCase
                     ? { experienceYears: existingApplication.experienceYears }
                     : {}),
 
-            ...(dto.professionalDescription !== undefined
-                ? { professionalDescription: dto.professionalDescription }
+            ...(normalizedProfessionalDescription !== undefined
+                ? { professionalDescription: normalizedProfessionalDescription }
                 : existingApplication.professionalDescription !== undefined
                     ? { professionalDescription: existingApplication.professionalDescription }
                     : {}),
@@ -246,14 +274,14 @@ export class SaveMechanicDraftUseCase
                     ? { serviceModel: existingApplication.serviceModel }
                     : {}),
 
-            ...(dto.serviceAddress !== undefined
-                ? { serviceAddress: dto.serviceAddress }
+            ...(normalizedServiceAddress !== undefined
+                ? { serviceAddress: normalizedServiceAddress }
                 : existingApplication.serviceAddress !== undefined
                     ? { serviceAddress: existingApplication.serviceAddress }
                     : {}),
 
-            ...(dto.pincode !== undefined
-                ? { pincode: dto.pincode }
+            ...(normalizedPincode !== undefined
+                ? { pincode: normalizedPincode }
                 : existingApplication.pincode !== undefined
                     ? { pincode: existingApplication.pincode }
                     : {}),
@@ -282,14 +310,14 @@ export class SaveMechanicDraftUseCase
                     ? { serviceRadiusKm: existingApplication.serviceRadiusKm }
                     : {}),
 
-            ...(dto.workshopName !== undefined
-                ? { workshopName: dto.workshopName }
+            ...(normalizedWorkshopName !== undefined
+                ? { workshopName: normalizedWorkshopName }
                 : existingApplication.workshopName !== undefined
                     ? { workshopName: existingApplication.workshopName }
                     : {}),
 
-            ...(dto.workshopAddress !== undefined
-                ? { workshopAddress: dto.workshopAddress }
+            ...(normalizedWorkshopAddress !== undefined
+                ? { workshopAddress: normalizedWorkshopAddress }
                 : existingApplication.workshopAddress !== undefined
                     ? { workshopAddress: existingApplication.workshopAddress }
                     : {}),
@@ -358,6 +386,39 @@ export class SaveMechanicDraftUseCase
 
 
         return savedApplication;
+    }
+
+    private mergeDocuments(
+        incomingDocs: NonNullable<SaveMechanicApplicationDraftDto["documents"]>,
+        existingDocs: MechanicApplication["documents"]
+    ): MechanicApplication["documents"] {
+        const now = new Date();
+        return incomingDocs.map((doc) => {
+            const existing = existingDocs.find(
+                (item) => item.documentType === doc.documentType
+            );
+            if (existing && existing.fileKey === doc.fileKey) {
+                return {
+                    ...doc,
+                    verificationStatus: existing.verificationStatus,
+                    ...(existing.rejectionReason !== undefined && {
+                        rejectionReason: existing.rejectionReason,
+                    }),
+                    ...(existing.reviewedBy !== undefined && {
+                        reviewedBy: existing.reviewedBy,
+                    }),
+                    ...(existing.reviewedAt !== undefined && {
+                        reviewedAt: existing.reviewedAt,
+                    }),
+                    uploadedAt: existing.uploadedAt ?? now,
+                };
+            }
+            return {
+                ...doc,
+                verificationStatus: "pending",
+                uploadedAt: doc.uploadedAt ?? now,
+            };
+        });
     }
 
 

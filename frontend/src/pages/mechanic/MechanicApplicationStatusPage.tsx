@@ -15,17 +15,33 @@ import {
     MapPin,
     ShieldCheck,
     ArrowLeft,
+    Eye,
 } from "lucide-react";
 
 import { useToast } from "@/components/ui/toast/ToastProvider";
 
 import {
     getMyMechanicApplication,
+    getMyMechanicApplicationDocumentUrl,
 } from "@/services/mechanic/mechanicApplicaitonService";
 
 import type {
     MyMechanicApplicationResponse,
 } from "@/services/mechanic/mechanicApplicaitonService";
+
+import { useMechanicCategories } from "@/hooks/useMechanicCategories";
+import {
+    MechanicDocumentPreviewModal,
+    type PreviewableDocumentData,
+} from "@/components/mechanic/MechanicDocumentPreviewModal";
+import {
+    formatDocumentTypeLabel,
+    formatMimeTypeBadge,
+    getDocumentStatusMeta,
+    getSpecializationStatusMeta,
+    resolveSpecializationDisplayGroups,
+} from "@/utils/mechanicApplicationDisplay";
+import { getApiErrorMessage } from "@/api/apiError";
 
 import { useAuthStore } from "@/store/authStore";
 
@@ -112,6 +128,14 @@ export default function MechanicApplicationStatusPage() {
 
     const [dashboardLoading, setDashboardLoading] = useState(false);
 
+    const { categories, fetchCategories } = useMechanicCategories();
+
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const [previewError, setPreviewError] = useState<string | null>(null);
+    const [previewDocType, setPreviewDocType] = useState<string | null>(null);
+    const [previewDoc, setPreviewDoc] = useState<PreviewableDocumentData | null>(null);
+
     const fetchApplication = useCallback(async () => {
         setLoading(true);
 
@@ -127,8 +151,51 @@ export default function MechanicApplicationStatusPage() {
     }, [showToast]);
 
     useEffect(() => {
-        void fetchApplication();
-    }, [fetchApplication]);
+        let active = true;
+
+        const init = async () => {
+            try {
+                const response = await getMyMechanicApplication();
+                if (active) {
+                    setApplication(response.data ?? null);
+                }
+            } catch (error) {
+                console.error("Failed to fetch application status:", error);
+                if (active) {
+                    showToast("Failed to load application status.", "error");
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void init();
+        void fetchCategories(true);
+
+        return () => {
+            active = false;
+        };
+    }, [showToast, fetchCategories]);
+
+    const openDocumentPreview = useCallback(async (documentType: string) => {
+        setPreviewDocType(documentType);
+        setPreviewOpen(true);
+        setPreviewLoading(true);
+        setPreviewError(null);
+        setPreviewDoc(null);
+
+        try {
+            const response = await getMyMechanicApplicationDocumentUrl(documentType);
+            setPreviewDoc(response.data);
+        } catch (error) {
+            console.error("Failed to load document preview:", error);
+            setPreviewError(getApiErrorMessage(error));
+        } finally {
+            setPreviewLoading(false);
+        }
+    }, []);
 
     // Navigate to mechanic dashboard after approval
     const handleGoToMechanicDashboard = async () => {
@@ -303,45 +370,178 @@ export default function MechanicApplicationStatusPage() {
                     <h3 className="text-sm font-semibold">Application Details</h3>
                 </div>
 
-                <div className="p-4 sm:p-5 space-y-5">
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <DetailItem label="Application ID" value={application.id} />
-                        <DetailItem
-                            label="Experience"
-                            value={application.experienceYears ? `${application.experienceYears} years` : undefined}
-                        />
-                        <DetailItem label="Service Model" value={application.serviceModel} />
-                        <DetailItem label="PIN Code" value={application.pincode} />
+                <div className="p-4 sm:p-5 space-y-6">
+                    {/* General & Service Model Information */}
+                    <div className="space-y-3">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            Service & Location Details
+                        </h4>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <DetailItem label="Application ID" value={application.id} />
+                            <DetailItem
+                                label="Experience"
+                                value={
+                                    application.experienceYears !== undefined
+                                        ? `${application.experienceYears} years`
+                                        : undefined
+                                }
+                            />
+                            <DetailItem
+                                label="Service Model"
+                                value={
+                                    application.serviceModel === "mobile"
+                                        ? "Mobile Roadside Service"
+                                        : application.serviceModel === "workshop"
+                                            ? "Workshop Service"
+                                            : application.serviceModel === "both"
+                                                ? "Mobile & Workshop"
+                                                : application.serviceModel
+                                }
+                            />
+                            <DetailItem label="PIN Code" value={application.pincode} />
 
-                        <DetailItem
-                            label="Service Address"
-                            value={application.serviceAddress}
-                            icon={<MapPin className="h-4 w-4" />}
-                        />
+                            <DetailItem
+                                label="Service Address"
+                                value={application.serviceAddress}
+                                icon={<MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+                            />
 
-                        <DetailItem label="Workshop Name" value={application.workshopName} />
-                        <DetailItem label="Workshop Address" value={application.workshopAddress} />
-                        <DetailItem label="Submitted At" value={formatDate(application.submittedAt)} />
-                        <DetailItem label="Reviewed At" value={formatDate(application.reviewedAt)} />
+                            {(application.serviceModel !== "mobile" || Boolean(application.workshopName)) && (
+                                <DetailItem label="Workshop Name" value={application.workshopName} />
+                            )}
+                            {(application.serviceModel !== "mobile" || Boolean(application.workshopAddress)) && (
+                                <DetailItem label="Workshop Address" value={application.workshopAddress} />
+                            )}
 
-                        <DetailItem
-                            label="Specializations"
-                            value={(application.specializations ?? []).join(", ") || undefined}
-                        />
+                            <DetailItem label="Submitted At" value={formatDate(application.submittedAt)} />
+                            <DetailItem label="Reviewed At" value={formatDate(application.reviewedAt)} />
+                        </div>
+                    </div>
 
-                        <DetailItem
-                            label="Supported Vehicles"
-                            value={(application.supportedVehicleTypes ?? []).join(", ") || undefined}
-                        />
+                    {/* Specializations */}
+                    <div className="space-y-3 border-t border-border pt-5">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            Specializations
+                        </h4>
 
-                        <DetailItem
-                            label="Services Offered"
-                            value={(application.serviceOffered ?? []).join(", ") || undefined}
-                        />
+                        {(() => {
+                            const specializationGroups = resolveSpecializationDisplayGroups(
+                                application.specializations,
+                                categories
+                            );
+
+                            if (specializationGroups.length === 0) {
+                                return (
+                                    <p className="text-sm text-muted-foreground">
+                                        No specializations selected.
+                                    </p>
+                                );
+                            }
+
+                            return (
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {specializationGroups.map((group) => (
+                                        <div
+                                            key={group.categoryId}
+                                            className="rounded-lg border border-border bg-muted/20 p-3.5 space-y-2.5"
+                                        >
+                                            <p className="text-sm font-semibold text-foreground">
+                                                {group.categoryName}
+                                            </p>
+
+                                            {group.subcategories.length > 0 && (
+                                                <div className="flex flex-wrap gap-2">
+                                                    {group.subcategories.map((sub) => {
+                                                        const statusMeta = getSpecializationStatusMeta(
+                                                            sub.verificationStatus
+                                                        );
+                                                        return (
+                                                            <div
+                                                                key={sub.subcategoryId}
+                                                                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/70 px-2.5 py-1 text-xs"
+                                                            >
+                                                                <span className="font-medium text-foreground">
+                                                                    {sub.subcategoryName}
+                                                                </span>
+                                                                {application.status !== "incomplete" && (
+                                                                    <span
+                                                                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${statusMeta.badgeClass}`}
+                                                                    >
+                                                                        {statusMeta.label}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+
+                                            {group.subcategories.some((sub) => sub.rejectionReason) && (
+                                                <div className="space-y-1 pt-1">
+                                                    {group.subcategories
+                                                        .filter((sub) => sub.rejectionReason)
+                                                        .map((sub) => (
+                                                            <p
+                                                                key={`${sub.subcategoryId}-reason`}
+                                                                className="text-xs text-red-400"
+                                                            >
+                                                                {sub.subcategoryName}: {sub.rejectionReason}
+                                                            </p>
+                                                        ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            );
+                        })()}
+                    </div>
+
+                    {/* Supported Vehicles & Services */}
+                    <div className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
+                        <div className="space-y-2">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                Supported Vehicles
+                            </p>
+                            {(application.supportedVehicleTypes ?? []).length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {(application.supportedVehicleTypes ?? []).map((vehicle) => (
+                                        <span
+                                            key={vehicle}
+                                            className="rounded-md border border-border bg-muted/40 px-2 py-0.5 text-xs text-foreground"
+                                        >
+                                            {vehicle}
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">—</p>
+                            )}
+                        </div>
+
+                        <div className="space-y-2">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                Services Offered
+                            </p>
+                            {(application.serviceOffered ?? []).length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {(application.serviceOffered ?? []).map((service) => (
+                                        <span
+                                            key={service}
+                                            className="rounded-md border border-border bg-muted/40 px-2 py-0.5 text-xs text-foreground"
+                                        >
+                                            {service}
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">—</p>
+                            )}
+                        </div>
                     </div>
 
                     {application.professionalDescription && (
-                        <div className="space-y-1">
+                        <div className="space-y-1 border-t border-border pt-5">
                             <p className="text-xs font-medium text-muted-foreground">
                                 Professional Description
                             </p>
@@ -362,42 +562,59 @@ export default function MechanicApplicationStatusPage() {
                     </div>
 
                     <div className="divide-y divide-border">
-                        {(application.documents ?? []).map((doc, index) => (
-                            <div
-                                key={`${doc.documentType}-${index}`}
-                                className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
+                        {(application.documents ?? []).map((doc, index) => {
+                            const statusMeta = getDocumentStatusMeta(doc.verificationStatus);
+                            const formatBadge = formatMimeTypeBadge(doc.mimeType);
 
-                                    <div>
-                                        <p className="text-sm font-medium capitalize">
-                                            {doc.documentType.replace(/_/g, " ")}
-                                        </p>
+                            return (
+                                <div
+                                    key={`${doc.documentType}-${index}`}
+                                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div className="flex min-w-0 items-start gap-3">
+                                        <FileText className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
 
-                                        <p className="text-xs text-muted-foreground">
-                                            {doc.originalName}
-                                        </p>
+                                        <div className="min-w-0 space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="text-sm font-medium">
+                                                    {formatDocumentTypeLabel(doc.documentType)}
+                                                </p>
+                                                <span className="rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                                    {formatBadge}
+                                                </span>
+                                                <span
+                                                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusMeta.badgeClass}`}
+                                                >
+                                                    {statusMeta.label}
+                                                </span>
+                                            </div>
+
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {doc.originalName}
+                                                {doc.uploadedAt ? ` · Uploaded ${formatDate(doc.uploadedAt)}` : ""}
+                                            </p>
+
+                                            {doc.rejectionReason && (
+                                                <p className="text-xs text-red-400">
+                                                    Rejection reason: {doc.rejectionReason}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => void openDocumentPreview(doc.documentType)}
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+                                        >
+                                            <Eye className="h-3.5 w-3.5" />
+                                            View Document
+                                        </button>
                                     </div>
                                 </div>
-
-                                <span className={`text-xs font-medium ${
-                                    doc.verificationStatus === "verified"
-                                        ? "text-emerald-500"
-                                        : doc.verificationStatus === "rejected"
-                                            ? "text-red-500"
-                                            : "text-amber-500"
-                                }`}>
-                                    {doc.verificationStatus.charAt(0).toUpperCase() + doc.verificationStatus.slice(1)}
-                                </span>
-
-                                {doc.rejectionReason && (
-                                    <p className="text-xs text-red-500 sm:col-span-2">
-                                        {doc.rejectionReason}
-                                    </p>
-                                )}
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
             )}
@@ -440,6 +657,24 @@ export default function MechanicApplicationStatusPage() {
                     </Link>
                 </div>
             )}
+
+            <MechanicDocumentPreviewModal
+                open={previewOpen}
+                onOpenChange={(open) => {
+                    setPreviewOpen(open);
+                    if (!open) {
+                        setPreviewError(null);
+                    }
+                }}
+                loading={previewLoading}
+                error={previewError}
+                document={previewDoc}
+                onRetry={
+                    previewDocType
+                        ? () => void openDocumentPreview(previewDocType)
+                        : undefined
+                }
+            />
         </div>
     );
 }

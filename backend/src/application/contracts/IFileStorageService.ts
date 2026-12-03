@@ -7,7 +7,8 @@ export interface IFileStorageService {
     ): Promise<string>;
 
     getUrl(
-        fileKey: string
+        fileKey: string,
+        expiresInSeconds?: number
     ): Promise<string>;
 
     delete(

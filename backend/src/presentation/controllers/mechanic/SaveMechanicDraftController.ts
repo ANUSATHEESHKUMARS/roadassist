@@ -10,8 +10,10 @@ import { ISubmitMechanicApplicationUseCase } from "../../../application/interfac
 import { ISaveMechanicApplicationDraftUseCase } from "../../../application/interfaces/mechanic/ISaveMechanicApplicationDraftUseCase.js";
 
 import { IGetMyMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/IGetMyMechanicApplicationUseCase.js";
+import type { IGetMechanicApplicationDocumentUrlUseCase } from "../../../application/interfaces/mechanic/IGetMechanicApplicationDocumentUrlUseCase.js";
 
 import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.js";
+import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.js";
 
 import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
 
@@ -29,7 +31,11 @@ export class MechanicApplicationController {
 
         private readonly getMyMechanicApplicationUseCase: IGetMyMechanicApplicationUseCase,
 
-        private readonly updateMechanicServiceLocationUseCase: IUpdateMechanicServiceLocationUseCase
+        private readonly updateMechanicServiceLocationUseCase: IUpdateMechanicServiceLocationUseCase,
+
+        private readonly categoryLookupService?: MechanicCategoryLookupService,
+
+        private readonly getMechanicApplicationDocumentUrlUseCase?: IGetMechanicApplicationDocumentUrlUseCase
     ) { }
 
 
@@ -118,13 +124,60 @@ export class MechanicApplicationController {
             return;
         }
 
+        const categoryMap = this.categoryLookupService
+            ? await this.categoryLookupService.getLookupMap()
+            : undefined;
+
         const response: CommonResponse<ReturnType<typeof MechanicApplicationMapper.toResponse>> = {
             success: true,
             message: "Mechanic application retrieved successfully",
-            data: MechanicApplicationMapper.toResponse(application)
+            data: MechanicApplicationMapper.toResponse(application, {
+                categoryMap,
+                includeFileKeys: true,
+            })
         };
 
         res.status(HttpStatusCode.OK).json(response);
+    };
+
+    getMyDocumentViewUrl = async (req: Request, res: Response): Promise<void> => {
+        const userId = req.user?.userId;
+        if (!userId) {
+            res.status(HttpStatusCode.UNAUTHORIZED).json({
+                success: false,
+                message: "Authentication required",
+            });
+            return;
+        }
+
+        if (!this.getMechanicApplicationDocumentUrlUseCase) {
+            res.status(HttpStatusCode.INTERNAL_SERVER).json({
+                success: false,
+                message: "Document viewer service unavailable",
+            });
+            return;
+        }
+
+        const documentType = req.params.documentType;
+        if (typeof documentType !== "string" || !documentType.trim()) {
+            res.status(HttpStatusCode.BAD_REQUEST).json({
+                success: false,
+                message: "Valid document type is required",
+            });
+            return;
+        }
+
+        const data =
+            await this.getMechanicApplicationDocumentUrlUseCase.executeForApplicant(
+                userId,
+                documentType
+            );
+
+        res.status(HttpStatusCode.OK).json({
+            success: true,
+            message: "Document preview URL generated successfully",
+            data,
+        });
     };
 
 
@@ -150,10 +203,17 @@ export class MechanicApplicationController {
                 dto
             );
 
+        const categoryMap = this.categoryLookupService
+            ? await this.categoryLookupService.getLookupMap()
+            : undefined;
+
         const response: CommonResponse<ReturnType<typeof MechanicApplicationMapper.toResponse>> = {
             success: true,
             message: "Service location updated successfully",
-            data: MechanicApplicationMapper.toResponse(application)
+            data: MechanicApplicationMapper.toResponse(application, {
+                categoryMap,
+                includeFileKeys: true,
+            })
         };
 
         res.status(HttpStatusCode.OK).json(response);

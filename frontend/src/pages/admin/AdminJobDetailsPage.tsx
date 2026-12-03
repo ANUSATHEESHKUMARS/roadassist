@@ -24,6 +24,7 @@ import EmergencyTrackingMap from "@/components/emergency/EmergencyTrackingMap";
 import { EstimateBreakdownCard } from "@/components/emergency/EstimateBreakdownCard";
 import { InspectionDetailsCard } from "@/components/emergency/InspectionDetailsCard";
 import { RepairProgressSection } from "@/components/emergency/RepairProgressSection";
+import { EmergencyIssuePhotoGallery } from "@/components/emergency/EmergencyIssuePhotoGallery";
 import {
     AdminAttentionBadge,
     AdminJobPaymentBadge,
@@ -603,26 +604,22 @@ export const AdminJobDetailsPage: React.FC = () => {
 
                             {details.issueImages.length > 0 && (
                                 <div className="md:col-span-2">
-                                    <p className="mb-2 text-muted-foreground">
-                                        Submitted Issue Photos
-                                    </p>
-                                    <div className="flex flex-wrap gap-3">
-                                        {details.issueImages.map((src, idx) => (
-                                            <a
-                                                key={`${src}-${idx}`}
-                                                href={src}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="block overflow-hidden rounded-lg border border-border"
-                                            >
-                                                <img
-                                                    src={src}
-                                                    alt={`Issue ${idx + 1}`}
-                                                    className="h-24 w-32 object-cover"
-                                                />
-                                            </a>
-                                        ))}
-                                    </div>
+                                    <EmergencyIssuePhotoGallery
+                                        images={details.issueImages}
+                                        title="Submitted Issue Photos"
+                                        altPrefix="Issue photo"
+                                        onRetry={async () => {
+                                            if (!jobType || !jobId) {
+                                                throw new Error("Invalid job reference.");
+                                            }
+                                            const loaded = await adminJobService.getJobDetails(
+                                                jobType,
+                                                jobId
+                                            );
+                                            setDetails(loaded);
+                                            setError(null);
+                                        }}
+                                    />
                                 </div>
                             )}
                         </CardContent>

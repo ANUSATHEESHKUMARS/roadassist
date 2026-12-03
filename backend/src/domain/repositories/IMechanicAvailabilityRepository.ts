@@ -8,6 +8,11 @@ export interface IMechanicAvailabilityRepository {
         longitude: number
     ): Promise<MechanicAvailability>;
 
+    updateAvailabilityStatus(
+        mechanicId: string,
+        isAvailable: boolean
+    ): Promise<MechanicAvailability | null>;
+
     findByMechanicId(mechanicId: string): Promise<MechanicAvailability | null>;
 
     findNearbyAvailableMechanics(latitude: number, longitude: number, radiusKm: number): Promise<MechanicAvailability[]>

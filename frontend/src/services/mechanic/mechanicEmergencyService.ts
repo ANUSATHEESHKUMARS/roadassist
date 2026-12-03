@@ -21,18 +21,28 @@ interface ApiResponse<T> {
 }
 
 export const mechanicEmergencyService = {
+    async getAvailability(): Promise<MechanicAvailabilityResponse> {
+        const response = await apiClient.get<
+            ApiResponse<MechanicAvailabilityResponse>
+        >(API_ROUTES.MECHANIC.AVAILABILITY);
+
+        return response.data.data;
+    },
     async updateAvailability(
         isAvailable: boolean,
-        latitude: number,
-        longitude: number
+        latitude?: number,
+        longitude?: number
     ): Promise<MechanicAvailabilityResponse> {
+        const payload =
+            isAvailable &&
+            latitude !== undefined &&
+            longitude !== undefined
+                ? { isAvailable, latitude, longitude }
+                : { isAvailable };
+
         const response = await apiClient.patch<
             ApiResponse<MechanicAvailabilityResponse>
-        >(API_ROUTES.MECHANIC.AVAILABILITY, {
-            isAvailable,
-            latitude,
-            longitude,
-        });
+        >(API_ROUTES.MECHANIC.AVAILABILITY, payload);
 
         return response.data.data;
     },

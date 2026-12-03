@@ -121,6 +121,19 @@ const MechanicDocumentSchema = new Schema({
 
     rejectionReason: {
         type: String
+    },
+
+    reviewedBy: {
+        type: Schema.Types.ObjectId,
+        ref: "User"
+    },
+
+    reviewedAt: {
+        type: Date
+    },
+
+    uploadedAt: {
+        type: Date
     }
 
 }, { _id: false });
@@ -194,6 +207,9 @@ export interface IMechanicApplicationDocument extends Document {
         mimeType: string;
         verificationStatus: MechanicDocumentStatus;
         rejectionReason?: string;
+        reviewedBy?: Types.ObjectId;
+        reviewedAt?: Date;
+        uploadedAt?: Date;
     }[];
 
     status: MechanicApplicationStatus;

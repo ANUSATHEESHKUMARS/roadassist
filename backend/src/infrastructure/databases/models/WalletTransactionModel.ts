@@ -29,6 +29,9 @@ export interface IWalletTransactionDocument extends Document {
     bookingId?: Types.ObjectId;
     paymentId?: Types.ObjectId;
     allocationId?: Types.ObjectId;
+    emergencyRequestId?: Types.ObjectId;
+    emergencyPaymentId?: Types.ObjectId;
+    emergencyAllocationId?: Types.ObjectId;
     withdrawalId?: Types.ObjectId;
     payoutId?: Types.ObjectId;
     reversedTransactionId?: Types.ObjectId;
@@ -41,7 +44,10 @@ export interface IWalletTransactionDocument extends Document {
 const TRANSACTION_TYPES: WalletTransactionType[] = [
     "BOOKING_EARNING_PENDING",
     "BOOKING_EARNING_RELEASED",
+    "EMERGENCY_EARNING_PENDING",
+    "EMERGENCY_EARNING_RELEASED",
     "PLATFORM_REVENUE_CREDITED",
+    "EMERGENCY_PLATFORM_REVENUE_CREDITED",
     "WITHDRAWAL_REQUESTED",
     "WITHDRAWAL_RESERVED",
     "WITHDRAWAL_APPROVED",
@@ -143,6 +149,7 @@ const walletTransactionSchema = new Schema<IWalletTransactionDocument>(
             type: String,
             enum: [
                 "payment_allocation",
+                "emergency_payment_allocation",
                 "booking",
                 "withdrawal_request",
                 "payout",
@@ -168,6 +175,21 @@ const walletTransactionSchema = new Schema<IWalletTransactionDocument>(
         allocationId: {
             type: Schema.Types.ObjectId,
             ref: "PaymentAllocation",
+            required: false,
+        },
+        emergencyRequestId: {
+            type: Schema.Types.ObjectId,
+            ref: "EmergencyRequest",
+            required: false,
+        },
+        emergencyPaymentId: {
+            type: Schema.Types.ObjectId,
+            ref: "EmergencyPayment",
+            required: false,
+        },
+        emergencyAllocationId: {
+            type: Schema.Types.ObjectId,
+            ref: "EmergencyPaymentAllocation",
             required: false,
         },
         withdrawalId: {

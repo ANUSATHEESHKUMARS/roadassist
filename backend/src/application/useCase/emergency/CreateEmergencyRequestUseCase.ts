@@ -51,20 +51,31 @@ export class CreateEmergencyRequestUseCase implements ICreateEmergencyRequestUse
         vehicleType: string,
         issueCategory: EmergencyRequest["emergencyIssueCategory"],
         latitude: number,
-        longitude: number
+        longitude: number,
+        customerUserId?: string
     ): Promise<Array<{ availability: MechanicAvailability; distanceKm: number }>> {
         if (candidates.length === 0) {
             return [];
         }
 
+        const nonSelfCandidates = customerUserId
+            ? candidates.filter(
+                  (availability) => availability.mechanicId !== customerUserId
+              )
+            : candidates;
+
+        if (nonSelfCandidates.length === 0) {
+            return [];
+        }
+
         if (!this.userRepository || !this.mechanicApplicationRepository) {
-            return candidates.map((availability) => ({
+            return nonSelfCandidates.map((availability) => ({
                 availability,
                 distanceKm: 0,
             }));
         }
 
-        const mechanicIds = candidates.map((c) => c.mechanicId);
+        const mechanicIds = nonSelfCandidates.map((c) => c.mechanicId);
         const [users, applications, categories, busyEmergencyIds, busyBookingIds] =
             await Promise.all([
                 this.userRepository.findByIds(mechanicIds),
@@ -93,7 +104,7 @@ export class CreateEmergencyRequestUseCase implements ICreateEmergencyRequestUse
             distanceKm: number;
         }> = [];
 
-        for (const availability of candidates) {
+        for (const availability of nonSelfCandidates) {
             const hasIncompatibleActiveJob =
                 busyEmergencyIds.has(availability.mechanicId) ||
                 busyBookingIds.has(availability.mechanicId);
@@ -106,6 +117,7 @@ export class CreateEmergencyRequestUseCase implements ICreateEmergencyRequestUse
                 issueCategory,
                 customerLatitude: latitude,
                 customerLongitude: longitude,
+                ...(customerUserId !== undefined ? { customerUserId } : {}),
                 categories,
                 hasIncompatibleActiveJob,
                 now,
@@ -197,7 +209,8 @@ export class CreateEmergencyRequestUseCase implements ICreateEmergencyRequestUse
             vehicle.vehicleType,
             dto.emergencyIssueCategory,
             dto.location.latitude,
-            dto.location.longitude
+            dto.location.longitude,
+            userId
         );
 
         if (eligibleMechanics.length === 0) {
@@ -216,7 +229,8 @@ export class CreateEmergencyRequestUseCase implements ICreateEmergencyRequestUse
                 vehicle.vehicleType,
                 dto.emergencyIssueCategory,
                 dto.location.latitude,
-                dto.location.longitude
+                dto.location.longitude,
+                userId
             );
         }
 

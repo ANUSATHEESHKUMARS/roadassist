@@ -6,6 +6,7 @@ import {
     AlertCircle,
     CheckCircle2,
     Clock,
+    Eye,
     FileText,
     LoaderCircle,
     MapPin,
@@ -35,9 +36,22 @@ import {
     approveMechanicApplication,
     rejectMechanicApplication,
     reviewMechanicSpecialization,
+    getMechanicDocumentViewUrl,
+    reviewMechanicDocument,
 } from "@/services/admin/adminMechanicService";
 
 import { useMechanicCategories } from "@/hooks/useMechanicCategories";
+import {
+    MechanicDocumentPreviewModal,
+    type PreviewableDocumentData,
+} from "@/components/mechanic/MechanicDocumentPreviewModal";
+import {
+    formatDocumentTypeLabel,
+    formatMimeTypeBadge,
+    getDocumentStatusMeta,
+    resolveSpecializationDisplayGroups,
+} from "@/utils/mechanicApplicationDisplay";
+import { getApiErrorMessage } from "@/api/apiError";
 
 import type {
     MechanicApplication,
@@ -107,6 +121,11 @@ type SpecializationRejectTarget = {
     subcategoryId: string;
 } | null;
 
+type DocumentRejectTarget = {
+    applicationId: string;
+    documentType: string;
+} | null;
+
 // ─── Main Page ──────────────────────────────────────────────
 
 export default function MechanicApplicationsPage() {
@@ -141,19 +160,24 @@ export default function MechanicApplicationsPage() {
     const [specializationRejectionReason, setSpecializationRejectionReason] =
         useState("");
 
-    const { categories } = useMechanicCategories();
+    // Document review & preview states
+    const [reviewingDocumentKey, setReviewingDocumentKey] =
+        useState<string | null>(null);
+    const [documentRejectTarget, setDocumentRejectTarget] =
+        useState<DocumentRejectTarget>(null);
+    const [documentRejectionReason, setDocumentRejectionReason] =
+        useState("");
 
-    const getCategoryName = (categoryId: string): string => {
-        const found = categories.find((cat) => cat.id === categoryId);
-        return found ? found.name : categoryId;
-    };
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const [previewError, setPreviewError] = useState<string | null>(null);
+    const [previewTarget, setPreviewTarget] = useState<{
+        applicationId: string;
+        documentType: string;
+    } | null>(null);
+    const [previewDoc, setPreviewDoc] = useState<PreviewableDocumentData | null>(null);
 
-    const getSubcategoryName = (categoryId: string, subcategoryId: string): string => {
-        const cat = categories.find((c) => c.id === categoryId);
-        if (!cat) return subcategoryId;
-        const sub = cat.subcategories.find((s) => s.id === subcategoryId);
-        return sub ? sub.name : subcategoryId;
-    };
+    const { categories, fetchCategories } = useMechanicCategories();
 
     // ─── Fetch Applications ─────────────────────────────────
 
@@ -172,8 +196,36 @@ export default function MechanicApplicationsPage() {
     }, [status, showToast]);
 
     useEffect(() => {
-        void fetchApplications();
-    }, [fetchApplications]);
+        let active = true;
+
+        const loadApplications = async () => {
+            try {
+                const response = await getMechanicApplications(status);
+                if (active) {
+                    setApplications(response.data ?? []);
+                }
+            } catch (error) {
+                console.error("Failed to load mechanic applications:", error);
+                if (active) {
+                    showToast("Failed to load mechanic applications.", "error");
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void loadApplications();
+
+        return () => {
+            active = false;
+        };
+    }, [status, showToast]);
+
+    useEffect(() => {
+        void fetchCategories(true);
+    }, [fetchCategories]);
 
     // ─── Approve Application ────────────────────────────────
 
@@ -191,7 +243,7 @@ export default function MechanicApplicationsPage() {
             await fetchApplications();
         } catch (error) {
             console.error("Failed to approve application:", error);
-            showToast("Unable to approve this application.", "error");
+            showToast(getApiErrorMessage(error), "error");
         } finally {
             setActionId(null);
         }
@@ -270,11 +322,71 @@ export default function MechanicApplicationsPage() {
             console.error("Failed to review specialization:", error);
 
             showToast(
-                "Unable to review this specialization.",
+                getApiErrorMessage(error),
                 "error"
             );
         } finally {
             setReviewingSpecializationId(null);
+        }
+    };
+
+    // ─── Document Preview & Verification ────────────────────
+
+    const openDocumentPreview = async (
+        applicationId: string,
+        documentType: string
+    ) => {
+        setPreviewTarget({ applicationId, documentType });
+        setPreviewOpen(true);
+        setPreviewLoading(true);
+        setPreviewError(null);
+        setPreviewDoc(null);
+
+        try {
+            const response = await getMechanicDocumentViewUrl(
+                applicationId,
+                documentType
+            );
+            setPreviewDoc(response.data);
+        } catch (error) {
+            console.error("Failed to load document preview:", error);
+            setPreviewError(getApiErrorMessage(error));
+        } finally {
+            setPreviewLoading(false);
+        }
+    };
+
+    const handleDocumentReview = async (
+        applicationId: string,
+        documentType: string,
+        decision: "verified" | "rejected",
+        reason?: string
+    ) => {
+        const key = `${applicationId}:${documentType}`;
+        setReviewingDocumentKey(key);
+
+        try {
+            await reviewMechanicDocument(applicationId, documentType, {
+                decision,
+                ...(decision === "rejected" && {
+                    rejectionReason: reason?.trim(),
+                }),
+            });
+
+            showToast(
+                `Document ${decision === "verified" ? "approved" : "rejected"} successfully.`,
+                "success"
+            );
+
+            setDocumentRejectTarget(null);
+            setDocumentRejectionReason("");
+
+            await fetchApplications();
+        } catch (error) {
+            console.error("Failed to review document:", error);
+            showToast(getApiErrorMessage(error), "error");
+        } finally {
+            setReviewingDocumentKey(null);
         }
     };
 
@@ -369,6 +481,7 @@ export default function MechanicApplicationsPage() {
                                     key={item}
                                     type="button"
                                     onClick={() => {
+                                        setLoading(true);
                                         setStatus(item);
                                         setExpandedId(null);
                                     }}
@@ -423,6 +536,11 @@ export default function MechanicApplicationsPage() {
                             const expanded = expandedId === application.id;
                             const busy = actionId === application.id;
 
+                            const specializationGroups = resolveSpecializationDisplayGroups(
+                                application.specializations,
+                                categories
+                            );
+
                             const allSubcategories =
                                 (application.specializations ?? []).flatMap(
                                     (category) => category.subcategories ?? []
@@ -436,6 +554,30 @@ export default function MechanicApplicationsPage() {
 
                             const reviewedSpecializations =
                                 allSubcategories.length - pendingSpecializations;
+
+                            const allDocuments = application.documents ?? [];
+                            const pendingDocuments = allDocuments.filter(
+                                (doc) => doc.verificationStatus === "pending"
+                            ).length;
+                            const rejectedDocuments = allDocuments.filter(
+                                (doc) => doc.verificationStatus === "rejected"
+                            ).length;
+                            const verifiedDocuments = allDocuments.filter(
+                                (doc) => doc.verificationStatus === "verified"
+                            ).length;
+
+                            const canReviewItems =
+                                application.status === "pending" ||
+                                application.status === "under_review";
+
+                            const approvalBlocked =
+                                busy ||
+                                pendingSpecializations > 0 ||
+                                allDocuments.length === 0 ||
+                                pendingDocuments > 0 ||
+                                rejectedDocuments > 0 ||
+                                reviewingSpecializationId !== null ||
+                                reviewingDocumentKey !== null;
 
                             return (
                                 <div
@@ -518,51 +660,85 @@ export default function MechanicApplicationsPage() {
 
                                             {/* General Details */}
 
-                                            <section className="grid gap-4 sm:grid-cols-2">
+                                            <section className="space-y-4">
+                                                <h3 className="text-sm font-semibold">
+                                                    Service & Location Details
+                                                </h3>
 
-                                                <Detail
-                                                    label="Service address"
-                                                    value={application.serviceAddress}
-                                                    icon={<MapPin className="h-4 w-4" />}
-                                                />
+                                                <div className="grid gap-4 sm:grid-cols-2">
+                                                    <Detail
+                                                        label="Service model"
+                                                        value={
+                                                            application.serviceModel === "mobile"
+                                                                ? "Mobile Roadside Service"
+                                                                : application.serviceModel === "workshop"
+                                                                    ? "Workshop Service"
+                                                                    : application.serviceModel === "both"
+                                                                        ? "Mobile & Workshop"
+                                                                        : application.serviceModel
+                                                        }
+                                                    />
 
-                                                <Detail
-                                                    label="Workshop address"
-                                                    value={application.workshopAddress}
-                                                />
+                                                    <Detail
+                                                        label="Experience"
+                                                        value={
+                                                            application.experienceYears !== undefined
+                                                                ? `${application.experienceYears} years`
+                                                                : undefined
+                                                        }
+                                                    />
 
-                                                <Detail
-                                                    label="PIN code"
-                                                    value={application.pincode}
-                                                />
+                                                    <Detail
+                                                        label="Service address"
+                                                        value={application.serviceAddress}
+                                                        icon={<MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+                                                    />
 
-                                                <Detail
-                                                    label="Submitted at"
-                                                    value={formatDate(application.submittedAt)}
-                                                />
+                                                    {(application.serviceModel !== "mobile" || Boolean(application.workshopName)) && (
+                                                        <Detail
+                                                            label="Workshop name"
+                                                            value={application.workshopName}
+                                                        />
+                                                    )}
 
-                                                <Detail
-                                                    label="Specialization categories"
-                                                    value={
-                                                        application.specializations?.length
-                                                            ? String(application.specializations.length)
-                                                            : "None"
-                                                    }
-                                                />
+                                                    {(application.serviceModel !== "mobile" || Boolean(application.workshopAddress)) && (
+                                                        <Detail
+                                                            label="Workshop address"
+                                                            value={application.workshopAddress}
+                                                        />
+                                                    )}
 
-                                                <Detail
-                                                    label="Supported vehicles"
-                                                    value={
-                                                        application.supportedVehicleTypes?.join(", ") ||
-                                                        "None"
-                                                    }
-                                                />
+                                                    <Detail
+                                                        label="PIN code"
+                                                        value={application.pincode}
+                                                    />
 
-                                                <Detail
-                                                    label="Professional description"
-                                                    value={application.professionalDescription}
-                                                />
+                                                    <Detail
+                                                        label="Submitted at"
+                                                        value={formatDate(application.submittedAt)}
+                                                    />
 
+                                                    <Detail
+                                                        label="Supported vehicles"
+                                                        value={
+                                                            application.supportedVehicleTypes?.join(", ") ||
+                                                            "None"
+                                                        }
+                                                    />
+
+                                                    <Detail
+                                                        label="Services offered"
+                                                        value={
+                                                            application.serviceOffered?.join(", ") ||
+                                                            "None"
+                                                        }
+                                                    />
+
+                                                    <Detail
+                                                        label="Professional description"
+                                                        value={application.professionalDescription}
+                                                    />
+                                                </div>
                                             </section>
 
                                             {/* Specialization Review */}
@@ -593,14 +769,14 @@ export default function MechanicApplicationsPage() {
 
                                                 </div>
 
-                                                {(application.specializations ?? []).length === 0 ? (
+                                                {specializationGroups.length === 0 ? (
                                                     <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
                                                         No specializations submitted.
                                                     </p>
                                                 ) : (
                                                     <div className="space-y-4">
 
-                                                        {application.specializations?.map(
+                                                        {specializationGroups.map(
                                                             (category) => (
                                                                 <div
                                                                     key={category.categoryId}
@@ -612,8 +788,8 @@ export default function MechanicApplicationsPage() {
                                                                             Specialization Category
                                                                         </p>
 
-                                                                        <p className="mt-1 break-all text-sm font-semibold">
-                                                                            {getCategoryName(category.categoryId)}
+                                                                        <p className="mt-1 break-words text-sm font-semibold">
+                                                                            {category.categoryName}
                                                                         </p>
                                                                     </div>
 
@@ -627,9 +803,7 @@ export default function MechanicApplicationsPage() {
                                                                                 const reviewing =
                                                                                     reviewingSpecializationId === reviewKey;
 
-                                                                                const canReview =
-                                                                                    application.status === "pending" ||
-                                                                                    application.status === "under_review";
+                                                                                const canReview = canReviewItems;
 
                                                                                 return (
                                                                                     <div
@@ -641,8 +815,8 @@ export default function MechanicApplicationsPage() {
 
                                                                                             <div className="min-w-0 space-y-2">
 
-                                                                                                <p className="break-all text-sm font-medium">
-                                                                                                    {getSubcategoryName(category.categoryId, subcategory.subcategoryId)}
+                                                                                                <p className="break-words text-sm font-medium">
+                                                                                                    {subcategory.subcategoryName}
                                                                                                 </p>
 
                                                                                                 <span
@@ -803,66 +977,164 @@ export default function MechanicApplicationsPage() {
 
                                             {/* Submitted Documents */}
 
-                                            <section className="border-t border-border pt-5">
+                                            <section className="space-y-4 border-t border-border pt-5">
+                                                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                                    <div>
+                                                        <h3 className="text-sm font-semibold">
+                                                            Submitted Documents Review
+                                                        </h3>
+                                                        <p className="mt-1 text-xs text-muted-foreground">
+                                                            Preview each submitted file via secure signed URL and verify or reject it.
+                                                        </p>
+                                                    </div>
 
-                                                <h3 className="mb-3 text-sm font-semibold">
-                                                    Submitted documents
-                                                </h3>
+                                                    <div className="flex flex-wrap gap-2 text-xs">
+                                                        <span className="rounded-full bg-emerald-500/10 px-3 py-1 font-medium text-emerald-600">
+                                                            {verifiedDocuments} Verified
+                                                        </span>
+                                                        <span className="rounded-full bg-amber-500/10 px-3 py-1 font-medium text-amber-600">
+                                                            {pendingDocuments} Pending
+                                                        </span>
+                                                        {rejectedDocuments > 0 && (
+                                                            <span className="rounded-full bg-red-500/10 px-3 py-1 font-medium text-red-600">
+                                                                {rejectedDocuments} Rejected
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
 
-                                                {(application.documents ?? []).length === 0 ? (
-                                                    <p className="text-sm text-muted-foreground">
+                                                {allDocuments.length === 0 ? (
+                                                    <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">
                                                         No documents available.
                                                     </p>
                                                 ) : (
-                                                    <div className="space-y-2">
+                                                    <div className="space-y-3">
+                                                        {allDocuments.map((document, index) => {
+                                                            const docKey = `${application.id}:${document.documentType}`;
+                                                            const reviewingDoc = reviewingDocumentKey === docKey;
+                                                            const statusMeta = getDocumentStatusMeta(
+                                                                document.verificationStatus
+                                                            );
+                                                            const formatBadge = formatMimeTypeBadge(
+                                                                document.mimeType
+                                                            );
 
-                                                        {(application.documents ?? []).map(
-                                                            (document, index) => (
+                                                            return (
                                                                 <div
                                                                     key={`${document.documentType}-${index}`}
-                                                                    className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between"
+                                                                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between"
                                                                 >
+                                                                    <div className="flex min-w-0 items-start gap-3">
+                                                                        <FileText className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
 
-                                                                    <div className="flex items-center gap-3">
-                                                                        <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
+                                                                        <div className="min-w-0 space-y-1">
+                                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                                <p className="text-sm font-medium">
+                                                                                    {formatDocumentTypeLabel(
+                                                                                        document.documentType
+                                                                                    )}
+                                                                                </p>
+                                                                                <span className="rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                                                                    {formatBadge}
+                                                                                </span>
+                                                                                <span
+                                                                                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusMeta.badgeClass}`}
+                                                                                >
+                                                                                    {statusMeta.label}
+                                                                                </span>
+                                                                            </div>
 
-                                                                        <div>
-                                                                            <p className="text-sm font-medium">
-                                                                                {document.documentType}
-                                                                            </p>
-
-                                                                            <p className="text-xs text-muted-foreground">
+                                                                            <p className="truncate text-xs text-muted-foreground">
                                                                                 {document.originalName}
+                                                                                {document.uploadedAt
+                                                                                    ? ` · Uploaded ${formatDate(document.uploadedAt)}`
+                                                                                    : ""}
                                                                             </p>
+
+                                                                            {document.reviewedBy && (
+                                                                                <p className="text-xs text-muted-foreground">
+                                                                                    Reviewed by {document.reviewedBy}
+                                                                                    {document.reviewedAt
+                                                                                        ? ` · ${formatDate(document.reviewedAt)}`
+                                                                                        : ""}
+                                                                                </p>
+                                                                            )}
+
+                                                                            {document.rejectionReason && (
+                                                                                <p className="text-xs text-red-500">
+                                                                                    Reason: {document.rejectionReason}
+                                                                                </p>
+                                                                            )}
                                                                         </div>
                                                                     </div>
 
-                                                                    <span className="text-xs text-muted-foreground">
-                                                                        Verification:{" "}
-                                                                        {formatStatus(
-                                                                            document.verificationStatus
-                                                                        )}
-                                                                    </span>
+                                                                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                void openDocumentPreview(
+                                                                                    application.id,
+                                                                                    document.documentType
+                                                                                )
+                                                                            }
+                                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+                                                                        >
+                                                                            <Eye className="h-3.5 w-3.5" />
+                                                                            View Document
+                                                                        </button>
 
-                                                                    {document.rejectionReason && (
-                                                                        <p className="text-xs text-red-600">
-                                                                            {document.rejectionReason}
-                                                                        </p>
-                                                                    )}
+                                                                        {canReviewItems &&
+                                                                            document.verificationStatus === "pending" && (
+                                                                                <>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        disabled={
+                                                                                            busy ||
+                                                                                            reviewingDocumentKey !== null
+                                                                                        }
+                                                                                        onClick={() =>
+                                                                                            void handleDocumentReview(
+                                                                                                application.id,
+                                                                                                document.documentType,
+                                                                                                "verified"
+                                                                                            )
+                                                                                        }
+                                                                                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                                                                    >
+                                                                                        {reviewingDoc ? (
+                                                                                            <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                                                                                        ) : (
+                                                                                            <CheckCircle2 className="h-3.5 w-3.5" />
+                                                                                        )}
+                                                                                        Approve
+                                                                                    </button>
 
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        disabled={
+                                                                                            busy ||
+                                                                                            reviewingDocumentKey !== null
+                                                                                        }
+                                                                                        onClick={() => {
+                                                                                            setDocumentRejectTarget({
+                                                                                                applicationId: application.id,
+                                                                                                documentType: document.documentType,
+                                                                                            });
+                                                                                            setDocumentRejectionReason("");
+                                                                                        }}
+                                                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                                                                                    >
+                                                                                        <XCircle className="h-3.5 w-3.5" />
+                                                                                        Reject
+                                                                                    </button>
+                                                                                </>
+                                                                            )}
+                                                                    </div>
                                                                 </div>
-                                                            )
-                                                        )}
-
+                                                            );
+                                                        })}
                                                     </div>
                                                 )}
-
-                                                <p className="mt-2 text-xs text-muted-foreground">
-                                                    Document metadata is shown here. Secure file viewing
-                                                    requires a backend endpoint that returns authorized
-                                                    download URLs.
-                                                </p>
-
                                             </section>
 
                                             {/* Application Review Reason */}
@@ -876,54 +1148,71 @@ export default function MechanicApplicationsPage() {
 
                                             {/* Application Actions */}
 
-                                            {(application.status === "pending" ||
-                                                application.status === "under_review") && (
-                                                    <div className="space-y-3 border-t border-border pt-4">
-
+                                            {canReviewItems && (
+                                                <div className="space-y-3 border-t border-border pt-4">
+                                                    <div className="space-y-1">
                                                         {pendingSpecializations > 0 && (
-                                                            <p className="text-xs text-amber-600">
+                                                            <p className="text-xs text-amber-500">
                                                                 Review all {pendingSpecializations} pending
                                                                 specializations before approving this application.
                                                             </p>
                                                         )}
 
-                                                        <div className="flex flex-wrap gap-3">
+                                                        {allDocuments.length === 0 && (
+                                                            <p className="text-xs text-amber-500">
+                                                                At least one verified document is required before
+                                                                approving this application.
+                                                            </p>
+                                                        )}
 
-                                                            <button
-                                                                type="button"
-                                                                disabled={
-                                                                    busy ||
-                                                                    pendingSpecializations > 0 ||
-                                                                    reviewingSpecializationId !== null
-                                                                }
-                                                                onClick={() =>
-                                                                    setPendingAction({
-                                                                        applicationId: application.id,
-                                                                        action: "approve",
-                                                                    })
-                                                                }
-                                                                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                                            >
-                                                                <CheckCircle2 className="h-4 w-4" />
-                                                                Approve application
-                                                            </button>
+                                                        {pendingDocuments > 0 && (
+                                                            <p className="text-xs text-amber-500">
+                                                                Verify all {pendingDocuments} pending submitted
+                                                                document{pendingDocuments > 1 ? "s" : ""} before
+                                                                approving this application.
+                                                            </p>
+                                                        )}
 
-                                                            <button
-                                                                type="button"
-                                                                disabled={busy}
-                                                                onClick={() => {
-                                                                    setRejectingId(application.id);
-                                                                    setRejectionReason("");
-                                                                }}
-                                                                className="inline-flex items-center gap-2 rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50"
-                                                            >
-                                                                <XCircle className="h-4 w-4" />
-                                                                Reject application
-                                                            </button>
-
-                                                        </div>
+                                                        {rejectedDocuments > 0 && (
+                                                            <p className="text-xs text-red-500">
+                                                                This application has {rejectedDocuments} rejected
+                                                                document{rejectedDocuments > 1 ? "s" : ""} and cannot
+                                                                be approved. Reject the application with feedback instead.
+                                                            </p>
+                                                        )}
                                                     </div>
-                                                )}
+
+                                                    <div className="flex flex-wrap gap-3">
+                                                        <button
+                                                            type="button"
+                                                            disabled={approvalBlocked}
+                                                            onClick={() =>
+                                                                setPendingAction({
+                                                                    applicationId: application.id,
+                                                                    action: "approve",
+                                                                })
+                                                            }
+                                                            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                                        >
+                                                            <CheckCircle2 className="h-4 w-4" />
+                                                            Approve application
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            disabled={busy}
+                                                            onClick={() => {
+                                                                setRejectingId(application.id);
+                                                                setRejectionReason("");
+                                                            }}
+                                                            className="inline-flex items-center gap-2 rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50"
+                                                        >
+                                                            <XCircle className="h-4 w-4" />
+                                                            Reject application
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
 
                                         </div>
                                     )}
@@ -1092,6 +1381,109 @@ export default function MechanicApplicationsPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* Document Rejection Dialog */}
+            <Dialog
+                open={Boolean(documentRejectTarget)}
+                onOpenChange={(open) => {
+                    if (!open && reviewingDocumentKey === null) {
+                        setDocumentRejectTarget(null);
+                        setDocumentRejectionReason("");
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>
+                            Reject document{" "}
+                            {documentRejectTarget
+                                ? `(${formatDocumentTypeLabel(documentRejectTarget.documentType)})`
+                                : ""}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Provide a clear reason explaining why this document was rejected so
+                            the applicant can re-upload a valid copy.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <textarea
+                        value={documentRejectionReason}
+                        onChange={(event) =>
+                            setDocumentRejectionReason(event.target.value)
+                        }
+                        placeholder="Enter document rejection reason..."
+                        rows={4}
+                        maxLength={1000}
+                        className="w-full resize-y rounded-lg border border-input bg-background p-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    />
+
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={reviewingDocumentKey !== null}
+                            onClick={() => {
+                                setDocumentRejectTarget(null);
+                                setDocumentRejectionReason("");
+                            }}
+                        >
+                            Cancel
+                        </Button>
+
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={
+                                !documentRejectionReason.trim() ||
+                                reviewingDocumentKey !== null
+                            }
+                            onClick={() => {
+                                const target = documentRejectTarget;
+                                if (!target) return;
+
+                                void handleDocumentReview(
+                                    target.applicationId,
+                                    target.documentType,
+                                    "rejected",
+                                    documentRejectionReason
+                                );
+                            }}
+                        >
+                            {reviewingDocumentKey ? (
+                                <>
+                                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                                    Rejecting...
+                                </>
+                            ) : (
+                                "Confirm rejection"
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Shared Document Preview Modal */}
+            <MechanicDocumentPreviewModal
+                open={previewOpen}
+                onOpenChange={(open) => {
+                    setPreviewOpen(open);
+                    if (!open) {
+                        setPreviewError(null);
+                    }
+                }}
+                loading={previewLoading}
+                error={previewError}
+                document={previewDoc}
+                onRetry={
+                    previewTarget
+                        ? () =>
+                            void openDocumentPreview(
+                                previewTarget.applicationId,
+                                previewTarget.documentType
+                            )
+                        : undefined
+                }
+            />
 
         </div>
     );

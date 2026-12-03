@@ -46,7 +46,8 @@ export class S3StorageService implements IFileStorageService {
     }
 
     async getUrl(
-        fileKey: string
+        fileKey: string,
+        expiresInSeconds = 3600
     ): Promise<string> {
 
         const command = new GetObjectCommand({
@@ -58,7 +59,7 @@ export class S3StorageService implements IFileStorageService {
             this.s3Client,
             command,
             {
-                expiresIn: 3600
+                expiresIn: expiresInSeconds
             }
         );
     }

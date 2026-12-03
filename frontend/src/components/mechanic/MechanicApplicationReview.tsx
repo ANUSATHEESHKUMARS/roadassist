@@ -44,7 +44,7 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
   );
  
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       {/* Header */}
       <div className="border-b border-border/60 pb-3">
         <h3 className="text-base font-bold text-foreground">
@@ -58,7 +58,7 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
       </div>
 
       {/* Professional Details */}
-      <section className="p-4 rounded-xl bg-secondary/70 border border-border space-y-3">
+      <section className="min-w-0 p-4 rounded-xl bg-secondary/70 border border-border space-y-3">
         <div className="flex items-center justify-between border-b border-border/40 pb-2">
           <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
             1. Professional Profile
@@ -75,7 +75,7 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div>
+          <div className="min-w-0">
             <span className="text-[10px] text-muted-foreground uppercase font-semibold">
               Service Model
             </span>
@@ -96,7 +96,7 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
           </div>
 
           {/* Dynamic Specializations */}
-          <div className="sm:col-span-2">
+          <div className="min-w-0 sm:col-span-2">
             <span className="text-[10px] text-muted-foreground uppercase font-semibold">
               Specializations
             </span>
@@ -150,35 +150,35 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
             </p>
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="min-w-0 sm:col-span-2">
             <span className="text-[10px] text-muted-foreground uppercase font-semibold">
               Services Offered
             </span>
 
-            <p className="text-foreground mt-1">
+            <p className="text-foreground mt-1 break-words">
               {data.serviceOffered?.join(", ") || "None selected"}
             </p>
           </div>
 
           {data.professionalDescription && (
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">
                 Professional Description
               </span>
 
-              <p className="text-foreground mt-1 whitespace-pre-wrap">
+              <p className="text-foreground mt-1 whitespace-pre-wrap break-words">
                 {data.professionalDescription}
               </p>
             </div>
           )}
 
           {data.serviceAddress && (
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">
                 Service Address
               </span>
 
-              <p className="text-foreground mt-1">
+              <p className="text-foreground mt-1 break-words">
                 {data.serviceAddress}
               </p>
             </div>
@@ -210,24 +210,24 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
           )}
 
           {data.workshopName && (
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">
                 Workshop Name
               </span>
 
-              <p className="text-foreground mt-1">
+              <p className="text-foreground mt-1 break-words">
                 {data.workshopName}
               </p>
             </div>
           )}
 
           {data.workshopAddress && (
-            <div className="sm:col-span-2">
+            <div className="min-w-0 sm:col-span-2">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold">
                 Workshop Address
               </span>
 
-              <p className="text-foreground mt-1">
+              <p className="text-foreground mt-1 break-words">
                 {data.workshopAddress}
               </p>
             </div>
@@ -249,7 +249,7 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
       </section>
 
       {/* Verification Documents */}
-      <section className="p-4 rounded-xl bg-secondary/70 border border-border space-y-3">
+      <section className="min-w-0 p-4 rounded-xl bg-secondary/70 border border-border space-y-3">
         <div className="flex items-center justify-between border-b border-border/40 pb-2">
           <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
             2. Verification Documents
@@ -277,7 +277,7 @@ export const MechanicApplicationReview: React.FC<ReviewProps> = ({
                 key={`${doc.documentType}-${doc.fileKey}`}
                 className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs py-2 border-b border-border/40 last:border-0"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="font-semibold text-foreground capitalize">
                     {doc.documentType.replace(/_/g, " ")}
                   </p>

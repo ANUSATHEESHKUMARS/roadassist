@@ -6,12 +6,15 @@ import { MechanicSidebar } from "@/components/mechanic/MechanicSidebar";
 import { MechanicHeader } from "@/components/mechanic/MechanicHeader";
 import { socket } from "@/services/socket/socket";
 import { EmergencyVideoCallProvider } from "@/context/EmergencyVideoCallContext";
+import { useAuthStore } from "@/store/authStore";
 
 export const MechanicLayout: React.FC = () => {
     const [newRequestCount, setNewRequestCount] = useState(0);
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const notifiedRequestIds = useRef(new Set<string>());
+    const userId = useAuthStore((state) => state.user?.userId);
+    const activeRole = useAuthStore((state) => state.user?.activeRole);
 
     const location = useLocation();
 
@@ -19,8 +22,15 @@ export const MechanicLayout: React.FC = () => {
         "/mechanic/service-requests"
     );
 
-    // Manage the shared socket connection
+    // Single owner of the shared mechanic Socket.IO connection; reconnects cleanly on role/user changes.
     useEffect(() => {
+        if (!userId || activeRole !== "mechanic") {
+            if (socket.connected) {
+                socket.disconnect();
+            }
+            return;
+        }
+
         const handleConnect = () => {
             console.log("SOCKET CONNECTED:", socket.id);
         };
@@ -37,18 +47,21 @@ export const MechanicLayout: React.FC = () => {
         socket.on("connect_error", handleConnectError);
         socket.on("disconnect", handleDisconnect);
 
-        if (!socket.connected) {
-            socket.connect();
+        if (socket.connected) {
+            socket.disconnect();
         }
+        socket.connect();
 
         return () => {
             socket.off("connect", handleConnect);
             socket.off("connect_error", handleConnectError);
             socket.off("disconnect", handleDisconnect);
 
-            socket.disconnect();
+            if (socket.connected) {
+                socket.disconnect();
+            }
         };
-    }, []);
+    }, [userId, activeRole]);
 
     // Listen for new emergency requests
     useEffect(() => {
@@ -77,11 +90,17 @@ export const MechanicLayout: React.FC = () => {
 
         socket.on("new_emergency_request", handleNewEmergencyRequest);
 
+        let resetTimer: ReturnType<typeof setTimeout> | undefined;
         if (isServiceRequestsPage) {
-            setNewRequestCount(0);
+            resetTimer = setTimeout(() => {
+                setNewRequestCount(0);
+            }, 0);
         }
 
         return () => {
+            if (resetTimer !== undefined) {
+                clearTimeout(resetTimer);
+            }
             socket.off("new_emergency_request", handleNewEmergencyRequest);
         };
     }, [isServiceRequestsPage]);

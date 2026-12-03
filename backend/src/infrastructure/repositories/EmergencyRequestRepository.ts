@@ -5,6 +5,11 @@ import { IEmergencyRequestRepository } from "../../domain/repositories/IEmergenc
 import { EmergencyRequest, EmergencyRequestStatus } from "../../domain/User/entities/EmergencyRequest.js";
 import { EmergencyRequestModel } from "../databases/models/EmergencyRequestModel.js";
 import { EmergencyRequestMapper } from "../../application/mappers/EmergencyRequestMapper.js";
+import { BadRequest } from "../../shared/errors/BadRequestError.js";
+import {
+    ensureEmergencyGeospatialIndexesOnce,
+    isMissingGeoIndexError,
+} from "../databases/connections.js";
 
 export class EmergencyRequestRepository implements IEmergencyRequestRepository {
     async create(request: EmergencyRequest): Promise<EmergencyRequest> {
@@ -94,106 +99,78 @@ export class EmergencyRequestRepository implements IEmergencyRequestRepository {
     }
 
   
-async findNearbyPending(
-    latitude: number,
-    longitude: number,
-    radiusKm: number,
-    excludeMechanicId: string
-): Promise<EmergencyRequest[]> {
+    async findNearbyPending(
+        latitude: number,
+        longitude: number,
+        radiusKm: number,
+        excludeMechanicId: string
+    ): Promise<EmergencyRequest[]> {
+        if (!Types.ObjectId.isValid(excludeMechanicId)) {
+            throw new BadRequest(
+                "Invalid mechanic ID for nearby emergency request search",
+                "INVALID_MECHANIC_ID"
+            );
+        }
 
-    try {
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180 ||
+            !Number.isFinite(radiusKm) ||
+            radiusKm <= 0
+        ) {
+            throw new BadRequest(
+                "Valid coordinates and positive search radius are required",
+                "INVALID_LOCATION_COORDINATES"
+            );
+        }
+
         const radiusInMeters = radiusKm * 1000;
+        const mechanicObjectId = new Types.ObjectId(excludeMechanicId);
 
-        const mechanicObjectId = new Types.ObjectId(
-            excludeMechanicId
-        );
-
-        // Step 1: Log database connection details
-        console.log("========== GEO QUERY DEBUG ==========");
-
-        console.log(
-            "Database:",
-            EmergencyRequestModel.db.name
-        );
-
-        console.log(
-            "Host:",
-            EmergencyRequestModel.db.host
-        );
-
-        console.log(
-            "Collection:",
-            EmergencyRequestModel.collection.name
-        );
-
-        // Step 2: Inspect existing indexes
-        const indexes =
-            await EmergencyRequestModel.collection.indexes();
-
-        console.log(
-            "GEO INDEX:",
-            indexes.filter(
-                index => index.key.geoLocation
-            )
-        );
-
-        // Step 3: Log query parameters
-        console.log("Search coordinates:", {
-            latitude,
-            longitude
-        });
-
-        console.log("Radius in meters:", radiusInMeters);
-
-        console.log("Excluded mechanic:", excludeMechanicId);
-
-        console.log("=====================================");
-
-        // Step 4: Execute nearby emergency request query
-        const documents = await EmergencyRequestModel.find({
-            status: {
-                $in: ["pending", "searching"]
-            },
-
-            geoLocation: {
-                $nearSphere: {
-                    $geometry: {
-                        type: "Point",
-                        coordinates: [longitude, latitude]
+        const runNearbyQuery = () =>
+            EmergencyRequestModel.find({
+                status: {
+                    $in: ["pending", "searching"],
+                },
+                geoLocation: {
+                    $nearSphere: {
+                        $geometry: {
+                            type: "Point",
+                            coordinates: [longitude, latitude],
+                        },
+                        $maxDistance: radiusInMeters,
                     },
-                    $maxDistance: radiusInMeters
-                }
-            },
+                },
+                userId: {
+                    $ne: mechanicObjectId,
+                },
+                rejectedByMechanicIds: {
+                    $ne: mechanicObjectId,
+                },
+                assignedMechanicId: null,
+            })
+                .limit(20)
+                .exec();
 
-            rejectedByMechanicIds: {
-                $ne: mechanicObjectId
-            },
+        let documents;
+        try {
+            documents = await runNearbyQuery();
+        } catch (error) {
+            if (!isMissingGeoIndexError(error)) {
+                throw error;
+            }
+            await ensureEmergencyGeospatialIndexesOnce();
+            documents = await runNearbyQuery();
+        }
 
-            assignedMechanicId: null
-
-        })
-            .limit(20)
-            .exec();
-
-        console.log(
-            "Nearby emergency requests found:",
-            documents.length
-        );
-
-        // Step 5: Map MongoDB documents to domain entities
-        return documents.map(document =>
+        return documents.map((document) =>
             EmergencyRequestMapper.toDomain(document)
         );
-
-    } catch (error) {
-        console.error(
-            "FIND NEARBY PENDING ERROR:",
-            error
-        );
-
-        throw error;
     }
-}
 
     async atomicAccept(
         requestId: string,

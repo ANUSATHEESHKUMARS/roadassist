@@ -17,6 +17,7 @@ import { EstimateBreakdownCard } from "@/components/emergency/EstimateBreakdownC
 import { EmergencyPaymentPanel } from "@/components/emergency/EmergencyPaymentPanel";
 import { RepairProgressSection } from "@/components/emergency/RepairProgressSection";
 import { EmergencyServiceReportCard } from "@/components/emergency/EmergencyServiceReportCard";
+import { EmergencyIssuePhotoGallery } from "@/components/emergency/EmergencyIssuePhotoGallery";
 import {
     calculateGeoDistanceKm,
     estimateTravelEtaMinutes,
@@ -200,6 +201,15 @@ export default function EmergencyRequestStatusPage() {
     useEffect(() => {
         void fetchStatus();
     }, [fetchStatus]);
+
+    const retryIssueImages = useCallback(async () => {
+        if (!requestId) {
+            throw new Error("Request ID is missing.");
+        }
+        const result = await emergencyRequestService.getRequestStatus(requestId);
+        setData(result);
+        setError("");
+    }, [requestId]);
 
     const loadServiceReport = useCallback(async () => {
         if (!requestId) return;
@@ -834,23 +844,12 @@ export default function EmergencyRequestStatusPage() {
                         </div>
                     </div>
 
-                    {request.issueImages.length > 0 && (
-                        <div className="space-y-2">
-                            <p className="text-xs text-muted-foreground">
-                                Issue Photos ({request.issueImages.length})
-                            </p>
-                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                {request.issueImages.map((src, idx) => (
-                                    <img
-                                        key={`${src}-${idx}`}
-                                        src={src}
-                                        alt={`Emergency issue photo ${idx + 1}`}
-                                        className="h-24 w-full rounded-lg border border-border object-cover"
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                    <EmergencyIssuePhotoGallery
+                        images={request.issueImages}
+                        title="Issue Photos"
+                        altPrefix="Emergency issue photo"
+                        onRetry={retryIssueImages}
+                    />
 
                     {request.createdAt && (
                         <p className="text-xs text-muted-foreground">

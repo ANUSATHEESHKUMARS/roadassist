@@ -316,12 +316,11 @@ export interface EmergencyRequestStatusResponse {
 }
 
 export interface MechanicAvailabilityResponse {
-    mechanicId: string;
     isAvailable: boolean;
-    latitude: number;
-    longitude: number;
-    id?: string;
-    updatedAt?: string;
+    latitude: number | null;
+    longitude: number | null;
+    updatedAt: string | null;
+    locationFresh: boolean;
 }
 export interface MechanicAssignedRequestResponse {
     request: EmergencyRequestDetail;

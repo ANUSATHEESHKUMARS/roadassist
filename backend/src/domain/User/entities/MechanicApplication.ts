@@ -42,6 +42,9 @@ export interface MechanicDocument {
     mimeType: string;
     verificationStatus: MechanicDocumentStatus;
     rejectionReason?: string;
+    reviewedBy?: string;
+    reviewedAt?: Date;
+    uploadedAt?: Date;
 }
 
 export interface SpecializationReviewHistory {
@@ -238,7 +241,16 @@ export class MechanicApplication {
             verificationStatus: document.verificationStatus,
             ...(document.rejectionReason !== undefined
                 ? { rejectionReason: document.rejectionReason }
-                : {})
+                : {}),
+            ...(document.reviewedBy !== undefined
+                ? { reviewedBy: document.reviewedBy }
+                : {}),
+            ...(document.reviewedAt !== undefined
+                ? { reviewedAt: document.reviewedAt }
+                : {}),
+            ...(document.uploadedAt !== undefined
+                ? { uploadedAt: document.uploadedAt }
+                : {}),
         }));
     }
 

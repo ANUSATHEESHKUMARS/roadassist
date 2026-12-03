@@ -101,6 +101,34 @@ export class ApproveMechanicApplicationUseCase
             );
         }
 
+        const documents = application.documents;
+        if (documents.length === 0) {
+            throw new ConflictError(
+                "No verification documents are available for approval",
+                "NO_DOCUMENTS"
+            );
+        }
+
+        const hasPendingDocument = documents.some(
+            doc => doc.verificationStatus === "pending"
+        );
+        if (hasPendingDocument) {
+            throw new ConflictError(
+                "Please review all submitted documents before approving the application",
+                "DOCUMENT_REVIEW_PENDING"
+            );
+        }
+
+        const hasRejectedDocument = documents.some(
+            doc => doc.verificationStatus === "rejected"
+        );
+        if (hasRejectedDocument) {
+            throw new ConflictError(
+                "Cannot approve application while submitted documents are rejected",
+                "DOCUMENT_REJECTED"
+            );
+        }
+
         const reviewedAt = new Date();
 
         const reviewedApplication = new MechanicApplication({

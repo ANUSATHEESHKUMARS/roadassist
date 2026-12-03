@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminBankController, adminController, adminJobController, auth, mechaniccategoryController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
+import { adminBankController, adminController, adminJobController, auth, mechaniccategoryController, reviewMechanicDocumentController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
@@ -38,6 +38,20 @@ adminRouter.patch("/mechanic-applications/:applicationId/categories/:categoryId/
     auth,
     authorizeRoles('admin'),
     asyncHandler(reviewMechanicSpecializationController.execute)
+)
+
+adminRouter.get(
+    "/mechanic-applications/:applicationId/documents/:documentType/view",
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(reviewMechanicDocumentController.getDocumentViewUrl)
+)
+
+adminRouter.patch(
+    "/mechanic-applications/:applicationId/documents/:documentType/review",
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(reviewMechanicDocumentController.reviewDocument)
 )
 
 adminRouter.post("/mechanic-categories", auth , authorizeRoles('admin'),asyncHandler(mechaniccategoryController.execute))
