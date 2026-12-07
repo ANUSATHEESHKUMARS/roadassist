@@ -72,7 +72,6 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
             );
         }
 
-        // Verify signature BEFORE any state mutation so forged attempts cannot corrupt Payment state
         const isSignatureValid = this.paymentGateway.verifyPaymentSignature({
             orderId: razorpayOrderId,
             paymentId: razorpayPaymentId,

@@ -165,12 +165,12 @@ export default function EmergencyRequestStatusPage() {
 
     const routeState = routeLocation.state as
         | {
-              discoverySummary?: {
-                  matchedMechanicsCount?: number;
-                  searchRadiusKm?: number | null;
-                  fallbackUsed?: boolean;
-              };
-          }
+            discoverySummary?: {
+                matchedMechanicsCount?: number;
+                searchRadiusKm?: number | null;
+                fallbackUsed?: boolean;
+            };
+        }
         | undefined;
 
     const fetchStatus = useCallback(async () => {
@@ -253,9 +253,9 @@ export default function EmergencyRequestStatusPage() {
     const currentStatus = data?.request.status ?? null;
     const isActiveTracking = Boolean(
         requestId &&
-            assignedMechanicId &&
-            currentStatus &&
-            ACTIVE_TRACKING_STATUSES.includes(currentStatus)
+        assignedMechanicId &&
+        currentStatus &&
+        ACTIVE_TRACKING_STATUSES.includes(currentStatus)
     );
 
     // Subscribe to real-time Socket.IO status updates & live location (no polling)
@@ -425,11 +425,11 @@ export default function EmergencyRequestStatusPage() {
     const distanceKm =
         mechanicLocation && isActiveTracking
             ? calculateGeoDistanceKm(
-                  request.location.latitude,
-                  request.location.longitude,
-                  mechanicLocation.latitude,
-                  mechanicLocation.longitude
-              )
+                request.location.latitude,
+                request.location.longitude,
+                mechanicLocation.latitude,
+                mechanicLocation.longitude
+            )
             : null;
     const etaMinutes =
         distanceKm !== null ? estimateTravelEtaMinutes(distanceKm) : null;
@@ -526,22 +526,22 @@ export default function EmergencyRequestStatusPage() {
 
                     {(request.status === "pending" ||
                         request.status === "searching") && (
-                        <div className="mt-3 space-y-1.5">
-                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Loader2 className="size-4 animate-spin" />
-                                Waiting for a nearby eligible mechanic within 5–10
-                                km to accept…
-                            </p>
-                            {routeState?.discoverySummary?.matchedMechanicsCount ===
-                                0 && (
-                                <p className="text-xs text-amber-400">
-                                    No mechanics were online within 10 km when you
-                                    submitted. Newly available mechanics nearby can
-                                    still accept it.
+                            <div className="mt-3 space-y-1.5">
+                                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <Loader2 className="size-4 animate-spin" />
+                                    Waiting for a nearby eligible mechanic within 5–10
+                                    km to accept…
                                 </p>
-                            )}
-                        </div>
-                    )}
+                                {routeState?.discoverySummary?.matchedMechanicsCount ===
+                                    0 && (
+                                        <p className="text-xs text-amber-400">
+                                            No mechanics were online within 10 km when you
+                                            submitted. Newly available mechanics nearby can
+                                            still accept it.
+                                        </p>
+                                    )}
+                            </div>
+                        )}
 
                     {request.status === "cancelled" &&
                         request.cancellationReason && (

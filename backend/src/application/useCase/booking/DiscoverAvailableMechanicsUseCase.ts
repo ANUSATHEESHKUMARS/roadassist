@@ -64,7 +64,6 @@ export class DiscoverAvailableMechanicsUseCase
             );
         }
 
-        // Expire stale pending_payment reservations before checking conflicts
         await this.bookingRepository.expireStaleReservations(new Date());
 
         const diagnosticsEnabled =

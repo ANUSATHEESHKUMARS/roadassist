@@ -28,12 +28,7 @@ export interface ResolvedMechanicDayAvailability {
 }
 
 export class MechanicAvailabilityResolver {
-    /**
-     * Resolves a mechanic's effective availability and shift timings for a specific
-     * calendar date in Asia/Kolkata. Date-specific overrides take precedence over
-     * recurring weekly availability. Full-day availability is always derived from
-     * both morning and afternoon shifts being available.
-     */
+    
     static resolveForDate(
         schedule: MechanicSchedule,
         scheduledDate: Date

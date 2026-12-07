@@ -98,7 +98,7 @@ export class EmergencyRequestRepository implements IEmergencyRequestRepository {
         return EmergencyRequestMapper.toDomain(document);
     }
 
-  
+
     async findNearbyPending(
         latitude: number,
         longitude: number,

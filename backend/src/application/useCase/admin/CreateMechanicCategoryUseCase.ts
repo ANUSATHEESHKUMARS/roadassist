@@ -22,21 +22,18 @@ export class CreateMechanicCategoryUseCase
 
     async execute(dto: CreateMechanicCategoryDto): Promise<MechanicCategory> {
 
-        // 1. Validate category name
         const name = dto.name?.trim();
 
         if (!name) {
             throw new BadRequest("Category name is required");
         }
 
-        // 2. Validate category slug
         const slug = dto.slug?.trim().toLowerCase();
 
         if (!slug) {
             throw new BadRequest("Category slug is required");
         }
 
-        // 3. Check duplicate category slug
         const existingCategory =
             await this.mechanicCategoryRepository.findBySlug(slug);
 
@@ -44,7 +41,6 @@ export class CreateMechanicCategoryUseCase
             throw new ConflictError("Category slug already exists");
         }
 
-        // 4. Process subcategories
         const subcategories = dto.subcategories ?? [];
 
         const processedSubcategories: MechanicSubcategory[] =
@@ -70,7 +66,6 @@ export class CreateMechanicCategoryUseCase
                 };
             });
 
-        // 5. Check duplicate subcategory slugs
         const subcategorySlugs = processedSubcategories.map(
             (subcategory) => subcategory.slug
         );
@@ -79,10 +74,8 @@ export class CreateMechanicCategoryUseCase
             throw new ConflictError("Duplicate subcategory slug found");
         }
 
-        // 6. Prepare category description
         const description = dto.description?.trim();
 
-        // 7. Create domain entity
         const category = new MechanicCategory({
             name,
             slug,

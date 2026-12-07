@@ -207,7 +207,6 @@ export class CreateBookingReservationUseCase
             );
         }
 
-        // Expire any stale reservations first
         await this.bookingRepository.expireStaleReservations(now);
 
         const expiryMinutes = getReservationExpiryMinutes();

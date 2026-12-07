@@ -133,29 +133,29 @@ test("Real MongoDB replica-set Stage 4 completion, concurrency, unique-key abort
             isWithdrawable: boolean;
             paise: number;
         }> = [
-            {
-                ownerType: "user",
-                ownerRole: "mechanic",
-                ownerKey: `USER:${mechanicId}`,
-                ownerId: mechanicId,
-                isWithdrawable: true,
-                paise: 70000,
-            },
-            {
-                ownerType: "system",
-                ownerRole: "admin",
-                ownerKey: SYSTEM_ADMIN_POOL_OWNER_KEY,
-                isWithdrawable: true,
-                paise: 4000,
-            },
-            {
-                ownerType: "system",
-                ownerRole: "platform_revenue",
-                ownerKey: SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
-                isWithdrawable: false,
-                paise: 6000,
-            },
-        ];
+                {
+                    ownerType: "user",
+                    ownerRole: "mechanic",
+                    ownerKey: `USER:${mechanicId}`,
+                    ownerId: mechanicId,
+                    isWithdrawable: true,
+                    paise: 70000,
+                },
+                {
+                    ownerType: "system",
+                    ownerRole: "admin",
+                    ownerKey: SYSTEM_ADMIN_POOL_OWNER_KEY,
+                    isWithdrawable: true,
+                    paise: 4000,
+                },
+                {
+                    ownerType: "system",
+                    ownerRole: "platform_revenue",
+                    ownerKey: SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
+                    isWithdrawable: false,
+                    paise: 6000,
+                },
+            ];
 
         for (const leg of legs) {
             const existing = await walletRepo.findByOwner(
@@ -332,13 +332,13 @@ test("Real MongoDB replica-set Stage 4 completion, concurrency, unique-key abort
             await WalletModel.findByIdAndUpdate(entry.walletId, {
                 $inc: entry.releasedToAvailable
                     ? {
-                          availableBalancePaise: -entry.amountPaise,
-                          totalEarningsPaise: -entry.amountPaise,
-                      }
+                        availableBalancePaise: -entry.amountPaise,
+                        totalEarningsPaise: -entry.amountPaise,
+                    }
                     : {
-                          pendingBalancePaise: -entry.amountPaise,
-                          totalEarningsPaise: -entry.amountPaise,
-                      },
+                        pendingBalancePaise: -entry.amountPaise,
+                        totalEarningsPaise: -entry.amountPaise,
+                    },
             }).catch(() => undefined);
         }
         if (createdWalletIds.length > 0) {

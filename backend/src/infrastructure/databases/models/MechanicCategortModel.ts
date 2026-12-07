@@ -6,7 +6,6 @@ import mongoose, {
     Model
 } from "mongoose";
 
-// Subcategory document interface
 interface MechanicSubCategoryDocument {
     _id: Types.ObjectId;
     name: string;
@@ -15,7 +14,6 @@ interface MechanicSubCategoryDocument {
     isActive: boolean;
 }
 
-// Category document interface
 export interface MechanicCategoryDocument {
     _id: Types.ObjectId;
     name: string;
@@ -27,7 +25,6 @@ export interface MechanicCategoryDocument {
     updatedAt?: Date;
 }
 
-// Subcategory schema
 const MechanicSubCategorySchema =
     new Schema<MechanicSubCategoryDocument>({
         name: {
@@ -50,7 +47,6 @@ const MechanicSubCategorySchema =
         }
     });
 
-// Category schema
 const MechanicCategorySchema =
     new Schema<MechanicCategoryDocument>(
         {
@@ -83,7 +79,6 @@ const MechanicCategorySchema =
         }
     );
 
-// Export model
 export const MechanicCategoryModel: Model<MechanicCategoryDocument> =
     (mongoose.models.MechanicCategory as Model<MechanicCategoryDocument>) ||
     mongoose.model<MechanicCategoryDocument>(

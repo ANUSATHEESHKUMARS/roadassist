@@ -13,12 +13,7 @@ export interface EmergencyPaymentAllocationBreakdown {
     currency: WalletCurrency;
 }
 
-/**
- * Computes the approved Emergency Assistance revenue split in integer paise:
- * - 90% Mechanic (any integer-division remainder paise accrues to Mechanic)
- * - 10% Super Admin Platform Revenue
- * - 0% Admin Pool (always zero)
- */
+
 export function calculateEmergencyPaymentAllocation(input: {
     totalAmountPaise: number;
     currency?: string;

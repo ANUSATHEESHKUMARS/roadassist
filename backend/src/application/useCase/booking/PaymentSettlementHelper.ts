@@ -69,7 +69,6 @@ export class PaymentSettlementHelper {
         const { booking, payment, razorpayPaymentId, razorpaySignature } = input;
         const now = new Date();
 
-        // Idempotency: already paid, confirmed, and pending wallet credits posted
         if (payment.status === "paid" && booking.status === "confirmed") {
             const existingAllocation =
                 await this.paymentRepository.findAllocationByBookingId(booking.id!);
@@ -101,7 +100,6 @@ export class PaymentSettlementHelper {
         }
 
         return this.transactionManager.execute(async (transaction) => {
-            // Re-read inside transaction to handle concurrent verify + webhook races
             const freshBooking = await this.bookingRepository.findById(
                 booking.id!,
                 transaction

@@ -73,7 +73,6 @@ export class SocketMechanicNotificationService
                 event: "emergency_request_taken",
             });
         } catch {
-            // Non-blocking admin monitoring broadcast
         }
     }
 
@@ -114,7 +113,6 @@ export class SocketMechanicNotificationService
                 event: options?.eventName ?? "emergency_status_updated",
             });
         } catch {
-            // Non-blocking admin monitoring broadcast
         }
     }
 

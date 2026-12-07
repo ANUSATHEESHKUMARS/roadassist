@@ -22,9 +22,7 @@ function normalizeSlug(value: string): string {
 }
 
 export class BookingEnrichmentHelper {
-    /**
-     * Builds a short human-readable booking reference while retaining full IDs.
-     */
+    
     static formatBookingReference(bookingId: string): string {
         return `BK-${bookingId.slice(-6).toUpperCase()}`;
     }
@@ -121,9 +119,7 @@ export class BookingEnrichmentHelper {
         };
     }
 
-    /**
-     * Projects vehicle details with an optionally signed vehicle image URL.
-     */
+    
     static async buildVehicleSummary(
         vehicle: Vehicle,
         fileStorageService?: IFileStorageService

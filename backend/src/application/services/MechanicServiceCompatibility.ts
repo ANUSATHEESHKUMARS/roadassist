@@ -27,13 +27,6 @@ export class MechanicServiceCompatibility {
         );
     }
 
-    /**
-     * Verifies whether an approved mechanic application offers the requested
-     * service, checking both:
-     * 1) Custom/explicit entries in `app.serviceOffered` (case-insensitive)
-     * 2) Admin-approved specializations (`verificationStatus === "approved"`)
-     *    matched against active category/subcategory names and slugs.
-     */
     static offersService(
         app: MechanicApplication,
         requestedServiceType: string,

@@ -99,10 +99,6 @@ export class MechanicBankAccount {
         return this.props.updatedAt;
     }
 
-    /**
-     * Checks whether this bank account is currently marked as approved
-     * by internal RoadAssist admin review (ready for future payout onboarding).
-     */
     isApproved(): boolean {
         return this.props.status === "approved";
     }

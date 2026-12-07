@@ -8,10 +8,7 @@ export const SYSTEM_PLATFORM_REVENUE_OWNER_KEY = "SYSTEM:PLATFORM_REVENUE";
 export const DEFAULT_MIN_WITHDRAWAL_PAISE = 10000; // ₹100
 export const DEFAULT_MAX_WITHDRAWAL_PAISE = 5000000; // ₹50,000
 
-/**
- * Converts a rupee amount into integer paise cleanly at the boundary
- * so financial ledgers never perform floating-point arithmetic.
- */
+
 export function inrToPaise(amountInr: number): number {
     if (!Number.isFinite(amountInr) || amountInr < 0) {
         throw new DomainError(

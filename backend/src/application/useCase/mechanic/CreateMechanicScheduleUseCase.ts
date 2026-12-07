@@ -35,14 +35,14 @@ export class CreateMechanicScheduleUseCase
         const normalizedDateAvailability =
             dto.dateAvailability !== undefined
                 ? MechanicScheduleValidator.validateDateAvailabilityList(
-                      dto.dateAvailability,
-                      {
-                          morningStartTime: dto.morningStartTime,
-                          morningEndTime: dto.morningEndTime,
-                          afternoonStartTime: dto.afternoonStartTime,
-                          afternoonEndTime: dto.afternoonEndTime,
-                      }
-                  )
+                    dto.dateAvailability,
+                    {
+                        morningStartTime: dto.morningStartTime,
+                        morningEndTime: dto.morningEndTime,
+                        afternoonStartTime: dto.afternoonStartTime,
+                        afternoonEndTime: dto.afternoonEndTime,
+                    }
+                )
                 : [];
 
         const schedule = new MechanicSchedule(

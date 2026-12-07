@@ -20,8 +20,7 @@ export class CreateEmergencyRequestController {
         }
         const { vehicleId, location, emergencyIssueCategory  , issueTitle  , issueDescription , issueImages} = req.body
 
-        console.log("Vehicle ID after destructuring:", vehicleId);
-
+ 
         const emergencyRequest = await this.createEmergencyRequestUseCase.execute(userId, {
             vehicleId,
             location,
@@ -39,7 +38,6 @@ export class CreateEmergencyRequestController {
                     event: "emergency_created",
                 });
             } catch {
-                // Non-blocking admin monitoring notification
             }
         }
         const response: CommonResponse<typeof emergencyRequest> = {

@@ -36,7 +36,7 @@ export class MechanicScheduleValidator {
     static validate(dto: CreateMechanicScheduleDto): void {
         if (!dto || typeof dto !== "object") {
             throw new BadRequest("Schedule payload is required", "INVALID_SCHEDULE");
-        }
+        } 
 
         this.validateDays(dto.weeklyAvailability);
 

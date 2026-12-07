@@ -30,12 +30,11 @@ async function assertMechanicUserExists(
 }
 
 export class GetMyMechanicBankDetailsUseCase
-    implements IGetMyMechanicBankDetailsUseCase
-{
+    implements IGetMyMechanicBankDetailsUseCase {
     constructor(
         private readonly bankAccountRepository: IMechanicBankAccountRepository,
         private readonly userRepository: IUserRepository
-    ) {}
+    ) { }
 
     async execute(
         mechanicId: string
@@ -50,13 +49,12 @@ export class GetMyMechanicBankDetailsUseCase
 }
 
 export class UpsertMechanicBankDetailsUseCase
-    implements IUpsertMechanicBankDetailsUseCase
-{
+    implements IUpsertMechanicBankDetailsUseCase {
     constructor(
         private readonly bankAccountRepository: IMechanicBankAccountRepository,
         private readonly userRepository: IUserRepository,
         private readonly bankEncryptionService: IBankEncryptionService
-    ) {}
+    ) { }
 
     async execute(
         mechanicId: string,
@@ -80,8 +78,8 @@ export class UpsertMechanicBankDetailsUseCase
             existing?.status === "approved"
                 ? "Bank details modified by mechanic; prior approval invalidated pending re-verification"
                 : existing
-                  ? "Bank details updated by mechanic for review"
-                  : "Initial bank details submitted for verification";
+                    ? "Bank details updated by mechanic for review"
+                    : "Initial bank details submitted for verification";
 
         const saved = await this.bankAccountRepository.upsertByMechanicId({
             mechanicId,
