@@ -5,12 +5,12 @@ import { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import { IGetVehicleBYIdUseCase } from "../../interfaces/vehicle/IGetvehicleByid.js";
 
 export class GetVehicleByIdUseCase implements IGetVehicleBYIdUseCase {
-  constructor(private vehicleRepostory: IVehicleRepository,
-    private fileStorageService: IFileStorageService
+  constructor(private _vehicleRepostory: IVehicleRepository,
+    private _fileStorageService: IFileStorageService
   ) { }
 
   getVehicleById = async (vehicleId: string): Promise<Vehicle | null> => {
-    const vehicle = await this.vehicleRepostory.findById(vehicleId)
+    const vehicle = await this._vehicleRepostory.findById(vehicleId)
 
 
     if (!vehicle) {
@@ -21,21 +21,21 @@ export class GetVehicleByIdUseCase implements IGetVehicleBYIdUseCase {
     }
     if (vehicle.vehicleImage) {
       vehicle.vehicleImage =
-        await this.fileStorageService.getUrl(
+        await this._fileStorageService.getUrl(
           vehicle.vehicleImage
         );
     }
 
     if (vehicle.insuranceCertificateImage) {
       vehicle.insuranceCertificateImage =
-        await this.fileStorageService.getUrl(
+        await this._fileStorageService.getUrl(
           vehicle.insuranceCertificateImage
         );
     }
 
     if (vehicle.pucCertificateImage) {
       vehicle.pucCertificateImage =
-        await this.fileStorageService.getUrl(
+        await this._fileStorageService.getUrl(
           vehicle.pucCertificateImage
         );
     }

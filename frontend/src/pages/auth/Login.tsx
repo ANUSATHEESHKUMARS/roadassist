@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/authStore";
+import { Link } from "react-router-dom";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import {
   Mail,
@@ -16,15 +17,40 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { login, getCurrentUser } from "@/services/authService";
-import { useNavigate } from "react-router-dom";
+import { login, getCurrentUser, googleLogin } from "@/services/authService";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import type { CredentialResponse } from "@react-oauth/google";
-import apiClient from "@/services/apiClient";
+import type { MediaResponseData } from "@/types/media";
+
+
+import { getPublicMedia } from "@/services/mediaService";
+
+
+import type { UserRole } from "@/types/admin/auth";
+
+const getDashboardPath = (role: UserRole): string => {
+  switch (role) {
+    case "superadmin":
+      return "/superadmin/admins";
+
+    case "admin":
+      return "/admin/users";
+
+    case "mechanic":
+      return "/mechanic/dashboard";
+
+    case "user":
+      return "/user";
+
+    default:
+      throw new Error(`Unsupported role: ${role}`);
+  }
+};
 
 export default function Login() {
 
-  const {showToast} = useToast()
+  const { showToast } = useToast()
 
 
   const [email, setEmail] = useState<string>("");
@@ -33,100 +59,189 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+
+  const [loginMedia, setLoginMedia] = useState<MediaResponseData | undefined>();
   const setUser = useAuthStore((state) => state.setUser);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Show a message when redirected here because the account was blocked
+  useEffect(() => {
+    if (searchParams.get("reason") === "blocked") {
+      showToast(
+        "Your account has been blocked. Please contact support.",
+        "error"
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    const loadLoginMedia = async () => {
+      try {
+        const response = await getPublicMedia();
+
+        const media = response.data.find(
+          (item: MediaResponseData) => item.section === "login"
+        );
+
+        setLoginMedia(media);
+      } catch (error) {
+        console.error("Failed to load login media:", error);
+      }
+    };
+
+    loadLoginMedia();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (isSubmitting) {
-      return;
-    }
-    setIsSubmitting(true);
+  if (isSubmitting) return;
 
-    try {
-      const response = await login({
-        email,
-        password,
-      });
-      console.log("login succes ayyii", response);
- const userResponse = await getCurrentUser();
-const user = userResponse.data;
+  setIsSubmitting(true);
 
-console.log("LOGIN USER:", user);
-console.log("LOGIN ROLE:", user.role);
-
-setUser(user);
-
-showToast("Login successful", "success");
-
-if (user.role === "superadmin") {
-    console.log("GOING TO SUPER ADMIN");
-    navigate("/superadmin/admins", { replace: true });
-} else if (user.role === "admin") {
-    console.log("GOING TO ADMIN");
-    navigate("/admin/users", { replace: true });
-} else {
-    console.log("GOING TO USER");
-    navigate("/user", { replace: true });
-}
-    } catch (error: any) {
-      console.log("login failed");
-      console.log(error.response?.status);
-      console.log("error", error.response?.data);
-
-       showToast(
-    "Login failed. Please check your credentials.",
-    "error"
-  );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-const handleGoogleLogin = async (response: CredentialResponse) => {
   try {
-    const idToken = response.credential;
-
-    if (!idToken) {
-      console.log("Google ID token not received");
-      return;
-    }
-
-    const result = await apiClient.post("/auth/google", {
-      idToken,
+    // 1. Authenticate user
+    await login({
+      email,
+      password,
     });
 
-    console.log("Google login successful:", result.data);
-
+    // 2. Fetch authenticated user's information
     const userResponse = await getCurrentUser();
     const user = userResponse.data;
 
-    console.log("GOOGLE USER:", user);
-    console.log("GOOGLE ROLE:", user.role);
-
-    setUser(user);
-
-    if (user.role === "superadmin") {
-      navigate("/superadmin/admins", { replace: true });
-    } else if (user.role === "admin") {
-      navigate("/admin/users", { replace: true });
-    } else {
-      navigate("/user", { replace: true });
+    // 3. Validate user information
+    if (
+      !user ||
+      !Array.isArray(user.roles) ||
+      user.roles.length === 0 ||
+      !user.roles.includes(user.activeRole)
+    ) {
+      throw new Error("Invalid user role information");
     }
 
+    console.log("AUTHENTICATED USER:", user);
+    console.log("USER ROLES:", user.roles);
+    console.log("ACTIVE ROLE:", user.activeRole);
+
+    // 4. Get dashboard path
+    const dashboardPath = getDashboardPath(user.activeRole);
+
+    console.log("DASHBOARD PATH:", dashboardPath);
+
+    if (!dashboardPath) {
+      throw new Error("Dashboard path not found");
+    }
+
+    // 5. Store user in Zustand
+    setUser(user);
+
+    // 6. Show success message
+    showToast("Login successful", "success");
+
+    // 7. Navigate to dashboard
+    navigate(dashboardPath, {
+      replace: true,
+    });
+
   } catch (error: any) {
-    console.log("Google login failed");
-    console.log(error.response?.status);
-    console.log(error.response?.data);
+    console.error("Login failed:", error);
+
+    const errorCode = error.response?.data?.code;
+
+    if (errorCode === "ACCOUNT_BLOCKED") {
+      showToast(
+        "Your account has been blocked. Please contact support.",
+        "error"
+      );
+    } else if (error.message === "Invalid user role information") {
+      showToast(
+        "Unable to load your account permissions. Please contact support.",
+        "error"
+      );
+    } else {
+      showToast(
+        "Login failed. Please check your credentials.",
+        "error"
+      );
+    }
+  } finally {
+    setIsSubmitting(false);
   }
 };
+  const handleGoogleLogin = async (response: CredentialResponse) => {
+    try {
+      // 1. Get Google ID token
+      const idToken = response.credential;
 
+      if (!idToken) {
+        showToast(
+          "Google sign-in failed. Please try again.",
+          "error"
+        );
+        return;
+      }
+
+      // 2. Authenticate using Google
+      await googleLogin(idToken);
+
+      // 3. Fetch authenticated user's latest information
+      const userResponse = await getCurrentUser();
+      const user = userResponse.data;
+
+      if (
+        !user ||
+        !Array.isArray(user.roles) ||
+        user.roles.length === 0 ||
+        !user.roles.includes(user.activeRole)
+      ) {
+        throw new Error("Invalid user role information");
+      }
+
+      // 5. Store user in Zustand
+      setUser(user);
+
+      // 6. Show success message
+      showToast("Login successful", "success");
+
+      // 7. Redirect according to active role
+      navigate(getDashboardPath(user.activeRole), {
+        replace: true,
+      });
+
+    } catch (error: any) {
+      console.error("Google login failed:", error);
+
+      const errorCode = error.response?.data?.code;
+
+      if (errorCode === "ACCOUNT_BLOCKED") {
+        showToast(
+          "Your account has been blocked. Please contact support.",
+          "error"
+        );
+      } else if (error.message === "Invalid user role information") {
+        showToast(
+          "Unable to load your account permissions. Please contact support.",
+          "error"
+        );
+      } else {
+        showToast(
+          "Google login failed. Please try again.",
+          "error"
+        );
+      }
+    }
+  };
   return (
     <div className="relative min-h-screen flex flex-col justify-between bg-[#060709] text-white selection:bg-[#ff3b30] selection:text-white font-sans overflow-x-hidden">
       {/* ================= FULL-PAGE AUTOMOTIVE BACKGROUND & OVERLAYS ================= */}
       <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat pointer-events-none z-0"
-        style={{ backgroundImage: `url('/asset/loginpage.jpg')` }}
+        style={{
+          backgroundImage: `url(${loginMedia?.url ?? "/asset/loginpage.jpg"
+            })`,
+        }}
       />
       {/* Layered cinematic overlays: dark scrim + vignette + radial spotlight */}
       <div className="fixed inset-0 bg-gradient-to-r from-[#060709]/95 via-[#060709]/85 to-[#060709]/95 lg:from-[#060709]/90 lg:via-[#060709]/70 lg:to-[#060709]/95 pointer-events-none z-0" />
@@ -158,7 +273,7 @@ const handleGoogleLogin = async (response: CredentialResponse) => {
       {/* ================= MAIN CONTENT ================= */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-12 py-8 lg:py-12">
         <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-          
+
           {/* ================= LEFT SECTION (BRANDING / MARKETING) ================= */}
           <div className="lg:col-span-6 flex flex-col justify-center space-y-8 text-left max-w-xl mx-auto lg:mx-0">
             {/* Tagline Badge */}
@@ -288,12 +403,15 @@ const handleGoogleLogin = async (response: CredentialResponse) => {
                       Remember Me
                     </Label>
                   </div>
-                  <button
-                    type="button"
+
+                  <Link
+                    to="/forget-password"
+                    state={{ email }}
                     className="text-xs font-medium text-[#a1a1aa] hover:text-[#ff3b30] transition-colors"
                   >
                     Forgot Password?
-                  </button>
+                  </Link>
+
                 </div>
 
                 {/* Primary Submit Button */}

@@ -1,5 +1,6 @@
 import { AdminUser } from "../../application/types/admin/AdminUser.js";
 import { IAdminUserRepository } from "../../domain/repositories/admin/IAdminUserRepository.js";
+import { AccountStatus } from "../../domain/User/entities/User.js";
 import { UserModel } from "../databases/models/UserModel.js";
 
 export class MongoAdminUserRepository implements IAdminUserRepository {
@@ -21,7 +22,7 @@ export class MongoAdminUserRepository implements IAdminUserRepository {
             }
         }
         const skip = (page - 1) * limit
-
+        
         const [users , totalRecords ] = await Promise.all([
             UserModel
             .find(filter)
@@ -38,7 +39,8 @@ export class MongoAdminUserRepository implements IAdminUserRepository {
             fullName :user.fullName,
             email : user.email,
             phoneNumber: user.phoneNumber,
-            role:user.role,
+            roles:user.roles,
+            activeRole:user.activeRole,
             authProvider:user.authProvider,
             status:user.status
 
@@ -49,6 +51,31 @@ export class MongoAdminUserRepository implements IAdminUserRepository {
         users:mappedUser,
         totalRecords
       }
+    }
+    async updateUserStatus(userId: string, status: AccountStatus): Promise<AdminUser | null> {
+        const updatedUser = await UserModel.findByIdAndUpdate(userId,
+            {$set : {status}},
+            {new : true,
+                runValidators:true
+            }
+
+        ).select('-password')
+        .lean()
+        .exec()
+
+        if(!updatedUser){
+            return null
+        }
+        return {
+            userId:updatedUser._id.toString(),
+            fullName:updatedUser.fullName,
+            email:updatedUser.email,
+            phoneNumber:updatedUser.phoneNumber,
+            roles:updatedUser.roles,
+            activeRole:updatedUser.activeRole,
+            authProvider:updatedUser.authProvider,
+            status:updatedUser.status
+        }
     }
 }
 

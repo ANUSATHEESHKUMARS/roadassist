@@ -10,21 +10,21 @@ import { IEmailService } from "../../contracts/IEmailService.js";
 
 export class SendOtpUseCase implements ISendOtpUserUseCase {
     
-    constructor(private readonly otpRepository: IOtpRepository,
-         private readonly otpService: IOtpService ,
-          private emailService : IEmailService     ) { }
+    constructor(private readonly _otpRepository: IOtpRepository,
+         private readonly _otpService: IOtpService ,
+          private _emailService : IEmailService     ) { }
 
     async execute( email: string, purpose: OtpPurpose): Promise<{ message: string }> {
-        const otp = await this.otpService.generateOtp()
-        const codeHash = await this.otpService.hashOtp(otp)
+        const otp = await this._otpService.generateOtp()
+        const codeHash = await this._otpService.hashOtp(otp)
         const expiresAt = new Date(Date.now() + 1 * 60 * 1000)
         const otpEntity = new Otp(
             email,
             codeHash,
             purpose,
             expiresAt)
-        await this.otpRepository.save(otpEntity)
-        await this.emailService.sendOtp(email , otp)
+        await this._otpRepository.save(otpEntity)
+        await this._emailService.sendOtp(email , otp)
     console.log("this is for generating" , otp)
      return {message : "successully sent otp..."}
     

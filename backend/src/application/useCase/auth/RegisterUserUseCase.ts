@@ -13,18 +13,18 @@ import { PendingRegistration } from "../../../domain/User/entities/PendingRegist
 export class RegisterUserUseCase implements IRegisterUserUseCase {
 
     constructor(
-        private passwordHasher: IPasswordHasher,
-        private userRepository: IUserRepository,
-        private registerUserValidator: IRegisterUserValidator,
-        private sendOtpUseCase: ISendOtpUserUseCase,
-        private pendingRegistrationRepository: IPendingRegistrationRepository
+        private _passwordHasher: IPasswordHasher,
+        private _userRepository: IUserRepository,
+        private _registerUserValidator: IRegisterUserValidator,
+        private _sendOtpUseCase: ISendOtpUserUseCase,
+        private _pendingRegistrationRepository: IPendingRegistrationRepository
     ) { }
     async execute(registerUserDto: RegisterUserDto): Promise<{ message: string; }> {
 
-        this.registerUserValidator.validate(registerUserDto);
+        this._registerUserValidator.validate(registerUserDto);
 
 
-        const existingUser = await this.userRepository.findbyemail(
+        const existingUser = await this._userRepository.findbyemail(
             registerUserDto.email
         );
 
@@ -38,7 +38,7 @@ export class RegisterUserUseCase implements IRegisterUserUseCase {
             );
         }
 
-        const hashedPassword = await this.passwordHasher.hash(
+        const hashedPassword = await this._passwordHasher.hash(
             registerUserDto.password
         );
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
@@ -49,14 +49,13 @@ export class RegisterUserUseCase implements IRegisterUserUseCase {
             registerUserDto.email,
             registerUserDto.phoneNumber,
             hashedPassword,
-            registerUserDto.role,
             expiresAt
         )
 
 
-        await this.pendingRegistrationRepository.save(pendingRegistration)
+        await this._pendingRegistrationRepository.save(pendingRegistration)
 
-        await this.sendOtpUseCase.execute(registerUserDto.email, "EMAIL_VERIFICATION")
+        await this._sendOtpUseCase.execute(registerUserDto.email, "EMAIL_VERIFICATION")
 
         return {
             message: "Registration succesfull and otp sent to your sent "

@@ -13,6 +13,34 @@ import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.js";
 import { GetCurrentUserUseCase } from "../../application/useCase/auth/GetCurrentUserUseCase.js";
 import { IRefreshTokenUseCase } from "../../application/interfaces/IRefreshTokenUseCase.js";
 import { ILogger } from "../../application/contracts/ILogger.js";
+import { ISwitchActiveRoleUseCase } from "../../application/interfaces/ISwitchActiveRoleUseCase.js";
+import { SwitchActiveRoleDto } from "../../application/dtos/SwitchActiveRoleDto.js";
+
+
+
+
+const ACCESS_TOKEN_MAX_AGE = Number(
+  process.env.ACCESS_TOKEN_MAX_AGE
+);
+
+const REFRESH_TOKEN_MAX_AGE = Number(
+  process.env.REFRESH_TOKEN_MAX_AGE
+);
+
+if (
+  !Number.isSafeInteger(ACCESS_TOKEN_MAX_AGE) ||
+  ACCESS_TOKEN_MAX_AGE <= 0
+) {
+  throw new Error("Invalid ACCESS_TOKEN_MAX_AGE configuration");
+}
+
+if (
+  !Number.isSafeInteger(REFRESH_TOKEN_MAX_AGE) ||
+  REFRESH_TOKEN_MAX_AGE <= 0
+) {
+  throw new Error("Invalid REFRESH_TOKEN_MAX_AGE configuration");
+}
+
 
 export class AuthController implements IAuthController {
   constructor(private registerUserUseCase: IRegisterUserUseCase,
@@ -22,7 +50,8 @@ export class AuthController implements IAuthController {
     private cookieService: ICookieService,
     private getCurrentUserUseCase: GetCurrentUserUseCase,
     private refreshTokenUseCase: IRefreshTokenUseCase,
-    private logger: ILogger
+    private logger: ILogger,
+    private switchActiveRoleUseCase: ISwitchActiveRoleUseCase
   ) { }
 
   register = async (req: Request, res: Response): Promise<void> => {
@@ -47,6 +76,8 @@ export class AuthController implements IAuthController {
 
     const result = await this.loginUserUseCase.execute(loginUserDto)
 
+
+
     this.logger.info(
       `User login successful for email: ${loginUserDto.email}`
     );
@@ -58,7 +89,7 @@ export class AuthController implements IAuthController {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
-        maxAge: 15 * 60 * 1000
+        maxAge: ACCESS_TOKEN_MAX_AGE
       }
     );
 
@@ -70,7 +101,7 @@ export class AuthController implements IAuthController {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
-        maxAge: 7 * 24 * 60 * 60 * 1000
+        maxAge: REFRESH_TOKEN_MAX_AGE
       }
     );
 
@@ -87,17 +118,29 @@ export class AuthController implements IAuthController {
 
     const result = await this.googleLoginUseCase.execute(idToken);
 
-    res.cookie("accessToken", result.accessToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax"
-    });
+    this.cookieService.setCookie(
+      res,
+      "accessToken",
+      result.accessToken,
+      {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+        maxAge: ACCESS_TOKEN_MAX_AGE
+      }
+    );
 
-    res.cookie("refreshToken", result.refreshToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax"
-    });
+    this.cookieService.setCookie(
+      res,
+      "refreshToken",
+      result.refreshToken,
+      {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+        maxAge: REFRESH_TOKEN_MAX_AGE
+      }
+    );
 
     const response: CommonResponse = {
       success: true,
@@ -133,6 +176,8 @@ export class AuthController implements IAuthController {
   logout = async (req: Request, res: Response): Promise<void> => {
     this.cookieService.clear(res, "accessToken");
     this.cookieService.clear(res, "refreshToken");
+
+
     const response: CommonResponse = {
       success: true,
       message: "logout success"
@@ -159,7 +204,7 @@ export class AuthController implements IAuthController {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "strict",
-        maxAge: 15 * 60 * 1000
+        maxAge: ACCESS_TOKEN_MAX_AGE
       }
     );
 
@@ -170,6 +215,40 @@ export class AuthController implements IAuthController {
 
     res.status(HttpStatusCode.OK).json(response);
   };
+
+  switchActiveRole = async (
+    req: Request,
+    res: Response
+  ): Promise<void> => {
+
+    if (!req.user) {
+      throw new UnauthorizedError(
+        "Authentication required",
+        "AUTHENTICATION_REQUIRED"
+      );
+    }
+
+    const dto: SwitchActiveRoleDto = req.body;
+
+    const updatedUser =
+      await this.switchActiveRoleUseCase.execute(
+        req.user.userId,
+        dto
+      );
+
+    res.status(HttpStatusCode.OK).json({
+      success: true,
+      message: "Active role switched successfully",
+      data: {
+        userId: updatedUser.userId,
+        fullName: updatedUser.fullName,
+        email: updatedUser.email,
+        roles: updatedUser.roles,
+        activeRole: updatedUser.activeRole,
+      },
+    });
+  };
 }
+
 
 

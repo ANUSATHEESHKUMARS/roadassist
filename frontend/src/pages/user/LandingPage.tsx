@@ -1,40 +1,130 @@
-import { CheckCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
 
-export default function UserLandingPage() {
-  const navigate = useNavigate();
+import { mockLandingData } from "@/data/landinData";
+import type { LandingPageData } from "@/types/landing";
 
+import { LandingNavbar } from "@/components/landing/LandingNavbar";
+import { HeroSection } from "@/components/landing/HeroSection";
+import { ServicesSection } from "@/components/landing/ServicesSection";
+import { HowItWorksSection } from "@/components/landing/HowItWorksSection";
+import { VehicleSupportSection } from "@/components/landing/VehicleSupportSection";
+import { EmergencySection } from "@/components/landing/EmergencySection";
+import { WhyRoadAssistSection } from "@/components/landing/WhyRoadAssistSection";
+import { PremiumSection } from "@/components/landing/PremiumSection";
+import { FinalCTASection } from "@/components/landing/FinalCtASection";
+import { LandingFooter } from "@/components/landing/LandingFooter";
+
+import type { MediaResponseData } from "@/types/media";
+import { getPublicMedia } from "@/services/mediaService";
+
+export default function LandingPage() {
+  const [landingData] =
+    useState<LandingPageData>(mockLandingData);
+
+  const [mediaList, setMediaList] =
+    useState<MediaResponseData[]>([]);
+
+  useEffect(() => {
+    const loadMedia = async () => {
+      try {
+        const response = await getPublicMedia();
+        console.log(
+          "ADMIN MEDIA RECORDS:",
+          JSON.stringify(response?.data, null, 2)
+        );
+        if (Array.isArray(response?.data)) {
+          setMediaList(response.data);
+        } else {
+          setMediaList([]);
+        }
+      } catch (error) {
+        console.error(
+          "Failed to load landing media:",
+          error
+        );
+        setMediaList([]);
+      }
+    };
+
+    loadMedia();
+  }, []);
+
+  const heroMedia = mediaList.find(
+    (media) => media.section === "hero"
+  );
+  const servicesMedia = mediaList.find(
+    (media) => media.section === "services"
+  );
+
+  const howItWorksMedia = mediaList.find(
+    (media) => media.section === "how-it-works"
+  );
+
+  const vehiclesMedia = mediaList.find(
+    (media) => media.section === "vehicles"
+  );
+
+  const whyRoadAssistMedia = mediaList.find(
+    (media) => media.section === "why-roadassist"
+  );
+
+  const membershipMedia = mediaList.find(
+    (media) => media.section === "membership"
+  );
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
-      <div className="w-full max-w-md text-center space-y-6">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
 
-        <div className="flex justify-center">
-          <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center">
-            <CheckCircle className="h-10 w-10 text-primary" />
-          </div>
-        </div>
+      <LandingNavbar data={landingData.nav} />
 
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">
-            Welcome to RoadAssist!
-          </h1>
+      <main>
 
-          <p className="text-sm text-muted-foreground">
-            Your account has been successfully verified.
-          </p>
-        </div>
+        <HeroSection
+          data={landingData.hero}
+          media={heroMedia}
+        />
 
-        <div className="pt-4">
-          <Button
-            onClick={() => navigate("/user/vehicles")}
-            className="px-8"
-          >
-            Continue
-          </Button>
-        </div>
+        <ServicesSection
+          data={landingData.services}
+          media={servicesMedia}
 
-      </div>
+        />
+
+        <HowItWorksSection
+          data={landingData.howItWorks}
+          media={howItWorksMedia}
+        />
+
+        <VehicleSupportSection
+          data={landingData.vehicles}
+          media={vehiclesMedia}
+          
+        />
+
+        <EmergencySection
+          data={landingData.emergency}
+
+
+        />
+
+        <WhyRoadAssistSection
+          data={landingData.whyRoadAssist}
+        />
+
+        <PremiumSection
+          data={landingData.premium}
+          media={membershipMedia}
+
+        />
+
+        <FinalCTASection
+          data={landingData.finalCta}
+
+        />
+
+      </main>
+
+      <LandingFooter data={landingData.footer} />
+
     </div>
   );
 }

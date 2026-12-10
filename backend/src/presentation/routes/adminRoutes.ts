@@ -1,13 +1,157 @@
 import { Router } from "express";
-import { adminController, auth } from "../../di/container.js";
+import { adminBankController, adminController, adminJobController, auth, mechaniccategoryController, reviewMechanicDocumentController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
-import { superAdminOnly } from "../middlewares/superAdminOnly.js";
+import { uploadMedia } from "../middlewares/uploadMedia.js";
 
 const adminRouter = Router()
 
-adminRouter.get("/users" , auth , authorizeRoles("admin"),asyncHandler(adminController.getUsers))
+adminRouter.get("/users", auth, authorizeRoles("admin"), asyncHandler(adminController.getUsers))
 
+adminRouter.patch('/user/:userId/block', auth, authorizeRoles('admin'), asyncHandler(adminController.blockUser))
 
+adminRouter.patch("/user/:userId/unblock", auth, authorizeRoles('admin'), asyncHandler(adminController.unblockUser))
+
+adminRouter.post('/media/upload', auth, authorizeRoles('admin'), uploadMedia.single('file'), asyncHandler(uploadMediaController.handle))
+
+adminRouter.get('/media', auth, authorizeRoles('admin'), asyncHandler(uploadMediaController.handleGet))
+
+adminRouter.delete('/media/:id', auth, authorizeRoles("admin"), asyncHandler(uploadMediaController.handleDelete))
+
+adminRouter.get('/mechanic-applications', auth, authorizeRoles("admin"), asyncHandler(adminController.getMechanicApplication))
+
+adminRouter.patch(
+    "/mechanic-applications/:applicationId/approve",
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminController.approveMechanicApplication)
+);
+
+adminRouter.patch(
+    "/mechanic-applications/:applicationId/reject",
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminController.rejectMechanicApplication)
+);
+
+adminRouter.patch("/mechanic-applications/:applicationId/categories/:categoryId/subcategories/:subcategoryId/review",
+    auth,
+    authorizeRoles('admin'),
+    asyncHandler(reviewMechanicSpecializationController.execute)
+)
+
+adminRouter.get(
+    "/mechanic-applications/:applicationId/documents/:documentType/view",
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(reviewMechanicDocumentController.getDocumentViewUrl)
+)
+
+adminRouter.patch(
+    "/mechanic-applications/:applicationId/documents/:documentType/review",
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(reviewMechanicDocumentController.reviewDocument)
+)
+
+adminRouter.post("/mechanic-categories", auth , authorizeRoles('admin'),asyncHandler(mechaniccategoryController.execute))
+
+adminRouter.get('/mechanic-categories',auth, asyncHandler(mechaniccategoryController.getAll))
+
+adminRouter.put('/mechanic-categories/:id', auth , authorizeRoles("admin"),asyncHandler(mechaniccategoryController.update))
+
+adminRouter.patch('/mechanic-categories/:id/status',auth,asyncHandler(mechaniccategoryController.updateStatus))
+
+adminRouter.get(
+    '/bank-verifications',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.listSubmissions)
+)
+
+adminRouter.get(
+    '/bank-verifications/:bankAccountId',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.getSubmissionDetails)
+)
+
+adminRouter.get(
+    '/bank-verifications/:bankAccountId/history',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.getVerificationHistory)
+)
+
+adminRouter.patch(
+    '/bank-verifications/:bankAccountId/approve',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.approveSubmission)
+)
+
+adminRouter.patch(
+    '/bank-verifications/:bankAccountId/reject',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.rejectSubmission)
+)
+
+adminRouter.patch(
+    '/bank-verifications/:bankAccountId/request-corrections',
+    auth,
+    authorizeRoles("admin", "superadmin"),
+    asyncHandler(adminBankController.requestCorrections)
+)
+
+adminRouter.get(
+    '/commissions/wallet',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(walletDashboardController.getAdminCommissionWallet)
+)
+
+adminRouter.get(
+    '/commissions/wallet/transactions',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(walletDashboardController.getAdminCommissionTransactions)
+)
+
+adminRouter.get(
+    '/jobs/stats',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getStats)
+)
+
+adminRouter.get(
+    '/jobs/emergency/:requestId/service-report',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getEmergencyServiceReport)
+)
+
+adminRouter.get(
+    '/jobs/emergency/:requestId/live-location',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getEmergencyLiveLocation)
+)
+
+adminRouter.get(
+    '/jobs/:jobType/:jobId',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.getJobDetails)
+)
+
+adminRouter.get(
+    '/jobs',
+    auth,
+    authorizeRoles("admin"),
+    asyncHandler(adminJobController.listJobs)
+)
 
 export default adminRouter
+

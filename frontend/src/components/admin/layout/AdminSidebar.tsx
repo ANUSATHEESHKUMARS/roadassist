@@ -1,7 +1,12 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import {
+  Briefcase,
+  Images,
+  Landmark,
+  Tags,
   Users,
+  Wallet,
   Wrench,
   X,
 } from "lucide-react";
@@ -23,6 +28,36 @@ const navItems: NavItem[] = [
     label: "User Mangement",
     path: "/admin/users",
     icon: Users,
+  },
+  {
+    label: "Media Mangement",
+    path: "/admin/media",
+    icon: Images,
+  },
+  {
+    label : "Mechanic Mangement",
+    path : "/admin/mechanics",
+    icon : Wrench
+  },
+  {
+    label : "Mechanic Categories",
+    path : "/admin/mechanic-categories",
+    icon : Tags
+  },
+  {
+    label: "Bank Verifications",
+    path: "/admin/bank-verifications",
+    icon: Landmark,
+  },
+  {
+    label: "Commission Pool",
+    path: "/admin/commissions",
+    icon: Wallet,
+  },
+  {
+    label: "Job Monitoring",
+    path: "/admin/jobs",
+    icon: Briefcase,
   },
   
 ];

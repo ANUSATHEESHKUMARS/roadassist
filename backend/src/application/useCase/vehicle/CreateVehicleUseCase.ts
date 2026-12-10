@@ -6,9 +6,9 @@ import { ICreateVehicleUseCase } from "../../interfaces/vehicle/ICreateVehicle.j
 import { IVehiclevalidator } from "../../validators/interfaces/IVehicleValidator.js";
 
 export class CreateVehicleUseCase implements ICreateVehicleUseCase {
-     constructor(private vehicleRepository: IVehicleRepository,
-          private vehicleValidator: IVehiclevalidator,
-          private fileStorageService: IFileStorageService
+     constructor(private _vehicleRepository: IVehicleRepository,
+          private _vehicleValidator: IVehiclevalidator,
+          private _fileStorageService: IFileStorageService
      ) { }
      async execute(vehicleDto: VehicleDto, userId: string, files: {
           vehicleImage?: Express.Multer.File | undefined,
@@ -17,25 +17,26 @@ export class CreateVehicleUseCase implements ICreateVehicleUseCase {
      }): Promise<Vehicle> {
           console.log("FILES RECEIVED IN USE CASE:", files);
 
-          this.vehicleValidator.validate(vehicleDto)
+          this._vehicleValidator.validate(vehicleDto)
 
 
           let vehicleImageUrl: string | undefined
 
           if (files.vehicleImage) {
-               vehicleImageUrl = await this.fileStorageService.upload(files.vehicleImage.buffer, "roadassist/vehicles")
+               vehicleImageUrl = await this._fileStorageService.upload(files.vehicleImage.buffer, "roadassist/vehicles",files.vehicleImage.mimetype)
           }
 
           let insuranceCertificateImageUrl: string | undefined
 
           if (files.insuranceCertificateImage) {
-               insuranceCertificateImageUrl = await this.fileStorageService.upload(files.insuranceCertificateImage.buffer, "roadassist/vehicles/insurance")
+               insuranceCertificateImageUrl = await this._fileStorageService.upload(files.insuranceCertificateImage.buffer, "roadassist/vehicles/insurance",files.insuranceCertificateImage.mimetype)
           }
           let pucCertificateImageUrl: string | undefined
           if (files.pucCertificateImage) {
-               pucCertificateImageUrl = await this.fileStorageService.upload(
+               pucCertificateImageUrl = await this._fileStorageService.upload(
                     files.pucCertificateImage.buffer,
-                    "roadassist/vehicles/puc"
+                    "roadassist/vehicles/puc",
+                    files.pucCertificateImage.mimetype
                );
           }
           console.log("IMAGE URLS:", {
@@ -59,7 +60,7 @@ export class CreateVehicleUseCase implements ICreateVehicleUseCase {
                     pucCertificateImageUrl
 
                )
-          return await this.vehicleRepository.create(vehicle)
+          return await this._vehicleRepository.create(vehicle)
      }
 }
 

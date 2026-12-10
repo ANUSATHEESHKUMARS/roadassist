@@ -2,15 +2,16 @@ import { IGoogleAuthService } from "../../contracts/IGoogleAuthService.js";
 import { IUserRepository } from "../../../domain/repositories/IUserRepository.js";
 import { ITokenService } from "../../contracts/ITokenService.js";
 import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
+import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { IGoogleLoginUseCase } from "../../interfaces/IGoogleLoginUseCase.js";
 
 
 export class GoogleLoginUseCase implements IGoogleLoginUseCase {
 
     constructor(
-        private readonly googleAuthService: IGoogleAuthService,
-        private readonly userRepository: IUserRepository,
-        private readonly tokenService: ITokenService
+        private readonly _googleAuthService: IGoogleAuthService,
+        private readonly _userRepository: IUserRepository,
+        private readonly _tokenService: ITokenService
     ) {}
 
     async execute(idToken: string): Promise<{
@@ -19,7 +20,7 @@ export class GoogleLoginUseCase implements IGoogleLoginUseCase {
     }> {
 
         const googleUser =
-            await this.googleAuthService.verifyIdToken(idToken);
+            await this._googleAuthService.verifyIdToken(idToken);
 
         if (!googleUser.emailVerified) {
             throw new UnauthorizedError(
@@ -29,28 +30,36 @@ export class GoogleLoginUseCase implements IGoogleLoginUseCase {
         }
 
         let user =
-            await this.userRepository.findbyemail(
+            await this._userRepository.findbyemail(
                 googleUser.email
             );
 
         if (!user) {
             user =
-                await this.userRepository.createGoogleUser({
+                await this._userRepository.createGoogleUser({
                     fullName: googleUser.fullName,
                     email: googleUser.email,
                     googleId: googleUser.googleId
                 });
         }
 
+        if (user.status === "blocked") {
+            throw new ForbiddenError(
+                "Your account has been blocked. Please contact support.",
+                "ACCOUNT_BLOCKED"
+            );
+        }
+
         const accessToken =
-            this.tokenService.generateAccessToken({
+            this._tokenService.generateAccessToken({
                 userId: user.userId!,
                 email: user.email,
-                role: user.role
+                roles: user.roles,
+                activeRole:user.activeRole
             });
 
         const refreshToken =
-            this.tokenService.generateRefreshToken({
+            this._tokenService.generateRefreshToken({
                 userId: user.userId!
             });
 

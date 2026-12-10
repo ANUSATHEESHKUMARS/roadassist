@@ -5,12 +5,12 @@ import { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import { IGetVehicleUseCase } from "../../interfaces/vehicle/IGetVehicle.js";
 
 export class GetVehilceUseCase implements IGetVehicleUseCase{
-    constructor(private vehicleRepository : IVehicleRepository,
+    constructor(private _vehicleRepository : IVehicleRepository,
         private fileStorageService : IFileStorageService
 
     ){}
     getVehicle = async(userId: string): Promise<Vehicle[]>  =>{
-        const list = await this.vehicleRepository.findByUserId(userId)
+        const list = await this._vehicleRepository.findByUserId(userId)
         for (const vehicle of list) {
 
             if (vehicle.vehicleImage) {

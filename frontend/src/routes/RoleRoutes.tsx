@@ -1,3 +1,4 @@
+
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
 
@@ -7,20 +8,37 @@ interface RoleRouteProps {
     allowedRoles: UserRole[];
 }
 
-const RoleRoute = ({ allowedRoles }: RoleRouteProps) => {
+const getDefaultPathForRole = (role: UserRole): string => {
+    switch (role) {
+        case "superadmin":
+            return "/superadmin/admins";
+        case "admin":
+            return "/admin/users";
+        case "mechanic":
+            return "/mechanic/dashboard";
+        case "user":
+        default:
+            return "/user";
+    }
+};
 
+const RoleRoute = ({ allowedRoles }: RoleRouteProps) => {
     const user = useAuthStore((state) => state.user);
 
     if (!user) {
         return <Navigate to="/login" replace />;
     }
 
-    console.log("AUTH USER:", user);
-console.log("USER ROLE:", user.role);
-console.log("ALLOWED ROLES:", allowedRoles);
+    // Check whether the user's active role is among the permitted roles
+    const hasPermission = allowedRoles.includes(user.activeRole);
 
-    if (!allowedRoles.includes(user.role)) {
-        return <Navigate to="/user" replace />;
+    if (!hasPermission) {
+        return (
+            <Navigate
+                to={getDefaultPathForRole(user.activeRole)}
+                replace
+            />
+        );
     }
 
     return <Outlet />;

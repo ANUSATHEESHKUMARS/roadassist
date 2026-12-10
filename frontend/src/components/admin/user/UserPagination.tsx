@@ -9,6 +9,8 @@ interface UserPaginationProps {
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  itemLabel?: string;
+  disabled?: boolean;
 }
 
 export const UserPagination: React.FC<UserPaginationProps> = ({
@@ -18,6 +20,8 @@ export const UserPagination: React.FC<UserPaginationProps> = ({
   pageSize,
   onPageChange,
   onPageSizeChange,
+  itemLabel = "users",
+  disabled = false,
 }) => {
   const startItem =
     totalRecords === 0
@@ -38,10 +42,11 @@ export const UserPagination: React.FC<UserPaginationProps> = ({
 
         <select
           value={pageSize}
+          disabled={disabled}
           onChange={(e) =>
             onPageSizeChange(Number(e.target.value))
           }
-          className="h-7 px-2 rounded-md border border-border bg-input text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer"
+          className="h-7 px-2 rounded-md border border-border bg-input text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50"
         >
           <option value={10}>10</option>
           <option value={20}>20</option>
@@ -61,7 +66,7 @@ export const UserPagination: React.FC<UserPaginationProps> = ({
           <strong className="text-foreground">
             {totalRecords}
           </strong>{" "}
-          users
+          {itemLabel}
         </span>
       </div>
 
@@ -73,7 +78,7 @@ export const UserPagination: React.FC<UserPaginationProps> = ({
           type="button"
           variant="outline"
           size="icon"
-          disabled={currentPage <= 1}
+          disabled={disabled || currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
           className="h-8 w-8 border-border bg-card hover:bg-muted text-muted-foreground disabled:opacity-30 cursor-pointer"
         >
@@ -88,8 +93,9 @@ export const UserPagination: React.FC<UserPaginationProps> = ({
           <button
             key={page}
             type="button"
+            disabled={disabled}
             onClick={() => onPageChange(page)}
-            className={`h-8 w-8 rounded-lg text-xs flex items-center justify-center cursor-pointer ${
+            className={`h-8 w-8 rounded-lg text-xs flex items-center justify-center cursor-pointer disabled:opacity-50 ${
               page === currentPage
                 ? "font-semibold bg-primary text-primary-foreground shadow-xs"
                 : "font-medium hover:bg-muted text-muted-foreground"
@@ -104,7 +110,7 @@ export const UserPagination: React.FC<UserPaginationProps> = ({
           type="button"
           variant="outline"
           size="icon"
-          disabled={currentPage >= totalPages}
+          disabled={disabled || currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
           className="h-8 w-8 border-border bg-card hover:bg-muted text-muted-foreground disabled:opacity-30 cursor-pointer"
         >

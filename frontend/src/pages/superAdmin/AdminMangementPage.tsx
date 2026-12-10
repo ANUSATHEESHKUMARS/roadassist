@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
-import type { AdminUser } from "@/types/admin/user";
+import type { AdminStats, SuperAdminAccount } from "@/types/admin/user";
 
 import {
     Users,
@@ -41,12 +41,7 @@ import { getAdmins } from "@/services/superadmin/superAdmin";
 
 
 export const AdminManagementPage: React.FC = () => {
-
-    // =========================
-    // STATE
-    // =========================
-
-    const [admins, setAdmins] = useState<AdminUser[]>([]);
+    const [admins, setAdmins] = useState<SuperAdminAccount[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -55,122 +50,77 @@ export const AdminManagementPage: React.FC = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [totalRecords, setTotalRecords] = useState(0);
     const [pageSize, setPageSize] = useState(10);
-
-
-    // =========================
-    // FETCH ADMINS
-    // =========================
-
-    const fetchAdmins = async (
-        searchValue: string = search,
-        page: number = currentPage,
-        limit: number = pageSize
-    ) => {
-
-        try {
-
-            setIsLoading(true);
-            setError(null);
-
-            const response = await getAdmins(
-                searchValue,
-                page,
-                limit
-            );
-
-            setAdmins(response.data);
-
-            setCurrentPage(
-                response.pagination.currentPage
-            );
-
-            setTotalPages(
-                response.pagination.totalPage
-            );
-
-            setTotalRecords(
-                response.pagination.totalRecords
-            );
-
-            setPageSize(
-                response.pagination.pageSize
-            );
-
-        } catch (error) {
-
-            console.error(
-                "Failed to fetch admins:",
-                error
-            );
-
-            setError("Failed to load admins");
-
-        } finally {
-
-            setIsLoading(false);
-
-        }
-    };
-
-
-
+    const [stats, setStats] = useState<AdminStats>({
+        totalAdmins: 0,
+        activeAdmins: 0,
+        blockedAdmins: 0,
+    });
+    const requestSeqRef = useRef(0);
 
     useEffect(() => {
+        let active = true;
+        const seq = ++requestSeqRef.current;
 
-        fetchAdmins();
+        getAdmins(search, currentPage, pageSize)
+            .then((response) => {
+                if (!active || seq !== requestSeqRef.current) return;
 
-    }, []);
+                setAdmins(response.data);
+                setCurrentPage(response.pagination.currentPage);
+                setTotalPages(Math.max(1, response.pagination.totalPage));
+                setTotalRecords(response.pagination.totalRecords);
+                setPageSize(response.pagination.pageSize);
+                setStats(
+                    response.stats ?? {
+                        totalAdmins: response.pagination.totalRecords,
+                        activeAdmins: response.data.filter(
+                            (admin) => admin.status === "active"
+                        ).length,
+                        blockedAdmins: response.data.filter(
+                            (admin) => admin.status === "blocked"
+                        ).length,
+                    }
+                );
+                setError(null);
+            })
+            .catch((err) => {
+                if (!active || seq !== requestSeqRef.current) return;
+                console.error("Failed to fetch admins:", err);
+                setError("Failed to load admins");
+            })
+            .finally(() => {
+                if (active && seq === requestSeqRef.current) {
+                    setIsLoading(false);
+                }
+            });
 
+        return () => {
+            active = false;
+        };
+    }, [search, currentPage, pageSize]);
 
-
-
-    const totalAdmins = totalRecords;
-
-    const activeAdmins = admins.filter(
-        (admin) => admin.status === "active"
-    ).length;
-
-    const blockedAdmins = admins.filter(
-        (admin) => admin.status === "blocked"
-    ).length;
-
-
-
+    const totalAdmins = stats.totalAdmins;
+    const activeAdmins = stats.activeAdmins;
+    const blockedAdmins = stats.blockedAdmins;
 
     const handleSearch = (value: string) => {
-
+        setIsLoading(true);
+        setError(null);
         setSearch(value);
         setCurrentPage(1);
-
-        fetchAdmins(
-            value,
-            1,
-            pageSize
-        );
     };
-
 
     const handlePageChange = (page: number) => {
-
-        fetchAdmins(
-            search,
-            page,
-            pageSize
-        );
+        setIsLoading(true);
+        setError(null);
+        setCurrentPage(page);
     };
 
-
-
     const handlePageSizeChange = (size: number) => {
-
+        setIsLoading(true);
+        setError(null);
         setPageSize(size);
         setCurrentPage(1);
-
-        fetchAdmins(
-            search,
-            1,
-            size
-        );
     };
 
 

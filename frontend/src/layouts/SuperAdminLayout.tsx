@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
-import { ShieldCheck, Users, Settings } from "lucide-react";
+import { Users, TrendingUp } from "lucide-react";
 
 import Sidebar from "@/components/layout/super/Sidebar";
 import Header from "@/components/layout/super/Header";
@@ -9,14 +9,14 @@ import { handleLogout } from "@/utils/logoutHandler";
 import { useNavigate } from "react-router-dom";
 
 const SuperAdminLayout = () => {
- const navigate = useNavigate()
+    const navigate = useNavigate()
 
 
- const onLogout = async () =>{
-    await handleLogout()
+    const onLogout = async () => {
+        await handleLogout()
 
-    navigate('/login', { replace : true})
- }
+        navigate('/login', { replace: true })
+    }
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -26,7 +26,12 @@ const SuperAdminLayout = () => {
             href: "/superadmin/admins",
             icon: Users,
         },
-        
+        {
+            title: "Platform Revenue",
+            href: "/superadmin/revenue",
+            icon: TrendingUp,
+        },
+
     ];
 
     return (

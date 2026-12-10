@@ -12,13 +12,33 @@ apiClient.interceptors.response.use(
     },
 
     async (error: AxiosError) => {
-        const originalRequest = error.config as InternalAxiosRequestConfig & {
-            _retry?: boolean;
-        };
+        const originalRequest = error.config as
+            | (InternalAxiosRequestConfig & { _retry?: boolean })
+            | undefined;
+
+        if (!originalRequest) {
+            return Promise.reject(error);
+        }
+
+        const responseData = error.response?.data as { code?: string } | undefined;
+
+        if (
+            error.response?.status === 403 &&
+            responseData?.code === "ACCOUNT_BLOCKED"
+        ) {
+            useAuthStore.getState().logout();
+            window.location.href = "/login?reason=blocked";
+            return Promise.reject(error);
+        }
+
+        const isLoginRequest = originalRequest.url?.includes("/auth/login");
+        const isRefreshRequest = originalRequest.url?.includes("/auth/refresh");
 
         if (
             error.response?.status === 401 &&
-            !originalRequest?._retry
+            !originalRequest._retry &&
+            !isLoginRequest &&
+            !isRefreshRequest
         ) {
             originalRequest._retry = true;
 
@@ -28,7 +48,6 @@ apiClient.interceptors.response.use(
                 return apiClient(originalRequest);
 
             } catch (refreshError) {
-
                 useAuthStore.getState().logout();
 
                 window.location.href = "/login";
