@@ -6,7 +6,7 @@ export class JoinEmergencyTrackingUseCase
     implements IJoinEmergencyTrackingUseCase {
 
     constructor(
-        private readonly emergencyRequestRepository: IEmergencyRequestRepository
+        private readonly _emergencyRequestRepository: IEmergencyRequestRepository
     ) {}
 
     async execute(
@@ -19,7 +19,7 @@ export class JoinEmergencyTrackingUseCase
         }
 
         const request =
-            await this.emergencyRequestRepository.findById(requestId);
+            await this._emergencyRequestRepository.findById(requestId);
 
         if (!request) {
             throw new Error("Emergency request not found");

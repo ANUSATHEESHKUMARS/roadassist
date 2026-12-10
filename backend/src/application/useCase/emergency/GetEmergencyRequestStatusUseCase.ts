@@ -20,14 +20,14 @@ export class GetEmergencyRequestStatusUseCase
     implements IGetEmergencyRequestStatusUseCase
 {
     constructor(
-        private readonly emergencyRequestRepository: IEmergencyRequestRepository,
-        private readonly vehicleRepository?: IVehicleRepository,
-        private readonly mechanicLocationStore?: IMechanicLocationStore,
-        private readonly inspectionRepository?: IEmergencyInspectionRepository,
-        private readonly estimateRepository?: IEmergencyEstimateRepository,
-        private readonly emergencyPaymentRepository?: IEmergencyPaymentRepository,
-        private readonly repairRepository?: IEmergencyRepairRepository,
-        private readonly fileStorageService?: IFileStorageService
+        private readonly _emergencyRequestRepository: IEmergencyRequestRepository,
+        private readonly _vehicleRepository?: IVehicleRepository,
+        private readonly _mechanicLocationStore?: IMechanicLocationStore,
+        private readonly _inspectionRepository?: IEmergencyInspectionRepository,
+        private readonly _estimateRepository?: IEmergencyEstimateRepository,
+        private readonly _emergencyPaymentRepository?: IEmergencyPaymentRepository,
+        private readonly _repairRepository?: IEmergencyRepairRepository,
+        private readonly _fileStorageService?: IFileStorageService
     ) {}
 
     async execute(
@@ -63,7 +63,7 @@ export class GetEmergencyRequestStatusUseCase
         }
 
         const result =
-            await this.emergencyRequestRepository.findByIdPopulated(requestId);
+            await this._emergencyRequestRepository.findByIdPopulated(requestId);
 
         if (!result) {
             throw new NotfoundError("Emergency request not found");
@@ -88,37 +88,37 @@ export class GetEmergencyRequestStatusUseCase
             payment,
             repair,
         ] = await Promise.all([
-            withResolvedIssueImages(result.request, this.fileStorageService),
-            this.vehicleRepository
-                ? this.vehicleRepository.findById(result.request.vehicleId)
+            withResolvedIssueImages(result.request, this._fileStorageService),
+            this._vehicleRepository
+                ? this._vehicleRepository.findById(result.request.vehicleId)
                 : Promise.resolve(null),
-            isTrackingActive && this.mechanicLocationStore
-                ? this.mechanicLocationStore.get(requestId)
+            isTrackingActive && this._mechanicLocationStore
+                ? this._mechanicLocationStore.get(requestId)
                 : Promise.resolve(null),
-            this.inspectionRepository
-                ? this.inspectionRepository.findByEmergencyRequestId(requestId)
+            this._inspectionRepository
+                ? this._inspectionRepository.findByEmergencyRequestId(requestId)
                 : Promise.resolve(null),
-            this.estimateRepository
-                ? this.estimateRepository.findAllByEmergencyRequestId(requestId)
+            this._estimateRepository
+                ? this._estimateRepository.findAllByEmergencyRequestId(requestId)
                 : Promise.resolve([]),
-            this.emergencyPaymentRepository
-                ? this.emergencyPaymentRepository.findLatestByEmergencyRequestId(
+            this._emergencyPaymentRepository
+                ? this._emergencyPaymentRepository.findLatestByEmergencyRequestId(
                       requestId
                   )
                 : Promise.resolve(null),
-            this.repairRepository
-                ? this.repairRepository.findByEmergencyRequestId(requestId)
+            this._repairRepository
+                ? this._repairRepository.findByEmergencyRequestId(requestId)
                 : Promise.resolve(null),
         ]);
 
         let vehicleImage = vehicle?.vehicleImage;
         if (
             vehicleImage &&
-            this.fileStorageService &&
+            this._fileStorageService &&
             !/^https?:\/\//i.test(vehicleImage)
         ) {
             try {
-                vehicleImage = await this.fileStorageService.getUrl(vehicleImage);
+                vehicleImage = await this._fileStorageService.getUrl(vehicleImage);
             } catch {
                 // Keep raw key fallback
             }
@@ -141,12 +141,12 @@ export class GetEmergencyRequestStatusUseCase
         return {
             ...result,
             request: resolvedRequest,
-            ...(this.vehicleRepository ? { vehicleDetails } : {}),
-            ...(this.mechanicLocationStore ? { lastKnownLocation } : {}),
-            ...(this.inspectionRepository
+            ...(this._vehicleRepository ? { vehicleDetails } : {}),
+            ...(this._mechanicLocationStore ? { lastKnownLocation } : {}),
+            ...(this._inspectionRepository
                 ? { inspection: inspection ? inspection.toObject() : null }
                 : {}),
-            ...(this.estimateRepository
+            ...(this._estimateRepository
                 ? {
                       latestEstimate: estimates[0]
                           ? estimates[0].toObject()
@@ -154,7 +154,7 @@ export class GetEmergencyRequestStatusUseCase
                       estimateHistory: estimates.map((e) => e.toObject()),
                   }
                 : {}),
-            ...(this.emergencyPaymentRepository
+            ...(this._emergencyPaymentRepository
                 ? {
                       payment: payment
                           ? {
@@ -181,7 +181,7 @@ export class GetEmergencyRequestStatusUseCase
                           : null,
                   }
                 : {}),
-            ...(this.repairRepository
+            ...(this._repairRepository
                 ? { repair: repair ? repair.toObject() : null }
                 : {}),
         };

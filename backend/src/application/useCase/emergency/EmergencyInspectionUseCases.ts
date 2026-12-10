@@ -21,9 +21,9 @@ export class StartEmergencyInspectionUseCase
     implements IStartEmergencyInspectionUseCase
 {
     constructor(
-        private readonly emergencyRequestRepository: IEmergencyRequestRepository,
-        private readonly inspectionRepository: IEmergencyInspectionRepository,
-        private readonly notificationService?: IMechanicNotificationService
+        private readonly _emergencyRequestRepository: IEmergencyRequestRepository,
+        private readonly _inspectionRepository: IEmergencyInspectionRepository,
+        private readonly _notificationService?: IMechanicNotificationService
     ) {}
 
     async execute(
@@ -34,7 +34,7 @@ export class StartEmergencyInspectionUseCase
             throw new BadRequest("Request ID is required");
         }
 
-        const request = await this.emergencyRequestRepository.findById(requestId);
+        const request = await this._emergencyRequestRepository.findById(requestId);
         if (!request) {
             throw new NotfoundError("Emergency request not found");
         }
@@ -48,7 +48,7 @@ export class StartEmergencyInspectionUseCase
             );
         }
 
-        const existing = await this.inspectionRepository.findByEmergencyRequestId(
+        const existing = await this._inspectionRepository.findByEmergencyRequestId(
             requestId
         );
 
@@ -56,7 +56,7 @@ export class StartEmergencyInspectionUseCase
         const now = new Date();
 
         if (!existing) {
-            inspection = await this.inspectionRepository.create(
+            inspection = await this._inspectionRepository.create(
                 new EmergencyInspection({
                     emergencyRequestId: requestId,
                     mechanicId,
@@ -68,7 +68,7 @@ export class StartEmergencyInspectionUseCase
                 })
             );
         } else if (existing.status === "pending") {
-            const updated = await this.inspectionRepository.updateWithStatusGuard(
+            const updated = await this._inspectionRepository.updateWithStatusGuard(
                 requestId,
                 mechanicId,
                 ["pending"],
@@ -90,8 +90,8 @@ export class StartEmergencyInspectionUseCase
             );
         }
 
-        if (this.notificationService) {
-            await this.notificationService.notifyCustomerRequestUpdated(request, {
+        if (this._notificationService) {
+            await this._notificationService.notifyCustomerRequestUpdated(request, {
                 eventName: "emergency_inspection_updated",
                 extraPayload: { inspection: inspection.toObject() },
             });

@@ -10,7 +10,7 @@ const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
 export class GetAdminUseCase implements IGetAdminsUseCase {
-    constructor(private readonly superAdminRepository: ISuperAdminRepository) {}
+    constructor(private readonly _superAdminRepository: ISuperAdminRepository) {}
 
     async execute(
         search: string | undefined,
@@ -37,7 +37,7 @@ export class GetAdminUseCase implements IGetAdminsUseCase {
                 ? search.trim()
                 : undefined;
 
-        const result = await this.superAdminRepository.findAdmins(
+        const result = await this._superAdminRepository.findAdmins(
             normalizedSearch,
             safePage,
             safeLimit

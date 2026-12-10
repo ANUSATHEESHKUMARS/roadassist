@@ -14,10 +14,10 @@ import { PaymentSettlementHelper } from "./PaymentSettlementHelper.js";
 
 export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
     constructor(
-        private readonly bookingRepository: IBookingRepository,
-        private readonly paymentRepository: IPaymentRepository,
-        private readonly paymentGateway: IPaymentGateway,
-        private readonly settlementHelper: PaymentSettlementHelper
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _paymentRepository: IPaymentRepository,
+        private readonly _paymentGateway: IPaymentGateway,
+        private readonly _settlementHelper: PaymentSettlementHelper
     ) {}
 
     async execute(
@@ -41,7 +41,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
             "Razorpay Signature"
         );
 
-        const booking = await this.bookingRepository.findById(bookingId);
+        const booking = await this._bookingRepository.findById(bookingId);
         if (!booking) {
             throw new NotfoundError("Booking not found", "BOOKING_NOT_FOUND");
         }
@@ -53,7 +53,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
         }
 
         const payment =
-            await this.paymentRepository.findByRazorpayOrderId(razorpayOrderId);
+            await this._paymentRepository.findByRazorpayOrderId(razorpayOrderId);
         if (!payment || payment.bookingId !== bookingId) {
             throw new NotfoundError(
                 "Payment order not found for this booking",
@@ -72,7 +72,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
             );
         }
 
-        const isSignatureValid = this.paymentGateway.verifyPaymentSignature({
+        const isSignatureValid = this._paymentGateway.verifyPaymentSignature({
             orderId: razorpayOrderId,
             paymentId: razorpayPaymentId,
             signature: razorpaySignature,
@@ -96,7 +96,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
                     "PAYMENT_ID_MISMATCH"
                 );
             }
-            return this.settlementHelper.settleOrRefund({
+            return this._settlementHelper.settleOrRefund({
                 booking,
                 payment,
                 razorpayPaymentId: payment.razorpayPaymentId ?? razorpayPaymentId,
@@ -106,7 +106,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
 
         // Verify payment status & amount from Razorpay gateway (never trust client)
         const gatewayPayment =
-            await this.paymentGateway.fetchPayment(razorpayPaymentId);
+            await this._paymentGateway.fetchPayment(razorpayPaymentId);
 
         if (gatewayPayment.orderId !== razorpayOrderId) {
             throw new BadRequest(
@@ -119,7 +119,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
             gatewayPayment.amount !== payment.amountPaise ||
             gatewayPayment.currency.toUpperCase() !== payment.currency
         ) {
-            await this.paymentRepository.updateStatus(
+            await this._paymentRepository.updateStatus(
                 payment.id!,
                 "failed",
                 {
@@ -135,7 +135,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
         }
 
         if (gatewayPayment.status !== "captured" && !gatewayPayment.captured) {
-            await this.paymentRepository.updateStatus(
+            await this._paymentRepository.updateStatus(
                 payment.id!,
                 "failed",
                 {
@@ -150,7 +150,7 @@ export class VerifyPaymentUseCase implements IVerifyPaymentUseCase {
             );
         }
 
-        return this.settlementHelper.settleOrRefund({
+        return this._settlementHelper.settleOrRefund({
             booking,
             payment,
             razorpayPaymentId,

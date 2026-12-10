@@ -133,7 +133,7 @@ export class BookingEnrichmentHelper {
             try {
                 resolvedImage = await fileStorageService.getUrl(resolvedImage);
             } catch {
-                // Keep raw key fallback if URL signing is unavailable.
+            
             }
         }
 

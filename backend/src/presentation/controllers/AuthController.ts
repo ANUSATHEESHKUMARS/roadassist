@@ -73,7 +73,6 @@ export class AuthController implements IAuthController {
 
 
     const loginUserDto: LoginUserDTO = req.body
-    console.log(req.body, "asdjfasdkjfklsdajfdklsjkfasjdkfj ----------------------------------------")
 
     const result = await this.loginUserUseCase.execute(loginUserDto)
 

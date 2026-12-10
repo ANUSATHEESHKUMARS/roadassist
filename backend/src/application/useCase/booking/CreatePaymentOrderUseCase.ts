@@ -18,9 +18,9 @@ import { BookingValidator } from "../../validators/BookingValidator.js";
 
 export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
     constructor(
-        private readonly bookingRepository: IBookingRepository,
-        private readonly paymentRepository: IPaymentRepository,
-        private readonly paymentGateway: IPaymentGateway
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _paymentRepository: IPaymentRepository,
+        private readonly _paymentGateway: IPaymentGateway
     ) {}
 
     async execute(
@@ -32,7 +32,7 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
             "Booking ID"
         );
 
-        const booking = await this.bookingRepository.findById(bookingId);
+        const booking = await this._bookingRepository.findById(bookingId);
         if (!booking) {
             throw new NotfoundError("Booking not found", "BOOKING_NOT_FOUND");
         }
@@ -60,7 +60,7 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
 
         const now = new Date();
         if (booking.reservationExpiresAt && booking.reservationExpiresAt <= now) {
-            await this.bookingRepository.updateStatus(
+            await this._bookingRepository.updateStatus(
                 bookingId,
                 "expired",
                 { expiredAt: now },
@@ -74,7 +74,7 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
 
         // Idempotency: return existing active order if already created for this booking
         const existingPayment =
-            await this.paymentRepository.findLatestByBookingId(bookingId);
+            await this._paymentRepository.findLatestByBookingId(bookingId);
         if (
             existingPayment &&
             (existingPayment.status === "created" ||
@@ -87,7 +87,7 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
                 amount: existingPayment.amount,
                 amountPaise: existingPayment.amountPaise,
                 currency: existingPayment.currency,
-                keyId: this.paymentGateway.getKeyId(),
+                keyId: this._paymentGateway.getKeyId(),
                 ...(booking.reservationExpiresAt !== undefined
                     ? { reservationExpiresAt: booking.reservationExpiresAt }
                     : {}),
@@ -105,7 +105,7 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
         const amountPaise = Math.round(amountInr * 100);
         const currency = getBookingCurrency();
 
-        const order = await this.paymentGateway.createOrder({
+        const order = await this._paymentGateway.createOrder({
             amountPaise,
             currency,
             receipt: `bk_${bookingId.slice(-16)}`,
@@ -133,8 +133,8 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
             },
         });
 
-        const savedPayment = await this.paymentRepository.create(payment);
-        await this.bookingRepository.attachPaymentId(bookingId, savedPayment.id!);
+        const savedPayment = await this._paymentRepository.create(payment);
+        await this._bookingRepository.attachPaymentId(bookingId, savedPayment.id!);
 
         return {
             bookingId,
@@ -143,7 +143,7 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
             amount: savedPayment.amount,
             amountPaise: savedPayment.amountPaise,
             currency: savedPayment.currency,
-            keyId: this.paymentGateway.getKeyId(),
+            keyId: this._paymentGateway.getKeyId(),
             ...(booking.reservationExpiresAt !== undefined
                 ? { reservationExpiresAt: booking.reservationExpiresAt }
                 : {}),

@@ -15,7 +15,7 @@ export class SwitchActiveRoleUseCase
     implements ISwitchActiveRoleUseCase {
 
     constructor(
-        private readonly userRepository: IUserRepository
+        private readonly _userRepository: IUserRepository
     ) {}
 
     async execute(
@@ -32,7 +32,7 @@ export class SwitchActiveRoleUseCase
             );
         }
 
-        const user = await this.userRepository.findById(userId);
+        const user = await this._userRepository.findById(userId);
 
         if (!user) {
             throw new ForbiddenError(
@@ -56,7 +56,7 @@ export class SwitchActiveRoleUseCase
         }
 
         const updatedUser =
-            await this.userRepository.updateActiveRole(
+            await this._userRepository.updateActiveRole(
                 userId,
                 activeRole
             );

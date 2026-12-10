@@ -30,13 +30,13 @@ export class CreateBookingReservationUseCase
     implements ICreateBookingReservationUseCase
 {
     constructor(
-        private readonly userRepository: IUserRepository,
-        private readonly vehicleRepository: IVehicleRepository,
-        private readonly mechanicApplicationRepository: IMechanicApplicationRepository,
-        private readonly mechanicScheduleRepository: IMechanicScheduleRepository,
-        private readonly bookingRepository: IBookingRepository,
-        private readonly transactionManager: ITransactionManager,
-        private readonly mechanicCategoryRepository?: IMechanicCategoryRepository
+        private readonly _userRepository: IUserRepository,
+        private readonly _vehicleRepository: IVehicleRepository,
+        private readonly _mechanicApplicationRepository: IMechanicApplicationRepository,
+        private readonly _mechanicScheduleRepository: IMechanicScheduleRepository,
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _transactionManager: ITransactionManager,
+        private readonly _mechanicCategoryRepository?: IMechanicCategoryRepository
     ) {}
 
     async execute(
@@ -69,7 +69,7 @@ export class CreateBookingReservationUseCase
             dto.longitude
         );
 
-        const vehicle = await this.vehicleRepository.findById(vehicleId);
+        const vehicle = await this._vehicleRepository.findById(vehicleId);
         if (!vehicle) {
             throw new NotfoundError("Vehicle not found", "VEHICLE_NOT_FOUND");
         }
@@ -80,7 +80,7 @@ export class CreateBookingReservationUseCase
             );
         }
 
-        const mechanic = await this.userRepository.findById(mechanicId);
+        const mechanic = await this._userRepository.findById(mechanicId);
         if (!mechanic) {
             throw new NotfoundError("Mechanic not found", "MECHANIC_NOT_FOUND");
         }
@@ -98,7 +98,7 @@ export class CreateBookingReservationUseCase
         }
 
         const application =
-            await this.mechanicApplicationRepository.findByUserId(mechanicId);
+            await this._mechanicApplicationRepository.findByUserId(mechanicId);
         if (!application || application.status !== "approved") {
             throw new ForbiddenError(
                 "Mechanic application is not approved",
@@ -118,8 +118,8 @@ export class CreateBookingReservationUseCase
             );
         }
 
-        const categories = this.mechanicCategoryRepository
-            ? await this.mechanicCategoryRepository.findAll(false)
+        const categories = this._mechanicCategoryRepository
+            ? await this._mechanicCategoryRepository.findAll(false)
             : [];
 
         if (
@@ -156,7 +156,7 @@ export class CreateBookingReservationUseCase
         }
 
         const schedule =
-            await this.mechanicScheduleRepository.findByMechanicId(mechanicId);
+            await this._mechanicScheduleRepository.findByMechanicId(mechanicId);
         if (!schedule || !schedule.isActive) {
             throw new ConflictError(
                 "Mechanic does not have an active schedule",
@@ -207,7 +207,7 @@ export class CreateBookingReservationUseCase
             );
         }
 
-        await this.bookingRepository.expireStaleReservations(now);
+        await this._bookingRepository.expireStaleReservations(now);
 
         const expiryMinutes = getReservationExpiryMinutes();
         const reservationExpiresAt = new Date(
@@ -215,10 +215,10 @@ export class CreateBookingReservationUseCase
         );
         const bookingAmount = getBookingAmountInr();
 
-        const createdBooking = await this.transactionManager.execute(
+        const createdBooking = await this._transactionManager.execute(
             async (transaction) => {
                 const conflictingBooking =
-                    await this.bookingRepository.findConflictingBooking(
+                    await this._bookingRepository.findConflictingBooking(
                         mechanicId,
                         scheduledDate,
                         slot,
@@ -253,7 +253,7 @@ export class CreateBookingReservationUseCase
                     requestedAt: now,
                 });
 
-                return this.bookingRepository.create(reservation, transaction);
+                return this._bookingRepository.create(reservation, transaction);
             }
         );
 

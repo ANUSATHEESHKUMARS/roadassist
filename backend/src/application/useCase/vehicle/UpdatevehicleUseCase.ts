@@ -7,15 +7,15 @@ import { UpdateVehicleDto } from "../../dtos/updateVehicleDto.js";
 import { IUpdateVehicelUseCase } from "../../interfaces/vehicle/IUpdateVehicleUsecase.js";
 
 export class UpdateVehicleUseCase implements IUpdateVehicelUseCase {
-    constructor(private vehicleRepository: IVehicleRepository,
-        private fileStoregeService : IFileStorageService
+    constructor(private _vehicleRepository: IVehicleRepository,
+        private _fileStoregeService : IFileStorageService
     ) { }
     async updateVehicele(vehicleId: string, userId: string, updateData: UpdateVehicleDto, files: {
         vehicleImage?: Express.Multer.File | undefined;
         insuranceCertificateImage?: Express.Multer.File | undefined;
         pucCertificateImage?: Express.Multer.File | undefined;
     }): Promise<Vehicle | null> {
-        const vehicle = await this.vehicleRepository.findById(vehicleId)
+        const vehicle = await this._vehicleRepository.findById(vehicleId)
         if (!vehicle) {
             throw new NotfoundError("vehicle not found", "VEHICLE_NOT_FOUND")
         }
@@ -29,7 +29,7 @@ export class UpdateVehicleUseCase implements IUpdateVehicelUseCase {
         let pucCertificateImageUrl = vehicle.pucCertificateImage;
 
         if (files.vehicleImage) {
-            vehicleImageUrl = await this.fileStoregeService.upload(
+            vehicleImageUrl = await this._fileStoregeService.upload(
                 files.vehicleImage.buffer,
                 "roadassist/vehicles",
                 files.vehicleImage.mimetype
@@ -37,7 +37,7 @@ export class UpdateVehicleUseCase implements IUpdateVehicelUseCase {
         }
 
         if (files.insuranceCertificateImage) {
-            insuranceCertificateImageUrl = await this.fileStoregeService.upload(
+            insuranceCertificateImageUrl = await this._fileStoregeService.upload(
                 files.insuranceCertificateImage.buffer,
                 "roadassist/vehicles/insurance",
                 files.insuranceCertificateImage.mimetype
@@ -45,7 +45,7 @@ export class UpdateVehicleUseCase implements IUpdateVehicelUseCase {
         }
 
         if (files.pucCertificateImage) {
-            pucCertificateImageUrl = await this.fileStoregeService.upload(
+            pucCertificateImageUrl = await this._fileStoregeService.upload(
                 files.pucCertificateImage.buffer,
                 "roadassist/vehicles/puc",
                 files.pucCertificateImage.mimetype
@@ -59,7 +59,7 @@ export class UpdateVehicleUseCase implements IUpdateVehicelUseCase {
             pucCertificateImage: pucCertificateImageUrl
         };
 
-        const updateVehicle = await this.vehicleRepository.update(vehicleId, vehicleDataToUpdate)
+        const updateVehicle = await this._vehicleRepository.update(vehicleId, vehicleDataToUpdate)
         if (!updateVehicle) {
             throw new NotfoundError("Vehicle not found", "VEHICLE_NOT_FOUND")
         }

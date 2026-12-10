@@ -5,7 +5,7 @@ import { IGetUserEmergencyRequestsUseCase } from "../../interfaces/IMechanicEmer
 
 export class GetUserEmergencyRequestsUseCase implements IGetUserEmergencyRequestsUseCase {
     constructor(
-        private readonly emergencyRequestRepository: IEmergencyRequestRepository
+        private readonly _emergencyRequestRepository: IEmergencyRequestRepository
     ) {}
 
     async execute(userId: string): Promise<EmergencyRequest[]> {
@@ -13,7 +13,7 @@ export class GetUserEmergencyRequestsUseCase implements IGetUserEmergencyRequest
             throw new BadRequest("User ID is required");
         }
 
-        return this.emergencyRequestRepository.findByUserId(userId);
+        return this._emergencyRequestRepository.findByUserId(userId);
     }
 }
 

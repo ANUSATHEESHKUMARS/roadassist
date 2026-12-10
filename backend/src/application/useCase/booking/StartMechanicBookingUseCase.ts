@@ -10,7 +10,7 @@ import { BookingValidator } from "../../validators/BookingValidator.js";
 export class StartMechanicBookingUseCase
     implements IStartMechanicBookingUseCase
 {
-    constructor(private readonly bookingRepository: IBookingRepository) {}
+    constructor(private readonly _bookingRepository: IBookingRepository) {}
 
     async execute(
         mechanicId: string,
@@ -21,7 +21,7 @@ export class StartMechanicBookingUseCase
             "Booking ID"
         );
 
-        const booking = await this.bookingRepository.findById(validBookingId);
+        const booking = await this._bookingRepository.findById(validBookingId);
         if (!booking) {
             throw new NotfoundError("Booking not found", "BOOKING_NOT_FOUND");
         }
@@ -54,7 +54,7 @@ export class StartMechanicBookingUseCase
         }
 
         const now = new Date();
-        const updated = await this.bookingRepository.updateStatus(
+        const updated = await this._bookingRepository.updateStatus(
             booking.id!,
             "in_progress",
             { startedAt: now },

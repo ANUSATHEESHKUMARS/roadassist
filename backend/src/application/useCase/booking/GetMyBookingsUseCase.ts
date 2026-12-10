@@ -33,11 +33,11 @@ const MAX_LIMIT = 50;
 
 export class GetMyBookingsUseCase implements IGetMyBookingsUseCase {
     constructor(
-        private readonly bookingRepository: IBookingRepository,
-        private readonly vehicleRepository: IVehicleRepository,
-        private readonly userRepository: IUserRepository,
-        private readonly mechanicApplicationRepository: IMechanicApplicationRepository,
-        private readonly paymentRepository: IPaymentRepository
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _vehicleRepository: IVehicleRepository,
+        private readonly _userRepository: IUserRepository,
+        private readonly _mechanicApplicationRepository: IMechanicApplicationRepository,
+        private readonly _paymentRepository: IPaymentRepository
     ) {}
 
     async execute(
@@ -60,7 +60,7 @@ export class GetMyBookingsUseCase implements IGetMyBookingsUseCase {
                 : "all";
 
         // Ensure stale pending_payment reservations reflect expired before listing
-        await this.bookingRepository.expireStaleReservations(new Date());
+        await this._bookingRepository.expireStaleReservations(new Date());
 
         const filterStatuses: BookingStatus[] | undefined =
             category === "upcoming"
@@ -78,11 +78,11 @@ export class GetMyBookingsUseCase implements IGetMyBookingsUseCase {
             totalCompleted,
             totalCancelled,
         ] = await Promise.all([
-            this.bookingRepository.findByUserId(userId, page, limit, filterStatuses),
-            this.bookingRepository.countByUserId(userId),
-            this.bookingRepository.countByUserId(userId, UPCOMING_STATUSES),
-            this.bookingRepository.countByUserId(userId, COMPLETED_STATUSES),
-            this.bookingRepository.countByUserId(userId, CANCELLED_STATUSES),
+            this._bookingRepository.findByUserId(userId, page, limit, filterStatuses),
+            this._bookingRepository.countByUserId(userId),
+            this._bookingRepository.countByUserId(userId, UPCOMING_STATUSES),
+            this._bookingRepository.countByUserId(userId, COMPLETED_STATUSES),
+            this._bookingRepository.countByUserId(userId, CANCELLED_STATUSES),
         ]);
 
         const totalForCategory =
@@ -123,10 +123,10 @@ export class GetMyBookingsUseCase implements IGetMyBookingsUseCase {
 
         const [vehicles, mechanicUsers, mechanicApps, paymentMap] =
             await Promise.all([
-                this.vehicleRepository.findByUserId(userId),
-                this.userRepository.findByIds(mechanicIds),
-                this.mechanicApplicationRepository.findByUserIds(mechanicIds),
-                this.paymentRepository.findLatestByBookingIds(bookingIds),
+                this._vehicleRepository.findByUserId(userId),
+                this._userRepository.findByIds(mechanicIds),
+                this._mechanicApplicationRepository.findByUserIds(mechanicIds),
+                this._paymentRepository.findLatestByBookingIds(bookingIds),
             ]);
 
         const vehicleMap = new Map(

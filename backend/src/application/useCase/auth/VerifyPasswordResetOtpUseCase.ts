@@ -10,10 +10,10 @@ export class VerifyPasswordResetOtpUseCase
     implements IVerifyPasswordResetOtpUseCase {
 
     constructor(
-        private readonly otpRepository: IOtpRepository,
-        private readonly otpService: IOtpService,
-        private readonly passwordResetTokenService: IPasswordResetTokenService,
-        private readonly passwordResetTokenRepository: IPasswordResetTokenRepository
+        private readonly _otpRepository: IOtpRepository,
+        private readonly _otpService: IOtpService,
+        private readonly _passwordResetTokenService: IPasswordResetTokenService,
+        private readonly _passwordResetTokenRepository: IPasswordResetTokenRepository
     ) { }
 
     async execute(
@@ -31,7 +31,7 @@ export class VerifyPasswordResetOtpUseCase
         }
 
         const otpRecord =
-            await this.otpRepository.findByEmailAndPurpose(
+            await this._otpRepository.findByEmailAndPurpose(
                 normalizedEmail,
                 "PASSWORD_RESET"
             );
@@ -44,7 +44,7 @@ export class VerifyPasswordResetOtpUseCase
         }
 
         if (otpRecord.expiresAt.getTime() <= Date.now()) {
-            await this.otpRepository.markAsUsed(
+            await this._otpRepository.markAsUsed(
                 normalizedEmail,
                 "PASSWORD_RESET"
             );
@@ -62,13 +62,13 @@ export class VerifyPasswordResetOtpUseCase
             );
         }
 
-        const isValid = await this.otpService.compareOtp(
+        const isValid = await this._otpService.compareOtp(
             otp,
             otpRecord.codeHash
         );
 
         if (!isValid) {
-            await this.otpRepository.incrementAttemps(
+            await this._otpRepository.incrementAttemps(
                 normalizedEmail,
                 "PASSWORD_RESET"
             );
@@ -79,20 +79,20 @@ export class VerifyPasswordResetOtpUseCase
             );
         }
 
-        await this.otpRepository.markAsUsed(
+        await this._otpRepository.markAsUsed(
             normalizedEmail,
             "PASSWORD_RESET"
         );
 
         const resetToken =
-            await this.passwordResetTokenService.generateResetToken();
+            await this._passwordResetTokenService.generateResetToken();
 
         const tokenHash =
-            await this.passwordResetTokenService.hashResetToken(resetToken);
+            await this._passwordResetTokenService.hashResetToken(resetToken);
 
         const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
-        await this.passwordResetTokenRepository.save(
+        await this._passwordResetTokenRepository.save(
             normalizedEmail,
             tokenHash,
             expiresAt

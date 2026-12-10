@@ -8,8 +8,8 @@ import { BookingValidator } from "../../validators/BookingValidator.js";
 
 export class GetBookingStatusUseCase implements IGetBookingStatusUseCase {
     constructor(
-        private readonly bookingRepository: IBookingRepository,
-        private readonly paymentRepository: IPaymentRepository
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _paymentRepository: IPaymentRepository
     ) {}
 
     async execute(
@@ -21,7 +21,7 @@ export class GetBookingStatusUseCase implements IGetBookingStatusUseCase {
             "Booking ID"
         );
 
-        let booking = await this.bookingRepository.findById(validBookingId);
+        let booking = await this._bookingRepository.findById(validBookingId);
         if (!booking) {
             throw new NotfoundError("Booking not found", "BOOKING_NOT_FOUND");
         }
@@ -39,7 +39,7 @@ export class GetBookingStatusUseCase implements IGetBookingStatusUseCase {
             booking.reservationExpiresAt &&
             booking.reservationExpiresAt <= now
         ) {
-            const expired = await this.bookingRepository.updateStatus(
+            const expired = await this._bookingRepository.updateStatus(
                 booking.id!,
                 "expired",
                 { expiredAt: now },
@@ -52,7 +52,7 @@ export class GetBookingStatusUseCase implements IGetBookingStatusUseCase {
 
         const isCustomer = booking.userId === userId;
         const payment = isCustomer
-            ? await this.paymentRepository.findLatestByBookingId(booking.id!)
+            ? await this._paymentRepository.findLatestByBookingId(booking.id!)
             : null;
 
         return {

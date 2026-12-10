@@ -22,14 +22,14 @@ const MECHANIC_VISIBLE_PAYMENT_STATUSES = new Set([
 
 export class GetBookingDetailsUseCase implements IGetBookingDetailsUseCase {
     constructor(
-        private readonly bookingRepository: IBookingRepository,
-        private readonly paymentRepository: IPaymentRepository,
-        private readonly vehicleRepository?: IVehicleRepository,
-        private readonly userRepository?: IUserRepository,
-        private readonly mechanicApplicationRepository?: IMechanicApplicationRepository,
-        private readonly mechanicScheduleRepository?: IMechanicScheduleRepository,
-        private readonly mechanicCategoryRepository?: IMechanicCategoryRepository,
-        private readonly fileStorageService?: IFileStorageService
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _paymentRepository: IPaymentRepository,
+        private readonly _vehicleRepository?: IVehicleRepository,
+        private readonly _userRepository?: IUserRepository,
+        private readonly _mechanicApplicationRepository?: IMechanicApplicationRepository,
+        private readonly _mechanicScheduleRepository?: IMechanicScheduleRepository,
+        private readonly _mechanicCategoryRepository?: IMechanicCategoryRepository,
+        private readonly _fileStorageService?: IFileStorageService
     ) {}
 
     async execute(
@@ -42,7 +42,7 @@ export class GetBookingDetailsUseCase implements IGetBookingDetailsUseCase {
             "Booking ID"
         );
 
-        let booking = await this.bookingRepository.findById(validBookingId);
+        let booking = await this._bookingRepository.findById(validBookingId);
         if (!booking) {
             throw new NotfoundError("Booking not found", "BOOKING_NOT_FOUND");
         }
@@ -77,7 +77,7 @@ export class GetBookingDetailsUseCase implements IGetBookingDetailsUseCase {
             booking.reservationExpiresAt &&
             booking.reservationExpiresAt <= now
         ) {
-            const expired = await this.bookingRepository.updateStatus(
+            const expired = await this._bookingRepository.updateStatus(
                 booking.id!,
                 "expired",
                 { expiredAt: now },
@@ -101,36 +101,36 @@ export class GetBookingDetailsUseCase implements IGetBookingDetailsUseCase {
             mechanicSchedule,
             categories,
         ] = await Promise.all([
-            this.paymentRepository.findLatestByBookingId(booking.id!),
-            this.paymentRepository.findAllocationByBookingId(booking.id!),
-            this.vehicleRepository
-                ? this.vehicleRepository.findById(booking.vehicleId)
+            this._paymentRepository.findLatestByBookingId(booking.id!),
+            this._paymentRepository.findAllocationByBookingId(booking.id!),
+            this._vehicleRepository
+                ? this._vehicleRepository.findById(booking.vehicleId)
                 : Promise.resolve(null),
-            this.userRepository
-                ? this.userRepository.findById(booking.userId)
+            this._userRepository
+                ? this._userRepository.findById(booking.userId)
                 : Promise.resolve(null),
-            this.userRepository
-                ? this.userRepository.findById(booking.mechanicId)
+            this._userRepository
+                ? this._userRepository.findById(booking.mechanicId)
                 : Promise.resolve(null),
-            this.mechanicApplicationRepository
-                ? this.mechanicApplicationRepository.findByUserId(
+            this._mechanicApplicationRepository
+                ? this._mechanicApplicationRepository.findByUserId(
                       booking.mechanicId
                   )
                 : Promise.resolve(null),
-            this.mechanicScheduleRepository
-                ? this.mechanicScheduleRepository.findByMechanicId(
+            this._mechanicScheduleRepository
+                ? this._mechanicScheduleRepository.findByMechanicId(
                       booking.mechanicId
                   )
                 : Promise.resolve(null),
-            this.mechanicCategoryRepository
-                ? this.mechanicCategoryRepository.findAll(true)
+            this._mechanicCategoryRepository
+                ? this._mechanicCategoryRepository.findAll(true)
                 : Promise.resolve([]),
         ]);
 
         const vehicleSummary = vehicle
             ? await BookingEnrichmentHelper.buildVehicleSummary(
                   vehicle,
-                  this.fileStorageService
+                  this._fileStorageService
               )
             : undefined;
 

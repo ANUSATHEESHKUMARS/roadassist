@@ -3,9 +3,9 @@ import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import { IGetCurrentUserUseCase } from "../../interfaces/IGetCurrentUserUseCase.js";
 
 export class GetCurrentUserUseCase implements IGetCurrentUserUseCase {
-    constructor(private userRepository: IUserRepository) { }
+    constructor(private _userRepository: IUserRepository) { }
     async execute(userId: string) {
-        const user = await this.userRepository.findById(userId);
+        const user = await this._userRepository.findById(userId);
 
         if (!user) {
             throw new NotfoundError("User not found");

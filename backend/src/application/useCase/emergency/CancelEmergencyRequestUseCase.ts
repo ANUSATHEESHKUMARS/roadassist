@@ -13,10 +13,10 @@ export class CancelEmergencyRequestUseCase
     implements ICancelEmergencyRequestUseCase
 {
     constructor(
-        private readonly emergencyRequestRepository: IEmergencyRequestRepository,
-        private readonly repairRepository?: IEmergencyRepairRepository,
-        private readonly locationStore?: IMechanicLocationStore,
-        private readonly notificationService?: IMechanicNotificationService
+        private readonly _emergencyRequestRepository: IEmergencyRequestRepository,
+        private readonly _repairRepository?: IEmergencyRepairRepository,
+        private readonly _locationStore?: IMechanicLocationStore,
+        private readonly _notificationService?: IMechanicNotificationService
     ) {}
 
     async execute(
@@ -31,7 +31,7 @@ export class CancelEmergencyRequestUseCase
             throw new BadRequest("User ID is required", "USER_ID_REQUIRED");
         }
 
-        const existing = await this.emergencyRequestRepository.findById(requestId);
+        const existing = await this._emergencyRequestRepository.findById(requestId);
         if (!existing) {
             throw new NotfoundError(
                 "Emergency request not found",
@@ -60,8 +60,8 @@ export class CancelEmergencyRequestUseCase
             );
         }
 
-        if (this.repairRepository) {
-            const repair = await this.repairRepository.findByEmergencyRequestId(
+        if (this._repairRepository) {
+            const repair = await this._repairRepository.findByEmergencyRequestId(
                 requestId
             );
             if (repair && repair.status !== "pending") {
@@ -72,7 +72,7 @@ export class CancelEmergencyRequestUseCase
             }
         }
 
-        const cancelled = await this.emergencyRequestRepository.cancelByCustomer(
+        const cancelled = await this._emergencyRequestRepository.cancelByCustomer(
             requestId,
             userId,
             reason
@@ -85,16 +85,16 @@ export class CancelEmergencyRequestUseCase
             );
         }
 
-        if (this.locationStore) {
-            await this.locationStore.delete(requestId).catch(() => undefined);
+        if (this._locationStore) {
+            await this._locationStore.delete(requestId).catch(() => undefined);
         }
 
-        if (this.notificationService) {
-            await this.notificationService.notifyCustomerRequestUpdated(cancelled, {
+        if (this._notificationService) {
+            await this._notificationService.notifyCustomerRequestUpdated(cancelled, {
                 eventName: "emergency_request_cancelled",
             });
             if (cancelled.assignedMechanicId) {
-                await this.notificationService.notifyMechanicRequestUpdated(
+                await this._notificationService.notifyMechanicRequestUpdated(
                     cancelled.assignedMechanicId,
                     requestId,
                     "emergency_request_cancelled",

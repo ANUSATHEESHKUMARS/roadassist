@@ -50,12 +50,12 @@ export class CompleteMechanicBookingUseCase
     implements ICompleteMechanicBookingUseCase
 {
     constructor(
-        private readonly bookingRepository: IBookingRepository,
-        private readonly paymentRepository: IPaymentRepository,
-        private readonly allocationSettlementRepository: IPaymentAllocationSettlementRepository,
-        private readonly walletRepository: IWalletRepository,
-        private readonly walletTransactionRepository: IWalletTransactionRepository,
-        private readonly transactionManager: ITransactionManager
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _paymentRepository: IPaymentRepository,
+        private readonly _allocationSettlementRepository: IPaymentAllocationSettlementRepository,
+        private readonly _walletRepository: IWalletRepository,
+        private readonly _walletTransactionRepository: IWalletTransactionRepository,
+        private readonly _transactionManager: ITransactionManager
     ) {}
 
     async execute(
@@ -67,22 +67,22 @@ export class CompleteMechanicBookingUseCase
             "Booking ID"
         );
 
-        return this.transactionManager.execute(async (transaction) => {
-            const freshBooking = await this.bookingRepository.findById(
+        return this._transactionManager.execute(async (transaction) => {
+            const freshBooking = await this._bookingRepository.findById(
                 validBookingId,
                 transaction
             );
             this.assertBookingCompletable(freshBooking, mechanicId);
 
             const freshPayment =
-                await this.paymentRepository.findLatestByBookingId(
+                await this._paymentRepository.findLatestByBookingId(
                     freshBooking.id!,
                     transaction
                 );
             this.assertPaidInrPayment(freshPayment, freshBooking.id!);
 
             const freshAllocation =
-                await this.paymentRepository.findAllocationByBookingId(
+                await this._paymentRepository.findAllocationByBookingId(
                     freshBooking.id!,
                     transaction
                 );
@@ -157,7 +157,7 @@ export class CompleteMechanicBookingUseCase
             );
 
             const now = new Date();
-            const updatedBooking = await this.bookingRepository.updateStatus(
+            const updatedBooking = await this._bookingRepository.updateStatus(
                 freshBooking.id!,
                 "completed",
                 { completedAt: now },
@@ -173,7 +173,7 @@ export class CompleteMechanicBookingUseCase
             }
 
             const claimedAllocation =
-                await this.allocationSettlementRepository.updateAllocationSettlementStatus(
+                await this._allocationSettlementRepository.updateAllocationSettlementStatus(
                     freshAllocation.id!,
                     "processing",
                     undefined,
@@ -200,7 +200,7 @@ export class CompleteMechanicBookingUseCase
             }
 
             const settledAllocation =
-                await this.allocationSettlementRepository.updateAllocationSettlementStatus(
+                await this._allocationSettlementRepository.updateAllocationSettlementStatus(
                     freshAllocation.id!,
                     "settled",
                     { settledAt: now },
@@ -379,7 +379,7 @@ export class CompleteMechanicBookingUseCase
         const verified: VerifiedTargetWallet[] = [];
 
         for (const target of positiveTargets) {
-            const wallet = await this.walletRepository.findByOwner(
+            const wallet = await this._walletRepository.findByOwner(
                 target.ownerRole,
                 target.ownerKey,
                 transaction
@@ -427,7 +427,7 @@ export class CompleteMechanicBookingUseCase
 
             const expectedPendingKey = `booking_pending:${allocation.id!}:${target.ownerKey}:pending`;
             const pendingEntry =
-                await this.walletTransactionRepository.findByIdempotencyKey(
+                await this._walletTransactionRepository.findByIdempotencyKey(
                     expectedPendingKey,
                     transaction
                 );
@@ -489,7 +489,7 @@ export class CompleteMechanicBookingUseCase
         allocation: PaymentAllocation,
         transaction: ITransactionContext
     ): Promise<void> {
-        const release = await this.walletRepository.releasePendingToAvailable(
+        const release = await this._walletRepository.releasePendingToAvailable(
             wallet.id!,
             target.amountPaise,
             transaction
@@ -528,7 +528,7 @@ export class CompleteMechanicBookingUseCase
                 : {}),
         };
 
-        await this.walletTransactionRepository.createEntry(
+        await this._walletTransactionRepository.createEntry(
             WalletTransaction.create({
                 ...baseLedgerFields,
                 type: "BOOKING_EARNING_RELEASED",
@@ -542,7 +542,7 @@ export class CompleteMechanicBookingUseCase
             transaction
         );
 
-        await this.walletTransactionRepository.createEntry(
+        await this._walletTransactionRepository.createEntry(
             WalletTransaction.create({
                 ...baseLedgerFields,
                 type: target.availableCreditType,

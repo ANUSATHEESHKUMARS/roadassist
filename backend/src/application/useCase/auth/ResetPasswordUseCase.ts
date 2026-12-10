@@ -8,10 +8,10 @@ import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 
 export class ResetPasswordUseCase implements IResetPasswordUseCase {
     constructor(
-        private readonly userRepository: IUserRepository,
-        private readonly resetTokenRepository: IPasswordResetTokenRepository,
-        private readonly resetTokenService: IPasswordResetTokenService,
-        private readonly passwordHasher: IPasswordHasher
+        private readonly _userRepository: IUserRepository,
+        private readonly _resetTokenRepository: IPasswordResetTokenRepository,
+        private readonly _resetTokenService: IPasswordResetTokenService,
+        private readonly _passwordHasher: IPasswordHasher
     ) { }
 
     async execute(
@@ -34,10 +34,10 @@ export class ResetPasswordUseCase implements IResetPasswordUseCase {
         }
 
         const tokenHash =
-            await this.resetTokenService.hashResetToken(resetToken);
+            await this._resetTokenService.hashResetToken(resetToken);
 
         const authorization =
-            await this.resetTokenRepository.findByTokenHash(tokenHash);
+            await this._resetTokenRepository.findByTokenHash(tokenHash);
 
         if (!authorization) {
             throw new BadRequest(
@@ -47,7 +47,7 @@ export class ResetPasswordUseCase implements IResetPasswordUseCase {
         }
 
         if (authorization.expiresAt.getTime() <= Date.now()) {
-            await this.resetTokenRepository.consume(tokenHash);
+            await this._resetTokenRepository.consume(tokenHash);
 
             throw new BadRequest(
                 "Reset token has expired",
@@ -55,12 +55,12 @@ export class ResetPasswordUseCase implements IResetPasswordUseCase {
             );
         }
 
-        const user = await this.userRepository.findbyemail(
+        const user = await this._userRepository.findbyemail(
             authorization.email
         );
 
         if (!user) {
-            await this.resetTokenRepository.consume(tokenHash);
+            await this._resetTokenRepository.consume(tokenHash);
 
             throw new BadRequest(
                 "Unable to reset password",
@@ -69,11 +69,11 @@ export class ResetPasswordUseCase implements IResetPasswordUseCase {
         }
 
         const hashedPassword =
-            await this.passwordHasher.hash(newPassword);
+            await this._passwordHasher.hash(newPassword);
 
 
         const consumed =
-            await this.resetTokenRepository.consume(tokenHash);
+            await this._resetTokenRepository.consume(tokenHash);
 
         if (!consumed) {
             throw new BadRequest(
@@ -87,7 +87,7 @@ export class ResetPasswordUseCase implements IResetPasswordUseCase {
                 "USER_ID_MISSING"
             );
         }
-        const updatedUser = await this.userRepository.updatePassword(
+        const updatedUser = await this._userRepository.updatePassword(
             user.userId,
             hashedPassword
         );
@@ -99,7 +99,7 @@ export class ResetPasswordUseCase implements IResetPasswordUseCase {
             );
         }
 
-        await this.resetTokenRepository.delete(authorization.email);
+        await this._resetTokenRepository.delete(authorization.email);
 
         return {
             message: "Password reset successfully"

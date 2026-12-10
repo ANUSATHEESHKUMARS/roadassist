@@ -9,16 +9,16 @@ import { ILoginUserUserCase } from "../../interfaces/ILoginUserUserCase.js";
 
 export class LoginUserUseCase implements ILoginUserUserCase {
     constructor(
-        private userRepository: IUserRepository,
-        private passwordHasher: IPasswordHasher,
-        private tokenService: ITokenService
+        private _userRepository: IUserRepository,
+        private _passwordHasher: IPasswordHasher,
+        private _tokenService: ITokenService
     ) {}
 
     async execute(
         loginUserDto: LoginUserDTO
     ): Promise<{ accessToken: string; refreshToken: string }> {
 
-        const user = await this.userRepository.findbyemail(
+        const user = await this._userRepository.findbyemail(
             loginUserDto.email
         );
 
@@ -38,7 +38,7 @@ export class LoginUserUseCase implements ILoginUserUserCase {
             );
         }
 
-        const isValidPassword = await this.passwordHasher.compare(
+        const isValidPassword = await this._passwordHasher.compare(
             loginUserDto.password,
             password
         );
@@ -68,14 +68,14 @@ export class LoginUserUseCase implements ILoginUserUserCase {
             );
         }
 
-        const accessToken = this.tokenService.generateAccessToken({
+        const accessToken = this._tokenService.generateAccessToken({
             userId: user.userId!,
             email: user.email,
             roles: user.roles,
             activeRole: user.activeRole
         });
 
-        const refreshToken = this.tokenService.generateRefreshToken({
+        const refreshToken = this._tokenService.generateRefreshToken({
             userId: user.userId!
         });
 

@@ -11,7 +11,7 @@ export class GetActiveEmergencyRequestUseCase
     implements IGetActiveEmergencyRequestUseCase {
 
     constructor(
-        private readonly emergencyRequestRepository: IEmergencyRequestRepository
+        private readonly _emergencyRequestRepository: IEmergencyRequestRepository
     ) {}
 
     async execute(userId: string): Promise<EmergencyRequest | null> {
@@ -23,6 +23,6 @@ export class GetActiveEmergencyRequestUseCase
             );
         }
 
-        return await this.emergencyRequestRepository.findActiveByUserId(userId);
+        return await this._emergencyRequestRepository.findActiveByUserId(userId);
     }
 }

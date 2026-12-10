@@ -26,12 +26,12 @@ export class DiscoverAvailableMechanicsUseCase
     implements IDiscoverAvailableMechanicsUseCase
 {
     constructor(
-        private readonly userRepository: IUserRepository,
-        private readonly vehicleRepository: IVehicleRepository,
-        private readonly mechanicApplicationRepository: IMechanicApplicationRepository,
-        private readonly mechanicScheduleRepository: IMechanicScheduleRepository,
-        private readonly bookingRepository: IBookingRepository,
-        private readonly mechanicCategoryRepository?: IMechanicCategoryRepository
+        private readonly _userRepository: IUserRepository,
+        private readonly _vehicleRepository: IVehicleRepository,
+        private readonly _mechanicApplicationRepository: IMechanicApplicationRepository,
+        private readonly _mechanicScheduleRepository: IMechanicScheduleRepository,
+        private readonly _bookingRepository: IBookingRepository,
+        private readonly _mechanicCategoryRepository?: IMechanicCategoryRepository
     ) {}
 
     async execute(
@@ -53,7 +53,7 @@ export class DiscoverAvailableMechanicsUseCase
             dto.longitude
         );
 
-        const vehicle = await this.vehicleRepository.findById(vehicleId);
+        const vehicle = await this._vehicleRepository.findById(vehicleId);
         if (!vehicle) {
             throw new NotfoundError("Vehicle not found", "VEHICLE_NOT_FOUND");
         }
@@ -64,7 +64,7 @@ export class DiscoverAvailableMechanicsUseCase
             );
         }
 
-        await this.bookingRepository.expireStaleReservations(new Date());
+        await this._bookingRepository.expireStaleReservations(new Date());
 
         const diagnosticsEnabled =
             process.env.NODE_ENV === "development" ||
@@ -72,9 +72,9 @@ export class DiscoverAvailableMechanicsUseCase
 
         // Filter 3: Approved mechanic applications + active categories for specialization matching
         const [approvedApps, categories] = await Promise.all([
-            this.mechanicApplicationRepository.findByStatus("approved"),
-            this.mechanicCategoryRepository
-                ? this.mechanicCategoryRepository.findAll(false)
+            this._mechanicApplicationRepository.findByStatus("approved"),
+            this._mechanicCategoryRepository
+                ? this._mechanicCategoryRepository.findAll(false)
                 : Promise.resolve([]),
         ]);
 
@@ -123,11 +123,11 @@ export class DiscoverAvailableMechanicsUseCase
         }
 
         const [users, schedules, conflictingMechanicIds] = await Promise.all([
-            this.userRepository.findByIds(candidateMechanicIds),
-            this.mechanicScheduleRepository.findActiveByMechanicIds(
+            this._userRepository.findByIds(candidateMechanicIds),
+            this._mechanicScheduleRepository.findActiveByMechanicIds(
                 candidateMechanicIds
             ),
-            this.bookingRepository.findConflictingMechanicIds(
+            this._bookingRepository.findConflictingMechanicIds(
                 candidateMechanicIds,
                 scheduledDate,
                 slot

@@ -12,19 +12,14 @@ import type {
 
 export const useMechanicCategories = () => {
 
-    // Category data
     const [categories, setCategories] = useState<MechanicCategory[]>([]);
 
-    // Loading state
     const [loading, setLoading] = useState<boolean>(false);
 
-    // Error state
     const [error, setError] = useState<string | null>(null);
 
-    // Current filter
     const [includeInactive, setIncludeInactive] = useState<boolean>(true);
 
-    // Fetch all categories
     const fetchCategories = useCallback(async (
         showInactive = true
     ) => {
@@ -45,7 +40,6 @@ export const useMechanicCategories = () => {
 
             setError(message);
 
-            // Allow the page to handle the failure too.
             throw error;
 
         } finally {

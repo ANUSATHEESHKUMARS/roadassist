@@ -4,7 +4,7 @@ import { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import { IUploadEmergencyRequestUploadUseCase } from "../../interfaces/IUploadEmergencyImagesUseCase.js";
 
 export class UploadEmergencyImagesUseCase implements IUploadEmergencyRequestUploadUseCase {
-    constructor(private readonly filestorageService: IFileStorageService) { }
+    constructor(private readonly _filestorageService: IFileStorageService) { }
    async execute(userId: string, files: Express.Multer.File[]): Promise<string[]> {
         if (!userId) {
             throw new UnauthorizedError("Authentication user is required", "AUTHENTICATION_REQUIRED")
@@ -26,7 +26,7 @@ export class UploadEmergencyImagesUseCase implements IUploadEmergencyRequestUplo
                 if (!allowedTypes.includes(file.mimetype)) {
                     throw new ConflictError('Unsupported image type',"UNSUPPORTED_IMAGE_TYPE")
                 }
-                const fileKey = await this.filestorageService.upload(file.buffer,
+                const fileKey = await this._filestorageService.upload(file.buffer,
                     `roadassist/emergency-issue/${userId}`,
                     file.mimetype
                 )
@@ -35,7 +35,7 @@ export class UploadEmergencyImagesUseCase implements IUploadEmergencyRequestUplo
             return uploadedKeys
     }catch(error){
             await Promise.allSettled(
-                uploadedKeys.map(key => this.filestorageService.delete(key))
+                uploadedKeys.map(key => this._filestorageService.delete(key))
             )
             throw error
         }

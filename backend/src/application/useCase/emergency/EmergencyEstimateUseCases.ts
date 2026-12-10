@@ -38,11 +38,11 @@ export class SubmitEmergencyEstimateUseCase
     implements ISubmitEmergencyEstimateUseCase
 {
     constructor(
-        private readonly emergencyRequestRepository: IEmergencyRequestRepository,
-        private readonly inspectionRepository: IEmergencyInspectionRepository,
-        private readonly estimateRepository: IEmergencyEstimateRepository,
-        private readonly transactionManager: ITransactionManager,
-        private readonly notificationService?: IMechanicNotificationService
+        private readonly _emergencyRequestRepository: IEmergencyRequestRepository,
+        private readonly _inspectionRepository: IEmergencyInspectionRepository,
+        private readonly _estimateRepository: IEmergencyEstimateRepository,
+        private readonly _transactionManager: ITransactionManager,
+        private readonly _notificationService?: IMechanicNotificationService
     ) {}
 
     async execute(
@@ -150,7 +150,7 @@ export class SubmitEmergencyEstimateUseCase
             estimatedCompletionMinutes = Math.round(mins);
         }
 
-        const request = await this.emergencyRequestRepository.findById(requestId);
+        const request = await this._emergencyRequestRepository.findById(requestId);
         if (!request) {
             throw new NotfoundError("Emergency request not found");
         }
@@ -164,7 +164,7 @@ export class SubmitEmergencyEstimateUseCase
         }
 
         const inspection =
-            await this.inspectionRepository.findByEmergencyRequestId(requestId);
+            await this._inspectionRepository.findByEmergencyRequestId(requestId);
         if (!inspection || inspection.status !== "completed" || !inspection.id) {
             throw new ConflictError(
                 "Complete vehicle inspection before submitting an estimate",
@@ -172,10 +172,10 @@ export class SubmitEmergencyEstimateUseCase
             );
         }
 
-        const createdEstimate = await this.transactionManager.execute(
+        const createdEstimate = await this._transactionManager.execute(
             async (tx) => {
                 const latest =
-                    await this.estimateRepository.findLatestByEmergencyRequestId(
+                    await this._estimateRepository.findLatestByEmergencyRequestId(
                         requestId,
                         tx
                     );
@@ -194,7 +194,7 @@ export class SubmitEmergencyEstimateUseCase
                         );
                     }
                     if (latest.status === "rejected") {
-                        await this.estimateRepository.markRejectedRevisionsSuperseded(
+                        await this._estimateRepository.markRejectedRevisionsSuperseded(
                             requestId,
                             tx
                         );
@@ -224,12 +224,12 @@ export class SubmitEmergencyEstimateUseCase
                     submittedAt: new Date(),
                 });
 
-                return this.estimateRepository.create(estimate, tx);
+                return this._estimateRepository.create(estimate, tx);
             }
         );
 
-        if (this.notificationService) {
-            await this.notificationService.notifyCustomerRequestUpdated(request, {
+        if (this._notificationService) {
+            await this._notificationService.notifyCustomerRequestUpdated(request, {
                 eventName: "emergency_estimate_updated",
                 extraPayload: { estimate: createdEstimate.toObject() },
             });
