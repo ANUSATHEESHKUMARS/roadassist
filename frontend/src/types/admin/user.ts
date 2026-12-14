@@ -27,6 +27,40 @@ export interface SuperAdminAccount {
     activeRole: PlatformUserRole;
     authProvider: AuthProvider;
     status: UserStatus;
+    isGrandfatheredAdmin?: boolean;
+    adminGrandfatheredAt?: string;
+    adminSuspended?: boolean;
+    adminSuspensionReason?: string;
+    adminSuspendedAt?: string;
+    adminSuspendedBy?: string;
+    adminRestorationReason?: string;
+    adminRestoredAt?: string;
+    adminRestoredBy?: string;
+    subscriptionType?: "grandfathered" | "paid" | "missing";
+    subscriptionEffectiveStatus?:
+        | "grandfathered"
+        | "active"
+        | "expired"
+        | "missing";
+    subscription?: {
+        id: string;
+        planId: string;
+        planCode: string;
+        planName: string;
+        pricePaise: number;
+        durationDays: number;
+        currency: "INR";
+        status: "active" | "expired";
+        startsAt: string;
+        expiresAt: string;
+        remainingDays: number;
+        manualRenewalOnly: true;
+    } | null;
+    effectiveEntitlement?: {
+        entitled: boolean;
+        reasonCode?: string;
+        reason?: string;
+    };
 }
 
 export interface AdminStats {

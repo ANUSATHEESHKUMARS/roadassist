@@ -1,4 +1,41 @@
 import { LoginUserUseCase } from "../application/useCase/auth/LoginUserUseCase.js";
+import { GetAdminApplicationHistoryUseCase } from "../application/useCase/adminApplication/GetAdminApplicationHistoryUseCase.ts";
+import { GetAdminIdentityDocumentAccessUseCase } from "../application/useCase/adminApplication/GetAdminIdentityDocumentAccessUseCase.ts";
+import { GetMyAdminApplicationUseCase } from "../application/useCase/adminApplication/GetMyAdminApplicationUseCase.ts";
+import { SubmitAdminApplicationUseCase } from "../application/useCase/adminApplication/SubmitAdminApplicationUseCase.ts";
+import { UploadAdminIdentityDocumentUseCase } from "../application/useCase/adminApplication/UploadAdminIdentityDocumentUseCase.ts";
+import { WithdrawAdminApplicationUseCase } from "../application/useCase/adminApplication/WithdrawAdminApplicationUseCase.ts";
+import { MongoAdminApplicationRepository } from "../infrastructure/repositories/MongoAdminApplicationRepository.ts";
+import { MongoAdminIdentityDocumentRepository } from "../infrastructure/repositories/MongoAdminIdentityDocumentRepository.ts";
+import { RedisAdminDocumentUploadRateLimiter } from "../infrastructure/services/RedisAdminDocumentUploadRateLimiter.ts";
+import { GetAdminApplicationConfigUseCase } from "../application/useCase/adminApplication/GetAdminApplicationConfigUseCase.ts";
+import { AdminApplicationController } from "../presentation/controllers/AdminApplicationController.ts";
+import { resolveAdminIdentityScanConfig } from "../application/constants/adminApplicationConfig.ts";
+import type { IIdentityDocumentVerificationService } from "../application/contracts/IIdentityDocumentVerificationService.ts";
+import { GuardDutyIdentityDocumentVerificationService } from "../infrastructure/services/GuardDutyIdentityDocumentVerificationService.ts";
+import { ManualIdentityDocumentVerificationService } from "../infrastructure/services/ManualIdentityDocumentVerificationService.ts";
+import { FailClosedIdentityDocumentVerificationService } from "../infrastructure/services/FailClosedIdentityDocumentVerificationService.ts";
+import { ProcessGuardDutyScanResultUseCase } from "../application/useCase/superadmin/adminApplication/ProcessGuardDutyScanResultUseCase.ts";
+import { RescanAdminApplicationDocumentUseCase } from "../application/useCase/superadmin/adminApplication/RescanAdminApplicationDocumentUseCase.ts";
+import { VerifyAdminApplicationIdentityUseCase } from "../application/useCase/superadmin/adminApplication/VerifyAdminApplicationIdentityUseCase.ts";
+import { GuardDutyWebhookController } from "../presentation/controllers/GuardDutyWebhookController.ts";
+import { s3Config } from "../infrastructure/services/s3/s3.Config.js";
+import { ApproveAdminApplicationUseCase } from "../application/useCase/superadmin/adminApplication/ApproveAdminApplicationUseCase.ts";
+import { GetSuperAdminApplicationDetailsUseCase } from "../application/useCase/superadmin/adminApplication/GetSuperAdminApplicationDetailsUseCase.ts";
+import { GetSuperAdminApplicationDocumentAccessUseCase } from "../application/useCase/superadmin/adminApplication/GetSuperAdminApplicationDocumentAccessUseCase.ts";
+import { GetSuperAdminApplicationHistoryUseCase } from "../application/useCase/superadmin/adminApplication/GetSuperAdminApplicationHistoryUseCase.ts";
+import { GetSuperAdminApplicationStatsUseCase } from "../application/useCase/superadmin/adminApplication/GetSuperAdminApplicationStatsUseCase.ts";
+import { GetSuperAdminApplicationsUseCase } from "../application/useCase/superadmin/adminApplication/GetSuperAdminApplicationsUseCase.ts";
+import { RejectAdminApplicationUseCase } from "../application/useCase/superadmin/adminApplication/RejectAdminApplicationUseCase.ts";
+import { SuperAdminApplicationController } from "../presentation/controllers/superadmin/SuperAdminApplicationController.ts";
+import { CreateAdminSubscriptionPlanUseCase } from "../application/useCase/adminSubscription/CreateAdminSubscriptionPlanUseCase.js";
+import { GetActiveAdminSubscriptionPlansUseCase } from "../application/useCase/adminSubscription/GetActiveAdminSubscriptionPlansUseCase.js";
+import { GetAdminSubscriptionPlanByIdUseCase } from "../application/useCase/adminSubscription/GetAdminSubscriptionPlanByIdUseCase.js";
+import { GetAdminSubscriptionPlansUseCase } from "../application/useCase/adminSubscription/GetAdminSubscriptionPlansUseCase.js";
+import { UpdateAdminSubscriptionPlanStatusUseCase } from "../application/useCase/adminSubscription/UpdateAdminSubscriptionPlanStatusUseCase.js";
+import { UpdateAdminSubscriptionPlanUseCase } from "../application/useCase/adminSubscription/UpdateAdminSubscriptionPlanUseCase.js";
+import { MongoAdminSubscriptionPlanRepository } from "../infrastructure/repositories/MongoAdminSubscriptionPlanRepository.js";
+import { AdminSubscriptionPlanController } from "../presentation/controllers/superadmin/AdminSubscriptionPlanController.js";
 import { AdminJobController } from "../presentation/controllers/admin/AdminJobController.js";
 import { ReviewMechanicDocumentController } from "../presentation/controllers/admin/ReviewMechanicDocumentController.js";
 import { ReviewMechanicDocumentUseCase } from "../application/useCase/admin/ReviewMechanicDocumentUseCase.js";
@@ -195,11 +232,59 @@ import {
     GetMechanicWalletDashboardUseCase,
     GetSuperAdminRevenueDashboardUseCase,
 } from "../application/useCase/wallet/WalletDashboardUseCases.js";
-import { WalletDashboardController } from "../presentation/controllers/wallet/WalletDashboardController.js";
+import {
+    WalletDashboardController,
+} from "../presentation/controllers/wallet/WalletDashboardController.js";
+import {
+    resolveCorsAllowedOrigins,
+    resolveCsrfConfig,
+} from "../application/constants/securityConfig.ts";
+import { HmacCsrfTokenService } from "../infrastructure/services/HmacCsrfTokenService.ts";
+import { CsrfSessionContextResolver } from "../infrastructure/services/CsrfSessionContextResolver.ts";
+import { CsrfController } from "../presentation/controllers/CsrfController.ts";
+import { originValidationMiddleware as createOriginValidationMiddleware } from "../presentation/middlewares/originValidationMiddleware.ts";
+import { csrfProtectionMiddleware as createCsrfProtectionMiddleware } from "../presentation/middlewares/csrfProtectionMiddleware.ts";
+import { createSocketAllowRequest } from "../presentation/middlewares/socketOriginValidation.ts";
+import { MongoAdminSubscriptionRepository } from "../infrastructure/repositories/MongoAdminSubscriptionRepository.ts";
+import { MongoAdminSubscriptionPaymentRepository } from "../infrastructure/repositories/MongoAdminSubscriptionPaymentRepository.ts";
+import { AdminSubscriptionEntitlementService } from "../application/services/AdminSubscriptionEntitlementService.ts";
+import { AdminSubscriptionSettlementHelper } from "../application/services/AdminSubscriptionSettlementHelper.ts";
+import { GetMyAdminSubscriptionUseCase } from "../application/useCase/adminSubscription/GetMyAdminSubscriptionUseCase.ts";
+import { GetAdminSubscriptionPaymentsUseCase } from "../application/useCase/adminSubscription/GetAdminSubscriptionPaymentsUseCase.ts";
+import { CreateAdminSubscriptionOrderUseCase } from "../application/useCase/adminSubscription/CreateAdminSubscriptionOrderUseCase.ts";
+import { VerifyAdminSubscriptionPaymentUseCase } from "../application/useCase/adminSubscription/VerifyAdminSubscriptionPaymentUseCase.ts";
+import { CreateAdminSubscriptionRenewalOrderUseCase } from "../application/useCase/adminSubscription/CreateAdminSubscriptionRenewalOrderUseCase.ts";
+import { RecoverAdminSubscriptionPaymentUseCase } from "../application/useCase/adminSubscription/RecoverAdminSubscriptionPaymentUseCase.ts";
+import { GetSuperAdminSubscriptionStatsUseCase } from "../application/useCase/superadmin/GetSuperAdminSubscriptionStatsUseCase.ts";
+import { GetSuperAdminAdminDetailsUseCase } from "../application/useCase/superadmin/GetSuperAdminAdminDetailsUseCase.ts";
+import { GetSuperAdminAdminPaymentsUseCase } from "../application/useCase/superadmin/GetSuperAdminAdminPaymentsUseCase.ts";
+import { SuspendAdminUseCase } from "../application/useCase/superadmin/SuspendAdminUseCase.ts";
+import { RestoreAdminUseCase } from "../application/useCase/superadmin/RestoreAdminUseCase.ts";
+import { GetSuperAdminSubscriptionPaymentsUseCase } from "../application/useCase/superadmin/GetSuperAdminSubscriptionPaymentsUseCase.ts";
+import { GetSuperAdminSubscriptionPaymentDetailsUseCase } from "../application/useCase/superadmin/GetSuperAdminSubscriptionPaymentDetailsUseCase.ts";
+import { AdminSubscriptionController } from "../presentation/controllers/adminSubscription/AdminSubscriptionController.ts";
+import { adminEntitlementMiddleware } from "../presentation/middlewares/adminEntitlementMiddleware.ts";
 
 // ─── Infrastructure Layer (Repositories & Services) ─────────────────────────
 
 export const userRepository = new MongoUserRepository();
+
+const adminSubscriptionRepository = new MongoAdminSubscriptionRepository();
+const adminSubscriptionPaymentRepository =
+    new MongoAdminSubscriptionPaymentRepository();
+const adminApplicationRepository = new MongoAdminApplicationRepository();
+const adminIdentityDocumentRepository =
+    new MongoAdminIdentityDocumentRepository();
+const adminSubscriptionPlanRepository =
+    new MongoAdminSubscriptionPlanRepository();
+
+export const adminSubscriptionEntitlementService =
+    new AdminSubscriptionEntitlementService(
+        userRepository,
+        adminSubscriptionRepository
+    );
+
+
 
 const passwordHasher = new BcryptPasswordHasher();
 
@@ -267,12 +352,7 @@ const removeVehicleUseCase = new DeleteVehicleUseCase(vehiceRepository)
 const logger = new Logger()
 
 
-const superAdminRepository = new MongoSuperAdminRepository()
-
-const getAdminUseCase = new GetAdminUseCase(superAdminRepository)
-
-
-export const superAdminController = new SuperAdminController(getAdminUseCase)
+const superAdminRepository = new MongoSuperAdminRepository();
 
 export const createVehicleController = new CreateVehicleController(createVehicleUseCase,
     getVehicleUseCase,
@@ -295,7 +375,14 @@ const getUserUseCase = new GetUserUseCase(adminUserRepository)
 
 const getCurrentUserUseCase = new GetCurrentUserUseCase(userRepository)
 
-const blockUserUseCase = new BlockUserUseCase(userRepository)
+export const adminJobMonitorNotifier = new SocketAdminJobMonitorNotifier();
+
+export const adminEntitlement = adminEntitlementMiddleware(
+    adminSubscriptionEntitlementService,
+    adminJobMonitorNotifier
+);
+
+const blockUserUseCase = new BlockUserUseCase(userRepository, adminJobMonitorNotifier)
 
 const unblockUserCase = new UnblockUserUseCase(userRepository)
 
@@ -400,7 +487,6 @@ const emergencyPaymentRepository = new MongoEmergencyPaymentRepository();
 const emergencyRepairRepository = new MongoEmergencyRepairRepository();
 const emergencyServiceReportRepository = new MongoEmergencyServiceReportRepository();
 
-const adminJobMonitorNotifier = new SocketAdminJobMonitorNotifier();
 const emergencyNotificationService = new SocketMechanicNotificationService(
     undefined,
     adminJobMonitorNotifier
@@ -470,7 +556,11 @@ export const mechanicApplicationController = new MechanicApplicationController(
 
 export const uploadMediaController = new UploadMediaController(uploadMediaUseCase, getMediaUseCase, deleteMediaUseCase, s3StorageService)
 
-const switchActiveRoleUseCase = new SwitchActiveRoleUseCase(userRepository)
+const switchActiveRoleUseCase = new SwitchActiveRoleUseCase(
+    userRepository,
+    adminJobMonitorNotifier,
+    adminSubscriptionEntitlementService
+)
 
 const refreshTokenUseCase = new RefreshTokenUseCase(userRepository, tokenService)
 
@@ -733,6 +823,12 @@ const completeRepairUseCase = new CompleteEmergencyRepairUseCase(
         emergencyPaymentRepository,
         serviceReportRepository: emergencyServiceReportRepository,
         fileStorageService: s3StorageService,
+    },
+    {
+        emergencyPaymentRepository,
+        emergencyAllocationRepository: emergencyPaymentAllocationRepository,
+        walletRepository,
+        walletTransactionRepository,
     }
 )
 
@@ -836,13 +932,72 @@ const verifyPaymentUseCase = new VerifyPaymentUseCase(
     paymentSettlementHelper
 )
 
+const adminSubscriptionSettlementHelper =
+    new AdminSubscriptionSettlementHelper(
+        adminSubscriptionRepository,
+        adminSubscriptionPaymentRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        userRepository,
+        transactionMapper,
+        walletRepository,
+        walletTransactionRepository
+    );
+
+export const adminSubscriptionController = new AdminSubscriptionController(
+    new GetMyAdminSubscriptionUseCase(
+        userRepository,
+        adminSubscriptionRepository,
+        adminSubscriptionPaymentRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        adminSubscriptionEntitlementService
+    ),
+    new GetAdminSubscriptionPaymentsUseCase(
+        userRepository,
+        adminSubscriptionPaymentRepository
+    ),
+    new CreateAdminSubscriptionOrderUseCase(
+        userRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        adminSubscriptionPlanRepository,
+        adminSubscriptionRepository,
+        adminSubscriptionPaymentRepository,
+        razorpayService,
+        adminSubscriptionEntitlementService,
+        logger
+    ),
+    new VerifyAdminSubscriptionPaymentUseCase(
+        adminSubscriptionPaymentRepository,
+        razorpayService,
+        adminSubscriptionSettlementHelper
+    ),
+    new CreateAdminSubscriptionRenewalOrderUseCase(
+        userRepository,
+        adminSubscriptionPlanRepository,
+        adminSubscriptionRepository,
+        adminSubscriptionPaymentRepository,
+        razorpayService,
+        adminSubscriptionEntitlementService,
+        logger
+    ),
+    new RecoverAdminSubscriptionPaymentUseCase(
+        adminSubscriptionPaymentRepository,
+        razorpayService,
+        adminSubscriptionSettlementHelper
+    )
+);
+
 const handlePaymentWebhookUseCase = new HandlePaymentWebhookUseCase(
     bookingRepository,
     paymentRepository,
     razorpayService,
     paymentSettlementHelper,
     emergencyPaymentRepository,
-    emergencyPaymentSettlementHelper
+    emergencyPaymentSettlementHelper,
+    adminSubscriptionPaymentRepository,
+    adminSubscriptionSettlementHelper
 )
 
 const getBookingStatusUseCase = new GetBookingStatusUseCase(
@@ -1074,6 +1229,316 @@ export const adminJobController = new AdminJobController(
     getAdminJobDetailsUseCase,
     getAdminEmergencyServiceReportUseCase,
     getAdminEmergencyLiveLocationUseCase
+);
+
+const createAdminSubscriptionPlanUseCase =
+    new CreateAdminSubscriptionPlanUseCase(adminSubscriptionPlanRepository);
+
+const updateAdminSubscriptionPlanUseCase =
+    new UpdateAdminSubscriptionPlanUseCase(adminSubscriptionPlanRepository);
+
+const updateAdminSubscriptionPlanStatusUseCase =
+    new UpdateAdminSubscriptionPlanStatusUseCase(
+        adminSubscriptionPlanRepository
+    );
+
+const getAdminSubscriptionPlansUseCase = new GetAdminSubscriptionPlansUseCase(
+    adminSubscriptionPlanRepository
+);
+
+const getAdminSubscriptionPlanByIdUseCase =
+    new GetAdminSubscriptionPlanByIdUseCase(adminSubscriptionPlanRepository);
+
+const getActiveAdminSubscriptionPlansUseCase =
+    new GetActiveAdminSubscriptionPlansUseCase(
+        adminSubscriptionPlanRepository
+    );
+
+export const adminSubscriptionPlanController =
+    new AdminSubscriptionPlanController(
+        createAdminSubscriptionPlanUseCase,
+        updateAdminSubscriptionPlanUseCase,
+        updateAdminSubscriptionPlanStatusUseCase,
+        getAdminSubscriptionPlansUseCase,
+        getAdminSubscriptionPlanByIdUseCase,
+        getActiveAdminSubscriptionPlansUseCase
+    );
+
+const adminDocumentUploadRateLimiter = new RedisAdminDocumentUploadRateLimiter(
+    undefined,
+    logger
+);
+
+const uploadAdminIdentityDocumentUseCase =
+    new UploadAdminIdentityDocumentUseCase(
+        userRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        s3StorageService,
+        adminDocumentUploadRateLimiter,
+        logger
+    );
+
+const submitAdminApplicationUseCase = new SubmitAdminApplicationUseCase(
+    userRepository,
+    adminApplicationRepository,
+    adminIdentityDocumentRepository,
+    transactionMapper
+);
+
+const getMyAdminApplicationUseCase = new GetMyAdminApplicationUseCase(
+    userRepository,
+    adminApplicationRepository,
+    adminIdentityDocumentRepository
+);
+
+const getAdminApplicationHistoryUseCase =
+    new GetAdminApplicationHistoryUseCase(
+        userRepository,
+        adminApplicationRepository
+    );
+
+const withdrawAdminApplicationUseCase = new WithdrawAdminApplicationUseCase(
+    userRepository,
+    adminApplicationRepository
+);
+
+const adminIdentityScanConfig = resolveAdminIdentityScanConfig();
+
+export const identityDocumentVerificationService: IIdentityDocumentVerificationService =
+    adminIdentityScanConfig.provider === "guardduty"
+        ? new GuardDutyIdentityDocumentVerificationService(
+              adminIdentityDocumentRepository,
+              s3StorageService,
+              {
+                  documentUrlTtlSeconds:
+                      adminIdentityScanConfig.documentUrlTtlSeconds,
+                  allowS3TagSync: adminIdentityScanConfig.allowS3TagSync,
+              }
+          )
+        : adminIdentityScanConfig.provider === "manual"
+          ? new ManualIdentityDocumentVerificationService(s3StorageService, {
+                documentUrlTtlSeconds:
+                    adminIdentityScanConfig.documentUrlTtlSeconds,
+            })
+          : new FailClosedIdentityDocumentVerificationService();
+
+const getAdminIdentityDocumentAccessUseCase =
+    new GetAdminIdentityDocumentAccessUseCase(
+        userRepository,
+        adminIdentityDocumentRepository,
+        s3StorageService,
+        undefined,
+        identityDocumentVerificationService
+    );
+
+const getAdminApplicationConfigUseCase =
+    new GetAdminApplicationConfigUseCase(userRepository);
+
+export const adminApplicationController = new AdminApplicationController(
+    uploadAdminIdentityDocumentUseCase,
+    submitAdminApplicationUseCase,
+    getMyAdminApplicationUseCase,
+    getAdminApplicationHistoryUseCase,
+    withdrawAdminApplicationUseCase,
+    getAdminIdentityDocumentAccessUseCase,
+    getAdminApplicationConfigUseCase
+);
+
+const csrfSecurityConfig = resolveCsrfConfig();
+
+export const corsAllowedOrigins = resolveCorsAllowedOrigins();
+
+export const csrfTokenService = new HmacCsrfTokenService(
+    csrfSecurityConfig.secret,
+    csrfSecurityConfig.ttlSeconds
+);
+
+export const csrfSessionContextResolver = new CsrfSessionContextResolver(
+    tokenService,
+    csrfSecurityConfig.isProduction
+);
+
+export const csrfController = new CsrfController(
+    csrfTokenService,
+    csrfSessionContextResolver,
+    cookieService,
+    corsAllowedOrigins,
+    csrfSecurityConfig.ttlSeconds * 1000,
+    csrfSecurityConfig.isProduction
+);
+
+export const originValidationMiddleware =
+    createOriginValidationMiddleware(corsAllowedOrigins);
+
+export const csrfProtectionMiddleware = createCsrfProtectionMiddleware(
+    csrfTokenService,
+    csrfSessionContextResolver
+);
+
+export const socketAllowRequest =
+    createSocketAllowRequest(corsAllowedOrigins);
+
+const getSuperAdminApplicationsUseCase =
+    new GetSuperAdminApplicationsUseCase(
+        userRepository,
+        adminApplicationRepository
+    );
+
+const getSuperAdminApplicationStatsUseCase =
+    new GetSuperAdminApplicationStatsUseCase(
+        userRepository,
+        adminApplicationRepository
+    );
+
+const getSuperAdminApplicationDetailsUseCase =
+    new GetSuperAdminApplicationDetailsUseCase(
+        userRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        identityDocumentVerificationService
+    );
+
+const getSuperAdminApplicationHistoryUseCase =
+    new GetSuperAdminApplicationHistoryUseCase(
+        userRepository,
+        adminApplicationRepository
+    );
+
+const getSuperAdminApplicationDocumentAccessUseCase =
+    new GetSuperAdminApplicationDocumentAccessUseCase(
+        userRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        identityDocumentVerificationService
+    );
+
+const approveAdminApplicationUseCase = new ApproveAdminApplicationUseCase(
+    userRepository,
+    adminApplicationRepository,
+    adminIdentityDocumentRepository,
+    identityDocumentVerificationService
+);
+
+const rejectAdminApplicationUseCase = new RejectAdminApplicationUseCase(
+    userRepository,
+    adminApplicationRepository
+);
+
+const verifyAdminApplicationIdentityUseCase =
+    new VerifyAdminApplicationIdentityUseCase(
+        userRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        identityDocumentVerificationService
+    );
+
+const rescanAdminApplicationDocumentUseCase =
+    new RescanAdminApplicationDocumentUseCase(
+        userRepository,
+        adminApplicationRepository,
+        adminIdentityDocumentRepository,
+        s3StorageService,
+        adminIdentityScanConfig.provider === "guardduty"
+    );
+
+const processGuardDutyScanResultUseCase =
+    new ProcessGuardDutyScanResultUseCase(adminIdentityDocumentRepository, {
+        ...(adminIdentityScanConfig.guardDutyWebhookSecret
+            ? { webhookSecret: adminIdentityScanConfig.guardDutyWebhookSecret }
+            : {}),
+        expectedBucketName: s3Config.bucketName,
+        expectedRegion: s3Config.region,
+        ...(adminIdentityScanConfig.expectedAwsAccountId
+            ? {
+                  expectedAwsAccountId:
+                      adminIdentityScanConfig.expectedAwsAccountId,
+              }
+            : {}),
+    });
+
+export const guardDutyWebhookController = new GuardDutyWebhookController(
+    processGuardDutyScanResultUseCase
+);
+
+export const superAdminApplicationController =
+    new SuperAdminApplicationController(
+        getSuperAdminApplicationsUseCase,
+        getSuperAdminApplicationStatsUseCase,
+        getSuperAdminApplicationDetailsUseCase,
+        getSuperAdminApplicationHistoryUseCase,
+        getSuperAdminApplicationDocumentAccessUseCase,
+        approveAdminApplicationUseCase,
+        rejectAdminApplicationUseCase,
+        verifyAdminApplicationIdentityUseCase,
+        rescanAdminApplicationDocumentUseCase
+    );
+
+const getAdminUseCase = new GetAdminUseCase(
+    superAdminRepository,
+    userRepository,
+    adminSubscriptionEntitlementService
+);
+
+const getSuperAdminSubscriptionStatsUseCase =
+    new GetSuperAdminSubscriptionStatsUseCase(
+        userRepository,
+        superAdminRepository,
+        adminSubscriptionPaymentRepository,
+        walletRepository,
+        walletTransactionRepository
+    );
+
+const getSuperAdminAdminDetailsUseCase =
+    new GetSuperAdminAdminDetailsUseCase(
+        userRepository,
+        superAdminRepository,
+        adminSubscriptionPaymentRepository,
+        adminSubscriptionEntitlementService
+    );
+
+const getSuperAdminAdminPaymentsUseCase =
+    new GetSuperAdminAdminPaymentsUseCase(
+        userRepository,
+        adminSubscriptionPaymentRepository
+    );
+
+const suspendAdminUseCase = new SuspendAdminUseCase(
+    userRepository,
+    adminSubscriptionRepository,
+    adminSubscriptionPaymentRepository,
+    adminSubscriptionEntitlementService,
+    adminJobMonitorNotifier
+);
+
+const restoreAdminUseCase = new RestoreAdminUseCase(
+    userRepository,
+    adminSubscriptionRepository,
+    adminSubscriptionPaymentRepository,
+    adminSubscriptionEntitlementService
+);
+
+const getSuperAdminSubscriptionPaymentsUseCase =
+    new GetSuperAdminSubscriptionPaymentsUseCase(
+        userRepository,
+        adminSubscriptionPaymentRepository
+    );
+
+const getSuperAdminSubscriptionPaymentDetailsUseCase =
+    new GetSuperAdminSubscriptionPaymentDetailsUseCase(
+        userRepository,
+        adminSubscriptionPaymentRepository
+    );
+
+export const superAdminController = new SuperAdminController(
+    getAdminUseCase,
+    getSuperAdminSubscriptionStatsUseCase,
+    getSuperAdminAdminDetailsUseCase,
+    getSuperAdminAdminPaymentsUseCase,
+    suspendAdminUseCase,
+    restoreAdminUseCase,
+    getSuperAdminSubscriptionPaymentsUseCase,
+    getSuperAdminSubscriptionPaymentDetailsUseCase
 );
 
 

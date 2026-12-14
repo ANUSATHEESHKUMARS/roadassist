@@ -1,4 +1,5 @@
 
+import crypto from "node:crypto";
 import { IUserRepository } from "../../../domain/repositories/IUserRepository.js";
 import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
@@ -68,15 +69,19 @@ export class LoginUserUseCase implements ILoginUserUserCase {
             );
         }
 
+        const sid = crypto.randomBytes(32).toString("base64url");
+
         const accessToken = this._tokenService.generateAccessToken({
             userId: user.userId!,
             email: user.email,
             roles: user.roles,
-            activeRole: user.activeRole
+            activeRole: user.activeRole,
+            sid
         });
 
         const refreshToken = this._tokenService.generateRefreshToken({
-            userId: user.userId!
+            userId: user.userId!,
+            sid
         });
 
         return {

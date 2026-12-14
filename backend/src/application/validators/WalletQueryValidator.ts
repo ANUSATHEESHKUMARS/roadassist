@@ -1,7 +1,9 @@
-import type {
-    WalletBalanceBucket,
-    WalletTransactionDirection,
-    WalletTransactionType,
+import {
+    WALLET_TRANSACTION_DIRECTIONS,
+    WALLET_TRANSACTION_TYPES,
+    type WalletBalanceBucket,
+    type WalletTransactionDirection,
+    type WalletTransactionType,
 } from "../../domain/User/Types/WalletTypes.js";
 import { BadRequest } from "../../shared/errors/BadRequestError.js";
 import {
@@ -15,18 +17,13 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
-const ALLOWED_TRANSACTION_TYPES: ReadonlySet<WalletTransactionType> = new Set([
-    "BOOKING_EARNING_PENDING",
-    "BOOKING_EARNING_RELEASED",
-    "PLATFORM_REVENUE_CREDITED",
-    "REFUND_ADJUSTMENT",
-    "REVERSAL_ADJUSTMENT",
-]);
+const ALLOWED_TRANSACTION_TYPES: ReadonlySet<WalletTransactionType> = new Set(
+    WALLET_TRANSACTION_TYPES
+);
 
-const ALLOWED_DIRECTIONS: ReadonlySet<WalletTransactionDirection> = new Set([
-    "credit",
-    "debit",
-]);
+const ALLOWED_DIRECTIONS: ReadonlySet<WalletTransactionDirection> = new Set(
+    WALLET_TRANSACTION_DIRECTIONS
+);
 
 const ALLOWED_BALANCE_BUCKETS: ReadonlySet<WalletBalanceBucket> = new Set([
     "pending",

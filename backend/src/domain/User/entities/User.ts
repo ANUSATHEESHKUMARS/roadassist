@@ -11,7 +11,16 @@ export class User {
         public googleId?:string,
         public authProvider:AuthProvider = "LOCAL",
         public status : AccountStatus ="active",
-        public activeRole:UserRole = "user"
+        public activeRole:UserRole = "user",
+        public isGrandfatheredAdmin: boolean = false,
+        public adminGrandfatheredAt?: Date,
+        public adminSuspended: boolean = false,
+        public adminSuspensionReason?: string,
+        public adminSuspendedAt?: Date,
+        public adminSuspendedBy?: string,
+        public adminRestorationReason?: string,
+        public adminRestoredAt?: Date,
+        public adminRestoredBy?: string
     
     ) {}
 

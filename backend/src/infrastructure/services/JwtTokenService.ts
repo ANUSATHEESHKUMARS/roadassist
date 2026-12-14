@@ -9,7 +9,8 @@ export class JwtTokenService implements ITokenService {
         return jwt.sign(
             payload,
             process.env.ACCESS_TOKEN_SECRET_KEY!,{
-                expiresIn : "15m"
+                expiresIn : "15m",
+                algorithm: "HS256"
             }
         )
     }
@@ -18,7 +19,8 @@ export class JwtTokenService implements ITokenService {
             payload ,
             process.env.REFRESH_TOKEN_SECRET_KEY!,
             {
-                expiresIn : "7d"
+                expiresIn : "7d",
+                algorithm: "HS256"
             }
         )
     }
@@ -26,12 +28,18 @@ export class JwtTokenService implements ITokenService {
         return jwt.verify(
             token,
             process.env.ACCESS_TOKEN_SECRET_KEY!,
+            {
+                algorithms: ["HS256"]
+            }
         )as TokenPayload
     }
     verifyRefreshToken(token: string): RefreshTokenPayload {
         return jwt.verify(
             token,
-            process.env.REFRESH_TOKEN_SECRET_KEY!
+            process.env.REFRESH_TOKEN_SECRET_KEY!,
+            {
+                algorithms: ["HS256"]
+            }
         )as RefreshTokenPayload
     }
 }

@@ -53,7 +53,27 @@ export class UpdateVehicleUseCase implements IUpdateVehicelUseCase {
         }
 
         const vehicleDataToUpdate: Partial<Vehicle> = {
-            ...updateData,
+            ...(updateData.registrationNumber !== undefined && {
+                registrationNumber: updateData.registrationNumber,
+            }),
+            ...(updateData.brand !== undefined && {
+                brand: updateData.brand,
+            }),
+            ...(updateData.vehicleType !== undefined && {
+                vehicleType: updateData.vehicleType,
+            }),
+            ...(updateData.model !== undefined && {
+                model: updateData.model,
+            }),
+            ...(updateData.year !== undefined && {
+                year: updateData.year,
+            }),
+            ...(updateData.fuelType !== undefined && {
+                fuelType: updateData.fuelType,
+            }),
+            ...(updateData.color !== undefined && {
+                color: updateData.color,
+            }),
             vehicleImage: vehicleImageUrl,
             insuranceCertificateImage: insuranceCertificateImageUrl,
             pucCertificateImage: pucCertificateImageUrl

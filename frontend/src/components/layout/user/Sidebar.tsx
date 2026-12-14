@@ -9,6 +9,7 @@ import {
   Settings,
   LogOut,
   Wrench,
+  ShieldCheck,
 } from "lucide-react";
 
 const mainNavItems = [
@@ -31,6 +32,11 @@ const mainNavItems = [
     label: "Become a Mechanic",
     icon: Wrench,
     path: "/mechanic/onboarding",
+  },
+  {
+    label: "Admin Access & Subscription",
+    icon: ShieldCheck,
+    path: "/user/admin-application",
   },
 ];
 

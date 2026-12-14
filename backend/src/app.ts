@@ -1,5 +1,12 @@
 
-import { authcontroller, verifyotpcontroller } from './di/container.js';
+import {
+    authcontroller,
+    corsAllowedOrigins,
+    csrfProtectionMiddleware,
+    originValidationMiddleware,
+    verifyotpcontroller,
+} from './di/container.js';
+import { parseStrictOrigin } from './application/constants/securityConfig.ts';
 import { errorHandlingMiddleware } from './presentation/middlewares/ErrorHandlingMiddleware.js';
 import createRoutes from './presentation/routes/index.js';
 import express from 'express';
@@ -8,6 +15,8 @@ import vehilceRouter from './presentation/routes/vehicleRoutes.js';
 import cors from 'cors';
 import adminRouter from './presentation/routes/adminRoutes.js';
 import superadminRouter from './presentation/routes/superAdminRoutes.js';
+import adminSubscriptionPlanRouter from './presentation/routes/adminSubscriptionPlanRoutes.js';
+import adminApplicationRouter from './presentation/routes/adminApplicationRoutes.ts';
 import mediaRouter from './presentation/routes/mediaRoutes.js';
 import mechanicRouter from './presentation/routes/mechanicRoutes.js';
 
@@ -15,6 +24,7 @@ import { createEmergencyRequestRouter } from './presentation/routes/emergencyReq
 import { CreateEmergencyRequestController } from './presentation/controllers/EmergencyRequestController.js';
 import sceduleRouter from './presentation/routes/sceduleRoute.js';
 import bookingRouter from './presentation/routes/bookingRoutes.js';
+import webhookRouter from './presentation/routes/webhookRoutes.ts';
 
 export function createApp(
     createEmergencyRequestController: CreateEmergencyRequestController
@@ -34,9 +44,25 @@ export function createApp(
     app.use(cookieParser());
 
     app.use(cors({
-        origin: "http://localhost:5173",
-        credentials: true
+        origin: (origin, callback) => {
+            if (!origin) {
+                callback(null, false);
+                return;
+            }
+            const parsedOrigin = parseStrictOrigin(origin);
+            if (parsedOrigin && corsAllowedOrigins.has(parsedOrigin)) {
+                callback(null, true);
+                return;
+            }
+            callback(null, false);
+        },
+        credentials: true,
+        methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
     }));
+
+    app.use(originValidationMiddleware);
+    app.use(csrfProtectionMiddleware);
 
     app.get('/', (req, res) => {
         res.status(200).json({
@@ -48,6 +74,8 @@ export function createApp(
     app.use('/api/admin', adminRouter);
     app.use('/api/vehicle', vehilceRouter);
     app.use('/api/superadmin', superadminRouter);
+    app.use('/api/admin-subscriptions', adminSubscriptionPlanRouter);
+    app.use('/api/admin-applications', adminApplicationRouter);
     app.use('/api/media', mediaRouter);
     app.use('/api/mechanic', mechanicRouter);
     app.use("/api/mechanic/schedule", sceduleRouter);
@@ -56,6 +84,7 @@ export function createApp(
         '/api/emergency-requests',
         createEmergencyRequestRouter(createEmergencyRequestController)
     );
+    app.use('/api/webhooks', webhookRouter);
 
 
     app.use(errorHandlingMiddleware);

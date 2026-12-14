@@ -13,6 +13,18 @@ const SUPER_ADMIN_TRANSACTION_TYPES: TransactionTypeOption[] = [
         value: "PLATFORM_REVENUE_CREDITED",
         label: "Settled Platform Revenue",
     },
+    {
+        value: "EMERGENCY_EARNING_PENDING",
+        label: "Emergency Pending Credit",
+    },
+    {
+        value: "EMERGENCY_PLATFORM_REVENUE_CREDITED",
+        label: "Emergency Platform Revenue",
+    },
+    {
+        value: "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
+        label: "Admin Subscription Revenue",
+    },
 ];
 
 export const SuperAdminRevenuePage: React.FC = () => {
@@ -25,7 +37,7 @@ export const SuperAdminRevenuePage: React.FC = () => {
         <div className="space-y-6">
             <WalletDashboardView
                 title="Platform Revenue"
-                subtitle="Dedicated Platform Revenue Account (₹60 per ₹800 scheduled booking) tracked across pending and settled bookings."
+                subtitle="Dedicated Platform Revenue Account tracked across scheduled bookings, emergency requests, and Admin subscriptions."
                 accountBadgeLabel={
                     dashboard.summary?.ownerKey ?? "SYSTEM:PLATFORM_REVENUE"
                 }

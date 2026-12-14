@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
-import { Users, TrendingUp } from "lucide-react";
+import { Users, TrendingUp, ShieldCheck, Layers, CreditCard } from "lucide-react";
 
 import Sidebar from "@/components/layout/super/Sidebar";
 import Header from "@/components/layout/super/Header";
@@ -25,6 +25,21 @@ const SuperAdminLayout = () => {
             title: "Admin Management",
             href: "/superadmin/admins",
             icon: Users,
+        },
+        {
+            title: "Admin Applications",
+            href: "/superadmin/admin-applications",
+            icon: ShieldCheck,
+        },
+        {
+            title: "Subscription Plans",
+            href: "/superadmin/subscription-plans",
+            icon: Layers,
+        },
+        {
+            title: "Subscription Payments",
+            href: "/superadmin/subscription-payments",
+            icon: CreditCard,
         },
         {
             title: "Platform Revenue",

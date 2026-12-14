@@ -1,6 +1,11 @@
-import { IUserRepository } from "../../domain/repositories/IUserRepository.js";
+import { Types } from "mongoose";
+import {
+    IUserRepository,
+    type RestoreAdminAccessParams,
+    type SuspendAdminAccessParams,
+} from "../../domain/repositories/IUserRepository.ts";
 import { UserModel } from "../databases/models/UserModel.js";
-import { User, UserRole, AuthProvider, AccountStatus } from "../../domain/User/entities/User.js";
+import { User, UserRole, AuthProvider, AccountStatus } from "../../domain/User/entities/User.ts";
 import { UserMapper } from "../../application/mappers/UserMapper.js";
 import { ITransactionContext } from "../databases/interface/ITransactionContext.js";
 import { MongoTransactionContext } from "../databases/MongoTransactionContext.js";
@@ -63,7 +68,8 @@ export class MongoUserRepository implements IUserRepository {
          fullName: data.fullName,
          email: data.email,
          roles: ["user"],
-         activeRole:"user",
+         activeRole: "user",
+         status: "active",
          googleId: data.googleId,
          authProvider: "GOOGLE"
       })
@@ -168,6 +174,66 @@ export class MongoUserRepository implements IUserRepository {
          .exec();
 
       return documents.map((doc) => doc._id.toString());
+   }
+
+   async suspendAdminAccess(
+      params: SuspendAdminAccessParams
+   ): Promise<User | null> {
+      if (!Types.ObjectId.isValid(params.userId) || !Types.ObjectId.isValid(params.actorId)) {
+         return null;
+      }
+
+      const setFields: Record<string, unknown> = {
+         adminSuspended: true,
+         adminSuspensionReason: params.reason,
+         adminSuspendedAt: params.now,
+         adminSuspendedBy: new Types.ObjectId(params.actorId),
+      };
+
+      if (params.fallbackActiveRole) {
+         setFields.activeRole = params.fallbackActiveRole;
+      }
+
+      const updated = await UserModel.findOneAndUpdate(
+         {
+            _id: new Types.ObjectId(params.userId),
+            roles: params.fallbackActiveRole
+               ? { $all: ["admin", params.fallbackActiveRole] }
+               : "admin",
+            adminSuspended: { $ne: true },
+         },
+         { $set: setFields },
+         { new: true, runValidators: true }
+      ).exec();
+
+      return updated ? UserMapper.toDomain(updated) : null;
+   }
+
+   async restoreAdminAccess(
+      params: RestoreAdminAccessParams
+   ): Promise<User | null> {
+      if (!Types.ObjectId.isValid(params.userId) || !Types.ObjectId.isValid(params.actorId)) {
+         return null;
+      }
+
+      const updated = await UserModel.findOneAndUpdate(
+         {
+            _id: new Types.ObjectId(params.userId),
+            roles: "admin",
+            adminSuspended: true,
+         },
+         {
+            $set: {
+               adminSuspended: false,
+               adminRestorationReason: params.reason,
+               adminRestoredAt: params.now,
+               adminRestoredBy: new Types.ObjectId(params.actorId),
+            },
+         },
+         { new: true, runValidators: true }
+      ).exec();
+
+      return updated ? UserMapper.toDomain(updated) : null;
    }
 }
 

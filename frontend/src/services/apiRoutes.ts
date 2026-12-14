@@ -8,6 +8,8 @@ const API_ROUTES = {
     RESEND_OTP: "/auth/resend",
     CURRENT_USER: "/auth/me",
     LOGOUT: "/auth/logout",
+    REFRESH: "/auth/refresh",
+    CSRF_TOKEN: "/auth/csrf-token",
     FORGOT_PASSWORD: "/auth/forget-password",
     VERIFY_RESET_OTP: "/auth/verify-reset-otp",
     RESET_PASSWORD: "/auth/reset-password",
@@ -15,6 +17,24 @@ const API_ROUTES = {
 
   USER: {
     PROFILE: "/user/profile",
+    ADMIN_APPLICATIONS: {
+      CONFIG: "/admin-applications/config",
+      UPLOAD_DOCUMENT: "/admin-applications/documents",
+      SUBMIT: "/admin-applications",
+      ME: "/admin-applications/me",
+      HISTORY: "/admin-applications/history",
+      WITHDRAW: (applicationId: string) =>
+        `/admin-applications/${encodeURIComponent(applicationId)}/withdraw`,
+    },
+    ADMIN_SUBSCRIPTIONS: {
+      PLANS: "/admin-subscriptions/plans",
+      ME: "/admin-subscriptions/me",
+      PAYMENTS: "/admin-subscriptions/payments",
+      PAYMENT_ORDER: "/admin-subscriptions/payment-order",
+      RENEWAL_ORDER: "/admin-subscriptions/renewal-order",
+      VERIFY_PAYMENT: "/admin-subscriptions/verify-payment",
+      CHECK_PAYMENT_STATUS: "/admin-subscriptions/check-payment-status",
+    },
   },
 
   VEHICLE: {
@@ -158,6 +178,48 @@ const API_ROUTES = {
   },
   SUPERADMIN: {
     ADMINS: "/superadmin/admins",
+    ADMIN_STATS: "/superadmin/admins/stats",
+    ADMIN_DETAILS: (adminId: string) =>
+      `/superadmin/admins/${encodeURIComponent(adminId)}`,
+    ADMIN_PAYMENTS: (adminId: string) =>
+      `/superadmin/admins/${encodeURIComponent(adminId)}/payments`,
+    ADMIN_SUSPEND: (adminId: string) =>
+      `/superadmin/admins/${encodeURIComponent(adminId)}/suspend`,
+    ADMIN_RESTORE: (adminId: string) =>
+      `/superadmin/admins/${encodeURIComponent(adminId)}/restore`,
+    SUBSCRIPTION_PLANS: {
+      LIST: "/superadmin/subscription-plans",
+      CREATE: "/superadmin/subscription-plans",
+      DETAILS: (planId: string) =>
+        `/superadmin/subscription-plans/${encodeURIComponent(planId)}`,
+      UPDATE: (planId: string) =>
+        `/superadmin/subscription-plans/${encodeURIComponent(planId)}`,
+      STATUS: (planId: string) =>
+        `/superadmin/subscription-plans/${encodeURIComponent(planId)}/status`,
+    },
+    SUBSCRIPTION_PAYMENTS: {
+      LIST: "/superadmin/subscription-payments",
+      DETAILS: (paymentId: string) =>
+        `/superadmin/subscription-payments/${encodeURIComponent(paymentId)}`,
+    },
+    ADMIN_APPLICATIONS: {
+      LIST: "/superadmin/admin-applications",
+      STATS: "/superadmin/admin-applications/stats",
+      DETAILS: (applicationId: string) =>
+        `/superadmin/admin-applications/${encodeURIComponent(applicationId)}`,
+      HISTORY: (applicationId: string) =>
+        `/superadmin/admin-applications/${encodeURIComponent(applicationId)}/history`,
+      DOCUMENT: (applicationId: string) =>
+        `/superadmin/admin-applications/${encodeURIComponent(applicationId)}/document`,
+      IDENTITY_VERIFICATION: (applicationId: string) =>
+        `/superadmin/admin-applications/${encodeURIComponent(applicationId)}/identity-verification`,
+      RESCAN_DOCUMENT: (applicationId: string) =>
+        `/superadmin/admin-applications/${encodeURIComponent(applicationId)}/document/rescan`,
+      APPROVE: (applicationId: string) =>
+        `/superadmin/admin-applications/${encodeURIComponent(applicationId)}/approve`,
+      REJECT: (applicationId: string) =>
+        `/superadmin/admin-applications/${encodeURIComponent(applicationId)}/reject`,
+    },
     PLATFORM_REVENUE: {
       WALLET: "/superadmin/platform-revenue/wallet",
       TRANSACTIONS: "/superadmin/platform-revenue/wallet/transactions",

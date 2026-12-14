@@ -30,6 +30,11 @@ export interface WalletCompletedEarningsSummary {
     completedBookingsCount: number;
 }
 
+export interface SubscriptionRevenueSummary {
+    grossRevenuePaise: number;
+    entriesCount: number;
+}
+
 /**
  * Segregated query contract for completed scheduled-booking wallet summaries (ISP).
  */
@@ -37,6 +42,10 @@ export interface IWalletEarningsSummaryRepository {
     getCompletedEarningsSummary(
         walletId: string
     ): Promise<WalletCompletedEarningsSummary>;
+
+    getSubscriptionRevenueSummary?(
+        walletId: string
+    ): Promise<SubscriptionRevenueSummary>;
 }
 
 export interface IWalletTransactionRepository {

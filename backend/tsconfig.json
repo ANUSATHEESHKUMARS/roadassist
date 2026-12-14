@@ -1,27 +1,26 @@
-
 {
   "compilerOptions": {
     /* Module and Runtime */
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "target": "ESNext",
-    "types": ["node"],
-
+    "types": [
+      "node"
+    ],
     /* Output */
     "sourceMap": true,
     "declaration": true,
     "declarationMap": true,
-
     /* Strict Type Checking */
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
-
     /* JavaScript / TypeScript Compatibility */
     "verbatimModuleSyntax": false,
     "isolatedModules": true,
     "moduleDetection": "force",
-
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     /* Other Options */
     "jsx": "react-jsx",
     "noUncheckedSideEffectImports": true,

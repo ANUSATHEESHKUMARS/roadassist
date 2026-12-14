@@ -1,7 +1,9 @@
 import type { Socket } from "socket.io";
+import type { IAdminSubscriptionEntitlementService } from "../../application/interfaces/adminSubscription/IAdminSubscriptionEntitlementService.ts";
 import type { IMechanicLocationStore } from "../../application/interfaces/mechanic/IMechanicLocationStore.js";
 import type { IEmergencyRequestRepository } from "../../domain/repositories/IEmergencyRequestRepository.js";
 import type { IUserRepository } from "../../domain/repositories/IUserRepository.js";
+import { ADMIN_MONITORING_ROOM } from "../../infrastructure/services/SocketAdminJobMonitorNotifier.js";
 
 const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
 
@@ -9,35 +11,60 @@ export class AdminTrackingSocketHandler {
     constructor(
         private readonly emergencyRequestRepository: IEmergencyRequestRepository,
         private readonly userRepository: IUserRepository,
-        private readonly mechanicLocationStore: IMechanicLocationStore
+        private readonly mechanicLocationStore: IMechanicLocationStore,
+        private readonly adminEntitlementService?: IAdminSubscriptionEntitlementService
     ) {}
+
+    async ensureAdminSocketEntitled(socket: Socket): Promise<boolean> {
+        const userId = String(socket.data.userId ?? "");
+        const activeRole = socket.data.activeRole;
+        const roles = socket.data.roles;
+
+        if (
+            activeRole !== "admin" ||
+            !Array.isArray(roles) ||
+            !roles.includes("admin")
+        ) {
+            return false;
+        }
+
+        const user = userId ? await this.userRepository.findById(userId) : null;
+        const entitlement =
+            user && this.adminEntitlementService
+                ? await this.adminEntitlementService.evaluateEntitlement(user)
+                : { entitled: true };
+
+        if (
+            !user ||
+            user.status !== "active" ||
+            !user.roles.includes("admin") ||
+            user.activeRole !== "admin" ||
+            !entitlement.entitled
+        ) {
+            await socket.leave(ADMIN_MONITORING_ROOM);
+            if (socket.rooms instanceof Set) {
+                for (const joinedRoom of socket.rooms) {
+                    if (joinedRoom.startsWith("emergency-tracking:")) {
+                        await socket.leave(joinedRoom);
+                    }
+                }
+            }
+            if (typeof socket.disconnect === "function") {
+                socket.disconnect(true);
+            }
+            return false;
+        }
+
+        return true;
+    }
 
     register(socket: Socket): void {
         socket.on(
             "join_admin_emergency_tracking",
             async (data: { requestId?: string }) => {
                 try {
-                    const userId = String(socket.data.userId ?? "");
-                    const activeRole = socket.data.activeRole;
-                    const roles = socket.data.roles;
-
-                    if (
-                        activeRole !== "admin" ||
-                        !Array.isArray(roles) ||
-                        !roles.includes("admin")
-                    ) {
-                        throw new Error("Active admin role required");
-                    }
-
-                    const user = userId
-                        ? await this.userRepository.findById(userId)
-                        : null;
-                    if (
-                        !user ||
-                        user.status !== "active" ||
-                        !user.roles.includes("admin") ||
-                        user.activeRole !== "admin"
-                    ) {
+                    const entitled = await this.ensureAdminSocketEntitled(socket);
+                    if (!entitled) {
                         throw new Error("Admin account is not authorized");
                     }
 

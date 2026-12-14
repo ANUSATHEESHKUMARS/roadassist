@@ -4,7 +4,8 @@ export interface TokenPayload {
     userId : string,
     email : string,
     roles : UserRole[];
-    activeRole:UserRole
+    activeRole:UserRole;
+    sid?: string;
 }
 
 

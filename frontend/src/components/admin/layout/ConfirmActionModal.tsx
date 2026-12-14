@@ -6,6 +6,7 @@ interface ConfirmActionModalProps {
   message: string;
   confirmLabel: string;
   loading?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children?: ReactNode;
@@ -16,6 +17,7 @@ export default function ConfirmActionModal({
   message,
   confirmLabel,
   loading = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   children,
@@ -48,7 +50,7 @@ export default function ConfirmActionModal({
 
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             onClick={onConfirm}
             className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium disabled:opacity-50"
           >

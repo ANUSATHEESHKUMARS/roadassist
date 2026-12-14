@@ -11,6 +11,8 @@ import { walletService } from "@/services/wallet/walletService";
 const MECHANIC_TRANSACTION_TYPES: TransactionTypeOption[] = [
     { value: "BOOKING_EARNING_PENDING", label: "Pending Credit" },
     { value: "BOOKING_EARNING_RELEASED", label: "Booking Settlement" },
+    { value: "EMERGENCY_EARNING_PENDING", label: "Emergency Pending Credit" },
+    { value: "EMERGENCY_EARNING_RELEASED", label: "Emergency Settlement" },
 ];
 
 export const MechanicWalletPage: React.FC = () => {

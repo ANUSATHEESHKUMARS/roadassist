@@ -1,4 +1,4 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model, Document, Types } from 'mongoose';
 
 export interface IUserDocuments extends Document {
 
@@ -10,7 +10,16 @@ export interface IUserDocuments extends Document {
     googleId?: string,
     authProvider: AuthProvider,
     status: UserStatus,
-    activeRole: UserRole
+    activeRole: UserRole,
+    isGrandfatheredAdmin?: boolean,
+    adminGrandfatheredAt?: Date,
+    adminSuspended?: boolean,
+    adminSuspensionReason?: string,
+    adminSuspendedAt?: Date,
+    adminSuspendedBy?: Types.ObjectId | string,
+    adminRestorationReason?: string,
+    adminRestoredAt?: Date,
+    adminRestoredBy?: Types.ObjectId | string
 
 }
 
@@ -61,11 +70,57 @@ const userSchema = new Schema<IUserDocuments>({
         required: true,
         enum: ["user", "mechanic", "admin", "superadmin"],
         default: "user"
+    },
+    isGrandfatheredAdmin: {
+        type: Boolean,
+        required: true,
+        default: false
+    },
+    adminGrandfatheredAt: {
+        type: Date,
+        required: false
+    },
+    adminSuspended: {
+        type: Boolean,
+        required: true,
+        default: false
+    },
+    adminSuspensionReason: {
+        type: String,
+        trim: true,
+        maxlength: 500,
+        required: false
+    },
+    adminSuspendedAt: {
+        type: Date,
+        required: false
+    },
+    adminSuspendedBy: {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+        required: false
+    },
+    adminRestorationReason: {
+        type: String,
+        trim: true,
+        maxlength: 500,
+        required: false
+    },
+    adminRestoredAt: {
+        type: Date,
+        required: false
+    },
+    adminRestoredBy: {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+        required: false
     }
 
 
 
 })
+
+userSchema.index({ roles: 1, _id: -1 }, { name: "user_roles_id_idx" })
 export type UserRole =
     | "user"
     | "mechanic"

@@ -6,6 +6,11 @@ import { IMediaRepository } from "../../../domain/repositories/IMediaRepository.
 import { IUploadMediaUseCase } from "../../interfaces/IUploadMediaUseCase.js";
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 
+const ALLOWED_MECHANIC_SECTIONS: ReadonlySet<string> = new Set([
+    "mechanic_verification",
+    "mechanic_profile",
+]);
+
 export class UploadMediaUseCase implements IUploadMediaUseCase {
 
     constructor(
@@ -25,9 +30,28 @@ export class UploadMediaUseCase implements IUploadMediaUseCase {
             throw new BadRequest("Valid section identifier is required", "INVALID_MEDIA_SECTION");
         }
 
+        const isPublicMedia = dto.isPublicMedia !== false;
+        let folder: string;
+
+        if (isPublicMedia) {
+            folder = `landing/${sanitizedSection}`;
+        } else {
+            const sanitizedOwnerId = (dto.ownerUserId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
+            if (!sanitizedOwnerId) {
+                throw new BadRequest("Authenticated media owner is required", "MEDIA_OWNER_REQUIRED");
+            }
+            if (!ALLOWED_MECHANIC_SECTIONS.has(sanitizedSection)) {
+                throw new BadRequest(
+                    "Invalid section for mechanic media upload",
+                    "INVALID_MECHANIC_MEDIA_SECTION"
+                );
+            }
+            folder = `mechanics/${sanitizedOwnerId}/${sanitizedSection}`;
+        }
+
         const fileKey = await this.fileStorageService.upload(
             dto.buffer,
-            `landing/${sanitizedSection}`,
+            folder,
             dto.mimeType
         );
 
@@ -46,6 +70,10 @@ export class UploadMediaUseCase implements IUploadMediaUseCase {
                 size: dto.size,
                 section: sanitizedSection,
             });
+
+            if (!isPublicMedia) {
+                return media;
+            }
 
             const savedMedia =
                 await this.mediaRepository.create(media);

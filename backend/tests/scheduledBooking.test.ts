@@ -1256,3 +1256,171 @@ test("GetMyBookingsUseCase returns paginated customer bookings with vehicle, mec
     assert.equal(completedOnly.bookings.length, 1);
     assert.equal(completedOnly.bookings[0]?.serviceType, "Battery Jumpstart");
 });
+
+test("Expired scheduled booking webhook initiates refund and returns HTTP 200 idempotently, preserves browser 409/conflict, and keeps refund failures retryable", async () => {
+    const repos = createInMemoryRepos();
+    const scheduledDate = getFutureDateIso(2);
+    seedEligibleSetup(repos, scheduledDate);
+    const gateway = new MockPaymentGateway();
+    gateway.refundStatus = "pending";
+    const txManager = new FakeTransactionManager();
+
+    const reserveUC = new CreateBookingReservationUseCase(
+        repos.userRepo,
+        repos.vehicleRepo,
+        repos.appRepo,
+        repos.scheduleRepo,
+        repos.bookingRepo,
+        txManager
+    );
+    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const settlementHelper = new PaymentSettlementHelper(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        txManager
+    );
+    const verifyUC = new VerifyPaymentUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        settlementHelper
+    );
+    const webhookUC = new HandlePaymentWebhookUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        settlementHelper
+    );
+    const webhookController = new RazorpayWebhookController(webhookUC);
+
+    const reservation = await reserveUC.execute("user_1", {
+        mechanicId: "mech_1",
+        vehicleId: "veh_1",
+        serviceType: "Engine Repair",
+        serviceAddress: "MG Road",
+        scheduledDate,
+        slot: "morning",
+        latitude: 9.935,
+        longitude: 76.27,
+    });
+    const order = await orderUC.execute("user_1", { bookingId: reservation.bookingId });
+
+    // Force reservation expiry before capture webhook arrives
+    const bk = repos.bookings.get(reservation.bookingId)!;
+    repos.bookings.set(
+        reservation.bookingId,
+        Booking.create({
+            ...bk.toObject(),
+            reservationExpiresAt: new Date(Date.now() - 60_000),
+        })
+    );
+
+    const capturedPayload = {
+        event: "payment.captured",
+        payload: {
+            payment: {
+                entity: {
+                    id: "pay_expired_wh_1",
+                    order_id: order.razorpayOrderId,
+                    amount: 80000,
+                    currency: "INR",
+                    status: "captured",
+                },
+            },
+        },
+    };
+
+    // 1. Transient refund gateway failure remains observable and retryable (non-200)
+    gateway.shouldFailRefund = true;
+    await assert.rejects(
+        () => webhookUC.execute("{}", "sig", capturedPayload),
+        (err: Error & { code?: string }) =>
+            err.code === "RESERVATION_EXPIRED_REFUND_FAILED"
+    );
+    assert.equal(
+        (await repos.paymentRepo.findById(order.paymentId))?.status,
+        "refund_pending"
+    );
+    assert.equal(gateway.refundCalls.length, 1);
+
+    // 2. Retry succeeds when gateway recovers: persists refund_requested and acknowledges HTTP 200
+    gateway.shouldFailRefund = false;
+    let statusCode = 0;
+    let jsonBody: unknown = null;
+    await webhookController.handle(
+        {
+            headers: { "x-razorpay-signature": "sig" },
+            rawBody: Buffer.from("{}"),
+            body: capturedPayload,
+        } as never,
+        {
+            status(code: number) {
+                statusCode = code;
+                return this;
+            },
+            json(body: unknown) {
+                jsonBody = body;
+                return this;
+            },
+        } as never
+    );
+
+    assert.equal(statusCode, 200);
+    assert.equal((jsonBody as { data?: { received?: boolean; processed?: boolean } }).data?.received, true);
+    assert.equal((jsonBody as { data?: { processed?: boolean } }).data?.processed, true);
+    assert.equal(
+        (await repos.paymentRepo.findById(order.paymentId))?.status,
+        "refund_requested"
+    );
+    assert.equal(
+        (await repos.bookingRepo.findById(reservation.bookingId))?.status,
+        "expired"
+    );
+    assert.equal(gateway.refundCalls.length, 2);
+
+    // 3. Duplicate captured webhook acknowledges HTTP 200 idempotently without duplicate gateway refund call
+    const duplicateRes = await webhookUC.execute("{}", "sig", capturedPayload);
+    assert.equal(duplicateRes.received, true);
+    assert.equal(duplicateRes.processed, true);
+    assert.equal(gateway.refundCalls.length, 2);
+
+    // 4. Browser verification on expired reservation still rejects with client-facing conflict error
+    const reservation2 = await reserveUC.execute("user_1", {
+        mechanicId: "mech_1",
+        vehicleId: "veh_1",
+        serviceType: "Engine Repair",
+        serviceAddress: "MG Road",
+        scheduledDate,
+        slot: "afternoon",
+        latitude: 9.935,
+        longitude: 76.27,
+    });
+    const order2 = await orderUC.execute("user_1", { bookingId: reservation2.bookingId });
+    const bk2 = repos.bookings.get(reservation2.bookingId)!;
+    repos.bookings.set(
+        reservation2.bookingId,
+        Booking.create({
+            ...bk2.toObject(),
+            reservationExpiresAt: new Date(Date.now() - 60_000),
+        })
+    );
+    gateway.fetchedPaymentOverride = { orderId: order2.razorpayOrderId };
+    gateway.refundStatus = "processed";
+
+    await assert.rejects(
+        () =>
+            verifyUC.execute("user_1", {
+                bookingId: reservation2.bookingId,
+                razorpayOrderId: order2.razorpayOrderId,
+                razorpayPaymentId: "pay_expired_verify_2",
+                razorpaySignature: "valid_sig",
+            }),
+        (err: Error & { code?: string }) =>
+            err.code === "RESERVATION_EXPIRED_REFUND_INITIATED"
+    );
+    assert.equal(
+        (await repos.paymentRepo.findById(order2.paymentId))?.status,
+        "refunded"
+    );
+});

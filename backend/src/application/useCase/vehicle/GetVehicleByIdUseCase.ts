@@ -1,5 +1,6 @@
 import { IVehicleRepository } from "../../../domain/repositories/IVehicleRepository.js";
 import { Vehicle } from "../../../domain/vehilce/Vehilce.js";
+import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import { IGetVehicleBYIdUseCase } from "../../interfaces/vehicle/IGetvehicleByid.js";
@@ -9,7 +10,7 @@ export class GetVehicleByIdUseCase implements IGetVehicleBYIdUseCase {
     private _fileStorageService: IFileStorageService
   ) { }
 
-  getVehicleById = async (vehicleId: string): Promise<Vehicle | null> => {
+  getVehicleById = async (vehicleId: string, userId: string): Promise<Vehicle | null> => {
     const vehicle = await this._vehicleRepostory.findById(vehicleId)
 
 
@@ -17,6 +18,13 @@ export class GetVehicleByIdUseCase implements IGetVehicleBYIdUseCase {
       throw new NotfoundError(
         "vehicle not found",
         "VEHICLE_NOT_FOUND"
+      );
+    }
+
+    if (vehicle.userId !== userId) {
+      throw new ForbiddenError(
+        "You do not have permission to access this vehicle",
+        "VEHICLE_ACCESS_DENIED"
       );
     }
     if (vehicle.vehicleImage) {

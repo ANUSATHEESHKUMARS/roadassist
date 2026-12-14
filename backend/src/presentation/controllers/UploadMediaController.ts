@@ -9,6 +9,7 @@ import { IDeleteMediaUseCase } from "../../application/interfaces/admin/IDeleteM
 import { CommonResponse } from "../../shared/types/CommonResponse.js";
 import { HttpStatusCode } from "../../application/enum/httpCodes.js";
 import { MediaResponse } from "../../application/types/MediaResponse.js";
+import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.js";
 
 export class UploadMediaController {
   constructor(
@@ -118,6 +119,69 @@ export class UploadMediaController {
       };
 
       res.status(HttpStatusCode.OK).json(response);
+    } catch (error: unknown) {
+      next(error);
+    }
+  };
+
+  handleMechanicUpload = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const ownerUserId = req.user?.userId;
+      if (!ownerUserId) {
+        throw new UnauthorizedError("Authentication required");
+      }
+
+      if (!req.file) {
+        res.status(HttpStatusCode.BAD_REQUEST).json({
+          success: false,
+          message: "Media file is required",
+        });
+        return;
+      }
+
+      const { section } = req.body;
+
+      if (!section || typeof section !== "string" || !section.trim()) {
+        res.status(HttpStatusCode.BAD_REQUEST).json({
+          success: false,
+          message: "Section is required",
+        });
+        return;
+      }
+
+      const media = await this.uploadMediaUseCase.execute({
+        buffer: req.file.buffer,
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size,
+        section: section.trim(),
+        ownerUserId,
+        isPublicMedia: false,
+      });
+
+      const fileUrl = await this.filestorageService.getUrl(media.fileKey);
+
+      res.status(HttpStatusCode.CREATED).json({
+        success: true,
+        message: "Media uploaded successfully",
+        data: {
+          originalName: media.originalName,
+          fileKey: media.fileKey,
+          url: fileUrl,
+          fileUrl,
+          mimeType: media.mimeType,
+          mediaType: media.mediaType,
+          size: media.size,
+          section: media.section,
+          uploadedBy: ownerUserId,
+          createdAt: media.createdAt,
+          updatedAt: media.updatedAt,
+        },
+      });
     } catch (error: unknown) {
       next(error);
     }

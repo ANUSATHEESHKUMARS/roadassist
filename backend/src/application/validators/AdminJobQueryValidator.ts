@@ -48,6 +48,7 @@ const ALLOWED_PAYMENT_STATUS_SET: ReadonlySet<string> = new Set([
     "processing",
     "paid",
     "failed",
+    "requires_reconciliation",
     "refund_requested",
     "refund_pending",
     "refunded",

@@ -105,6 +105,14 @@ export const AdminJobPaymentBadge: React.FC<{
         );
     }
 
+    if (paymentStatus === "requires_reconciliation") {
+        return (
+            <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-400">
+                Needs Reconciliation
+            </span>
+        );
+    }
+
     const mapped = PAYMENT_STATUS_STYLES[paymentStatus as PaymentStatus] ?? {
         label: paymentStatus.replace(/_/g, " "),
         badgeClass: "bg-muted text-muted-foreground border-border",

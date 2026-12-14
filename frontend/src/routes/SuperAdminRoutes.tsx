@@ -5,7 +5,10 @@ import RoleRoute from "./RoleRoutes";
 
 import SuperAdminLayout from "@/layouts/SuperAdminLayout";
 import AdminManagementPage from "@/pages/superAdmin/AdminMangementPage";
+import SuperAdminApplicationsPage from "@/pages/superAdmin/SuperAdminApplicationsPage";
 import SuperAdminRevenuePage from "@/pages/superAdmin/SuperAdminRevenuePage";
+import SuperAdminSubscriptionPlansPage from "@/pages/superAdmin/SuperAdminSubscriptionPlansPage";
+import SuperAdminSubscriptionPaymentsPage from "@/pages/superAdmin/SuperAdminSubscriptionPaymentsPage";
 
 export const superAdminRoutes: RouteObject[] = [
   {
@@ -21,6 +24,18 @@ export const superAdminRoutes: RouteObject[] = [
               {
                 path: "admins",
                 element: <AdminManagementPage />,
+              },
+              {
+                path: "admin-applications",
+                element: <SuperAdminApplicationsPage />,
+              },
+              {
+                path: "subscription-plans",
+                element: <SuperAdminSubscriptionPlansPage />,
+              },
+              {
+                path: "subscription-payments",
+                element: <SuperAdminSubscriptionPaymentsPage />,
               },
               {
                 path: "revenue",

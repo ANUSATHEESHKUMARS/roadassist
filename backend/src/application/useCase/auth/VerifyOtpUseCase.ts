@@ -1,4 +1,5 @@
 
+import crypto from "node:crypto";
 import { IOtpRepository } from "../../../domain/repositories/IOtpRepository.js";
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
@@ -96,15 +97,19 @@ export class VerifyOtpUseCase implements IVerifyOtpUseCase {
 
         const savedUser = await this.userRepository.save(user);
 
+        const sid = crypto.randomBytes(32).toString("base64url");
+
         const accessToken = this.tokenService.generateAccessToken({
             userId: savedUser.userId!,
             email: savedUser.email,
             roles: savedUser.roles,
-            activeRole: savedUser.activeRole
+            activeRole: savedUser.activeRole,
+            sid
         });
 
         const refreshToken = this.tokenService.generateRefreshToken({
-            userId: savedUser.userId!
+            userId: savedUser.userId!,
+            sid
         });
 
         await this.pendingRegistrationRepository.deleteByEmail(

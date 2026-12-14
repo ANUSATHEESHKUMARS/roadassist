@@ -19,6 +19,7 @@ import type {
 } from "../../../domain/User/Types/WalletTypes.js";
 import type { ITransactionContext } from "../../../infrastructure/databases/interface/ITransactionContext.js";
 import type { ITransactionManager } from "../../../infrastructure/databases/interface/IMongoTransactionManger.js";
+import { AppError } from "../../../shared/errors/AppError.js";
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { ConflictError } from "../../../shared/errors/ConflitError.js";
 import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
@@ -92,6 +93,21 @@ export class EmergencyPaymentSettlementHelper {
                 throw new ConflictError(
                     "Emergency payment or estimate record missing during settlement",
                     "EMERGENCY_SETTLEMENT_MISSING"
+                );
+            }
+
+            if (freshPayment.status === "refunded") {
+                throw new BadRequest(
+                    "Emergency payment has already been refunded",
+                    "PAYMENT_ALREADY_REFUNDED"
+                );
+            }
+
+            if (freshPayment.status === "requires_reconciliation") {
+                throw new ConflictError(
+                    freshPayment.failureReason ??
+                        "Captured emergency payment requires manual reconciliation before activation.",
+                    "EMERGENCY_PAYMENT_RECONCILIATION_REQUIRED"
                 );
             }
 
@@ -583,6 +599,17 @@ export class CreateEmergencyPaymentOrderUseCase
             throw new ConflictError("Payment already completed for this estimate");
         }
 
+        if (
+            existingPayment &&
+            existingPayment.status === "requires_reconciliation"
+        ) {
+            throw new ConflictError(
+                existingPayment.failureReason ??
+                    "A captured payment for this estimate requires manual reconciliation before creating a new order.",
+                "EMERGENCY_PAYMENT_RECONCILIATION_REQUIRED"
+            );
+        }
+
         const receipt = `em_${requestId.slice(-10)}_r${latestEstimate.revision}`;
         const order = await this.paymentGateway.createOrder({
             amountPaise,
@@ -678,18 +705,45 @@ export class VerifyEmergencyPaymentUseCase
             );
         }
 
+        const trimmedPaymentId = dto.razorpayPaymentId.trim();
+        const trimmedOrderId = dto.razorpayOrderId.trim();
+        const trimmedSignature = dto.razorpaySignature.trim();
+
+        if (payment.status === "refunded") {
+            throw new BadRequest(
+                "Emergency payment has already been refunded",
+                "PAYMENT_ALREADY_REFUNDED"
+            );
+        }
+
+        if (payment.status === "requires_reconciliation") {
+            throw new ConflictError(
+                payment.failureReason ??
+                    "This captured emergency payment requires manual reconciliation before activation.",
+                "EMERGENCY_PAYMENT_RECONCILIATION_REQUIRED"
+            );
+        }
+
         if (payment.status === "paid") {
+            if (
+                payment.razorpayPaymentId &&
+                payment.razorpayPaymentId !== trimmedPaymentId
+            ) {
+                throw new ConflictError(
+                    "Payment ID mismatch for already paid emergency order",
+                    "PAYMENT_ID_MISMATCH"
+                );
+            }
             return this.settlementHelper.settlePaidPayment({
                 payment,
-                razorpayPaymentId:
-                    payment.razorpayPaymentId ?? dto.razorpayPaymentId.trim(),
+                razorpayPaymentId: payment.razorpayPaymentId ?? trimmedPaymentId,
             });
         }
 
         const signatureValid = this.paymentGateway.verifyPaymentSignature({
-            orderId: dto.razorpayOrderId.trim(),
-            paymentId: dto.razorpayPaymentId.trim(),
-            signature: dto.razorpaySignature.trim(),
+            orderId: trimmedOrderId,
+            paymentId: trimmedPaymentId,
+            signature: trimmedSignature,
         });
 
         if (!signatureValid) {
@@ -699,9 +753,8 @@ export class VerifyEmergencyPaymentUseCase
             );
         }
 
-        const gatewayPayment = await this.paymentGateway.fetchPayment(
-            dto.razorpayPaymentId.trim()
-        );
+        const gatewayPayment =
+            await this.paymentGateway.fetchPayment(trimmedPaymentId);
 
         if (gatewayPayment.orderId !== payment.razorpayOrderId) {
             throw new BadRequest(
@@ -710,33 +763,66 @@ export class VerifyEmergencyPaymentUseCase
             );
         }
 
+        const isCaptured =
+            gatewayPayment.status === "captured" ||
+            gatewayPayment.captured === true;
+
         if (
             gatewayPayment.amount !== payment.amountPaise ||
             gatewayPayment.currency.toUpperCase() !==
                 payment.currency.toUpperCase()
         ) {
+            if (isCaptured) {
+                await this.emergencyPaymentRepository.updateStatusWithGuard(
+                    payment.id!,
+                    ["pending", "processing", "failed"],
+                    "requires_reconciliation",
+                    {
+                        razorpayPaymentId: trimmedPaymentId,
+                        failureReason: `Captured payment amount or currency mismatch (expected ${payment.amountPaise} ${payment.currency}, gateway ${gatewayPayment.amount} ${gatewayPayment.currency})`.slice(
+                            0,
+                            500
+                        ),
+                    }
+                );
+            }
             throw new BadRequest(
                 "Payment amount or currency mismatch",
                 "PAYMENT_AMOUNT_MISMATCH"
             );
         }
 
-        if (
-            gatewayPayment.status !== "captured" &&
-            gatewayPayment.status !== "authorized" &&
-            !gatewayPayment.captured
-        ) {
+        if (!isCaptured) {
+            // Preserve recoverable pending/processing state when payment is authorized or otherwise uncaptured.
             throw new ConflictError(
-                `Payment has not settled at gateway (status: ${gatewayPayment.status})`,
-                "PAYMENT_NOT_SETTLED"
+                `Payment has not been captured by Razorpay (status: ${gatewayPayment.status})`,
+                "PAYMENT_NOT_CAPTURED"
             );
         }
 
-        return this.settlementHelper.settlePaidPayment({
-            payment,
-            razorpayPaymentId: dto.razorpayPaymentId.trim(),
-            razorpaySignature: dto.razorpaySignature.trim(),
-        });
+        try {
+            return await this.settlementHelper.settlePaidPayment({
+                payment,
+                razorpayPaymentId: trimmedPaymentId,
+                razorpaySignature: trimmedSignature,
+            });
+        } catch (error: unknown) {
+            if (
+                error instanceof AppError &&
+                error.code === "INVALID_ESTIMATE_PAYMENT_STATE"
+            ) {
+                await this.emergencyPaymentRepository.updateStatusWithGuard(
+                    payment.id!,
+                    ["pending", "processing", "failed"],
+                    "requires_reconciliation",
+                    {
+                        razorpayPaymentId: trimmedPaymentId,
+                        failureReason: error.message.slice(0, 500),
+                    }
+                );
+            }
+            throw error;
+        }
     }
 }
 

@@ -4,6 +4,16 @@ import { IVerifyOtpUseCase } from "../../application/interfaces/IVerifyOtp.js";
 import { HttpStatusCode } from "../../application/enum/httpCodes.js";
 import { otpDto } from "../../application/dtos/otp.js";
 import { ICookieService } from "../../application/contracts/ICookieService.js";
+import {
+    ACCESS_TOKEN_COOKIE_NAME,
+    DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,
+    DEFAULT_REFRESH_TOKEN_MAX_AGE_MS,
+    REFRESH_TOKEN_COOKIE_NAME,
+    buildAuthCookieOptions,
+    buildClearAuthCookieOptions,
+    getPreAuthCsrfCookieName,
+    resolvePositiveCookieLifetimeMs,
+} from "../../application/constants/cookieConfig.ts";
 
 export class VerifyOtpController implements IVerifyOtpController {
     constructor(private verifyuseCase: IVerifyOtpUseCase,
@@ -12,23 +22,35 @@ export class VerifyOtpController implements IVerifyOtpController {
     execute = async (req: Request, res: Response): Promise<void> => {
         const otpDto: otpDto = req.body
         const result = await this.verifyuseCase.verify(otpDto)
-        this.cookieService.setCookie( res, "accessToken", result.accessToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
-            maxAge: 15 * 60 * 1000
-        })
+        const accessMaxAge = resolvePositiveCookieLifetimeMs(
+            process.env.ACCESS_TOKEN_MAX_AGE,
+            DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,
+            "ACCESS_TOKEN_MAX_AGE"
+        );
+        const refreshMaxAge = resolvePositiveCookieLifetimeMs(
+            process.env.REFRESH_TOKEN_MAX_AGE,
+            DEFAULT_REFRESH_TOKEN_MAX_AGE_MS,
+            "REFRESH_TOKEN_MAX_AGE"
+        );
 
         this.cookieService.setCookie(
-           res,
-            "refreshToken",
+            res,
+            ACCESS_TOKEN_COOKIE_NAME,
+            result.accessToken,
+            buildAuthCookieOptions(accessMaxAge)
+        );
+
+        this.cookieService.setCookie(
+            res,
+            REFRESH_TOKEN_COOKIE_NAME,
             result.refreshToken,
-            {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "strict",
-                maxAge: 7 * 24 * 60 * 60 * 1000
-            }
+            buildAuthCookieOptions(refreshMaxAge)
+        );
+
+        this.cookieService.clear(
+            res,
+            getPreAuthCsrfCookieName(),
+            buildClearAuthCookieOptions()
         );
         res.status(HttpStatusCode.OK).json({
             succes: true,

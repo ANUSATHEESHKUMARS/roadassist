@@ -22,6 +22,13 @@ export class RefreshTokenUseCase implements IRefreshTokenUseCase {
 
         const payload = this.tokenService.verifyRefreshToken(refreshToken);
 
+        if (typeof payload.sid !== "string" || payload.sid.trim().length === 0) {
+            throw new UnauthorizedError(
+                "Session is missing CSRF binding; please sign in again",
+                "SESSION_REAUTH_REQUIRED"
+            );
+        }
+
         const user = await this.userRepository.findById(payload.userId);
 
         if (!user) {
@@ -40,7 +47,8 @@ export class RefreshTokenUseCase implements IRefreshTokenUseCase {
             userId: user.userId!,
             email: user.email,
             roles: user.roles,
-            activeRole: user.activeRole
+            activeRole: user.activeRole,
+            ...(payload.sid ? { sid: payload.sid } : {})
         });
 
         return accessToken;

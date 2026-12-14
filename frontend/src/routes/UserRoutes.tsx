@@ -12,6 +12,7 @@ import EditVehiclePage from "@/components/layout/user/EditVehiclePage";
 import VehicleDetailsPage from "@/pages/user/VehicleDetail";
 import { UserLayout } from "@/components/layout/user/UserLayout";
 import MechanicApplicationStatusPage from "@/pages/mechanic/MechanicApplicationStatusPage";
+import UserAdminApplicationPage from "@/pages/user/UserAdminApplicationPage";
 import EmergencyRequestPage from "@/pages/user/EmergencyRequestPage";
 import EmergencyRequestStatusPage from "@/pages/user/EmergencyRequestStatusPage";
 import UserEmergencyRequestsListPage from "@/pages/user/UserEmergencyRequestsListPage";
@@ -54,6 +55,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "mechanic-application",
                                 element: <MechanicApplicationStatusPage />,
+                            },
+                            {
+                                path: "admin-application",
+                                element: <UserAdminApplicationPage />,
                             },
                             {
                                 path: "emergency",

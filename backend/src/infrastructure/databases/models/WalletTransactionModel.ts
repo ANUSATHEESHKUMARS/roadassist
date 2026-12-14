@@ -1,13 +1,14 @@
 import { model, Schema, Types, type Document } from "mongoose";
-import type {
-    WalletBalanceBucket,
-    WalletCurrency,
-    WalletOwnerRole,
-    WalletOwnerType,
-    WalletReferenceType,
-    WalletTransactionDirection,
-    WalletTransactionStatus,
-    WalletTransactionType,
+import {
+    WALLET_TRANSACTION_TYPES,
+    type WalletBalanceBucket,
+    type WalletCurrency,
+    type WalletOwnerRole,
+    type WalletOwnerType,
+    type WalletReferenceType,
+    type WalletTransactionDirection,
+    type WalletTransactionStatus,
+    type WalletTransactionType,
 } from "../../../domain/User/Types/WalletTypes.js";
 
 export interface IWalletTransactionDocument extends Document {
@@ -41,22 +42,7 @@ export interface IWalletTransactionDocument extends Document {
     createdAt: Date;
 }
 
-const TRANSACTION_TYPES: WalletTransactionType[] = [
-    "BOOKING_EARNING_PENDING",
-    "BOOKING_EARNING_RELEASED",
-    "EMERGENCY_EARNING_PENDING",
-    "EMERGENCY_EARNING_RELEASED",
-    "PLATFORM_REVENUE_CREDITED",
-    "EMERGENCY_PLATFORM_REVENUE_CREDITED",
-    "WITHDRAWAL_REQUESTED",
-    "WITHDRAWAL_RESERVED",
-    "WITHDRAWAL_APPROVED",
-    "WITHDRAWAL_REJECTED",
-    "PAYOUT_SUCCESS",
-    "PAYOUT_FAILED",
-    "REFUND_ADJUSTMENT",
-    "REVERSAL_ADJUSTMENT",
-];
+const TRANSACTION_TYPES: WalletTransactionType[] = [...WALLET_TRANSACTION_TYPES];
 
 const walletTransactionSchema = new Schema<IWalletTransactionDocument>(
     {
@@ -154,6 +140,7 @@ const walletTransactionSchema = new Schema<IWalletTransactionDocument>(
                 "withdrawal_request",
                 "payout",
                 "manual_adjustment",
+                "admin_subscription_payment",
             ],
             required: true,
         },
