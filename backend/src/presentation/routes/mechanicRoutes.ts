@@ -41,8 +41,9 @@ mechanicRouter.get(
 mechanicRouter.post(
   "/media/upload",
   auth,
+  authorizeRoles("user", "mechanic"),
   uploadMedia.single("file"),
-  asyncHandler(uploadMediaController.handle)
+  asyncHandler(uploadMediaController.handleMechanicUpload)
 );
 
 // ─── Mechanic Emergency Endpoints ───────────────────────────────────────────

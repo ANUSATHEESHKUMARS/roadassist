@@ -183,6 +183,7 @@ export type EmergencyPaymentStatus =
     | "processing"
     | "paid"
     | "failed"
+    | "requires_reconciliation"
     | "refunded";
 
 export interface EmergencyPaymentDetail {

@@ -1,4 +1,5 @@
 import { AdminStats } from "../../../domain/repositories/superadmin/ISuperAdminRepository.js";
+import type { SuperAdminAdminListResponseDTO } from "../../dtos/superadmin/SuperAdminSubscriptionDtos.ts";
 import { AdminUser } from "../../types/admin/AdminUser.js";
 
 export interface IGetAdminsUseCase {
@@ -16,4 +17,9 @@ export interface IGetAdminsUseCase {
         };
         stats: AdminStats;
     }>;
+
+    executeForSuperAdmin?(
+        actorUserId: string,
+        rawQuery: unknown
+    ): Promise<SuperAdminAdminListResponseDTO>;
 }

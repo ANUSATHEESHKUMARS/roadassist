@@ -88,3 +88,9 @@ export const useToast = () => {
 
   return context;
 };
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useOptionalToast = () => {
+  const context = useContext(ToastContext);
+  return context ?? { showToast: () => {} };
+};

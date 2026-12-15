@@ -4,13 +4,15 @@ import type {
     FindWalletTransactionsCriteria,
     IWalletEarningsSummaryRepository,
     IWalletTransactionRepository,
+    SubscriptionRevenueSummary,
     WalletBucketReconciliationTotals,
     WalletCompletedEarningsSummary,
 } from "../../domain/repositories/IWalletTransactionRepository.js";
 import type { WalletTransaction } from "../../domain/User/entities/WalletTransaction.js";
-import type {
-    WalletBalanceBucket,
-    WalletReferenceType,
+import {
+    COMPLETED_EARNING_TRANSACTION_TYPES,
+    type WalletBalanceBucket,
+    type WalletReferenceType,
 } from "../../domain/User/Types/WalletTypes.js";
 import { ConflictError } from "../../shared/errors/ConflitError.js";
 import type { ITransactionContext } from "../databases/interface/ITransactionContext.js";
@@ -237,10 +239,7 @@ export class MongoWalletTransactionRepository
                     direction: "credit",
                     balanceBucket: "available",
                     type: {
-                        $in: [
-                            "BOOKING_EARNING_RELEASED",
-                            "PLATFORM_REVENUE_CREDITED",
-                        ],
+                        $in: [...COMPLETED_EARNING_TRANSACTION_TYPES],
                     },
                 },
             },
@@ -268,6 +267,42 @@ export class MongoWalletTransactionRepository
         return {
             completedEarningsPaise: first.completedEarningsPaise,
             completedBookingsCount: validBookingCount,
+        };
+    }
+
+    async getSubscriptionRevenueSummary(
+        walletId: string
+    ): Promise<SubscriptionRevenueSummary> {
+        if (!Types.ObjectId.isValid(walletId)) {
+            return { grossRevenuePaise: 0, entriesCount: 0 };
+        }
+
+        const rows = await WalletTransactionModel.aggregate<{
+            grossRevenuePaise: number;
+            entriesCount: number;
+        }>([
+            {
+                $match: {
+                    walletId: new Types.ObjectId(walletId),
+                    status: "posted",
+                    direction: "credit",
+                    balanceBucket: "available",
+                    type: "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
+                },
+            },
+            {
+                $group: {
+                    _id: null,
+                    grossRevenuePaise: { $sum: "$amountPaise" },
+                    entriesCount: { $sum: 1 },
+                },
+            },
+        ]).exec();
+
+        const first = rows[0];
+        return {
+            grossRevenuePaise: first?.grossRevenuePaise ?? 0,
+            entriesCount: first?.entriesCount ?? 0,
         };
     }
 }

@@ -9,6 +9,7 @@ import { UpdateVehicleDto } from "../../../application/dtos/updateVehicleDto.js"
 import { IUpdateVehicelUseCase } from "../../../application/interfaces/vehicle/IUpdateVehicleUsecase.js";
 import { IRemoveVehicleUseCase } from "../../../application/interfaces/vehicle/IRemoveVehicle.js";
 import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
 
 export class CreateVehicleController implements ICreateVehicleController {
 
@@ -24,7 +25,10 @@ export class CreateVehicleController implements ICreateVehicleController {
       console.log("FILES:", req.files);
       const vehilceDto: VehicleDto = req.body;
 
-      const userId = req.user!.userId;
+      const userId = req.user?.userId;
+      if (!userId) {
+         throw new UnauthorizedError("Authentication required", "AUTHENTICATION_REQUIRED");
+      }
 
       const files = req.files as {
          vehicleImage?: Express.Multer.File[];
@@ -50,7 +54,10 @@ export class CreateVehicleController implements ICreateVehicleController {
       res.status(HttpStatusCode.CREATED).json(response)
    };
    getVehilce = async (req: Request, res: Response): Promise<void> => {
-      const userId = req.user!.userId
+      const userId = req.user?.userId;
+      if (!userId) {
+         throw new UnauthorizedError("Authentication required", "AUTHENTICATION_REQUIRED");
+      }
 
 
       const findvehicle = await this.getVehicleUseCase.getVehicle(userId)
@@ -62,10 +69,14 @@ export class CreateVehicleController implements ICreateVehicleController {
 
    }
 
-   getVehicleusingById = async (req: Request<{ vehicleId: string }>, res: Response): Promise<void> => {
+   getVehicleusingById = async (req: Request, res: Response): Promise<void> => {
+      const userId = req.user?.userId;
+      if (!userId) {
+         throw new UnauthorizedError("Authentication required", "AUTHENTICATION_REQUIRED");
+      }
 
-      const vehicleId = req.params.vehicleId
-      const getvehiclebyId = await this.getvehiclebyIdUseCase.getVehicleById(vehicleId)
+      const vehicleId = String(req.params.vehicleId ?? "")
+      const getvehiclebyId = await this.getvehiclebyIdUseCase.getVehicleById(vehicleId, userId)
       console.log("succes ayiii", getvehiclebyId)
       res.status(HttpStatusCode.OK).json({
          succes: true,
@@ -73,9 +84,12 @@ export class CreateVehicleController implements ICreateVehicleController {
       })
    }
 
-   updateVehicleById = async (req: Request<{ vehicleId: string }>, res: Response): Promise<void> => {
-      const vehicleId = req.params.vehicleId
-      const userId = req.user!.userId
+   updateVehicleById = async (req: Request, res: Response): Promise<void> => {
+      const vehicleId = String(req.params.vehicleId ?? "")
+      const userId = req.user?.userId
+      if (!userId) {
+         throw new UnauthorizedError("Authentication required", "AUTHENTICATION_REQUIRED");
+      }
       const dataToUpdate: UpdateVehicleDto = req.body
 
       const files = req.files as {
@@ -98,9 +112,12 @@ export class CreateVehicleController implements ICreateVehicleController {
          data: change
       })
    }
-   removeVehicleById = async (req: Request<{ vehicleId: string }>, res: Response): Promise<void> => {
-      const userId = req.user!.userId;
-      const vehicleId = req.params.vehicleId
+   removeVehicleById = async (req: Request, res: Response): Promise<void> => {
+      const userId = req.user?.userId;
+      if (!userId) {
+         throw new UnauthorizedError("Authentication required", "AUTHENTICATION_REQUIRED");
+      }
+      const vehicleId = String(req.params.vehicleId ?? "")
       const deletevehicle = await this.removeVehicleUseCase.deleteById(vehicleId, userId)
         const response: CommonResponse<typeof deletevehicle> = {
       success: true,

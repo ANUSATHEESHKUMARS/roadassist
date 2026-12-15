@@ -8,6 +8,7 @@ import {
 
 import { ConflictError } from "../../../shared/errors/ConflitError.js";
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
+import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 
 import {
     SaveMechanicApplicationDraftDto
@@ -52,6 +53,10 @@ export class SaveMechanicDraftUseCase
             MechanicApplicationValidator.normalizeOptionalString(
                 dto.profilePhotoKey
             );
+        this.assertSafeMechanicFileKey(userId, normalizedProfilePhotoKey);
+        for (const doc of dto.documents ?? []) {
+            this.assertSafeMechanicFileKey(userId, doc.fileKey);
+        }
         const normalizedProfessionalDescription =
             MechanicApplicationValidator.normalizeOptionalString(
                 dto.professionalDescription
@@ -457,5 +462,24 @@ export class SaveMechanicDraftUseCase
                 subcategories
             };
         });
+    }
+
+    private assertSafeMechanicFileKey(
+        userId: string,
+        fileKey: string | undefined
+    ): void {
+        if (!fileKey) {
+            return;
+        }
+        const trimmed = fileKey.trim();
+        if (
+            trimmed.startsWith("mechanics/") &&
+            !trimmed.startsWith(`mechanics/${userId}/`)
+        ) {
+            throw new ForbiddenError(
+                "You are not authorized to attach another user's uploaded media",
+                "MEDIA_OWNERSHIP_DENIED"
+            );
+        }
     }
 }

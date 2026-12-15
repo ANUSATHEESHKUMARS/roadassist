@@ -80,7 +80,14 @@ const emergencyPaymentSchema = new Schema<IEmergencyPaymentDocument>(
         },
         status: {
             type: String,
-            enum: ["pending", "processing", "paid", "failed", "refunded"],
+            enum: [
+                "pending",
+                "processing",
+                "paid",
+                "failed",
+                "requires_reconciliation",
+                "refunded",
+            ],
             default: "pending",
             required: true,
         },

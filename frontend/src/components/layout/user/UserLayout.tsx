@@ -1,5 +1,5 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
@@ -9,6 +9,7 @@ import { EmergencyVideoCallProvider } from "@/context/EmergencyVideoCallContext"
 
 export const UserLayout: React.FC = () => {
   const { pathname } = useLocation();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const userId = useAuthStore((state) => state.user?.userId);
   const activeRole = useAuthStore((state) => state.user?.activeRole);
@@ -46,10 +47,13 @@ export const UserLayout: React.FC = () => {
         ) : (
           // User Dashboard Layout
           <div className="flex min-h-screen">
-            <Sidebar />
+            <Sidebar
+              isOpen={isSidebarOpen}
+              onClose={() => setIsSidebarOpen(false)}
+            />
 
             <div className="flex min-w-0 flex-1 flex-col">
-              <Header />
+              <Header onMenuClick={() => setIsSidebarOpen(true)} />
 
               <main className="flex-1 p-4 sm:p-6 lg:p-8">
                 <Outlet />

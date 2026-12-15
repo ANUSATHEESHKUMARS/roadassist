@@ -1,10 +1,12 @@
-import { Wrench, ShieldCheck, Eye, EyeOff, User, ShieldAlert, Sparkles, Activity } from "lucide-react";
+import axios from "axios";
+import { Wrench, ShieldCheck, Eye, EyeOff, Sparkles, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, useEffect } from "react";
 import type { RegisterFormType } from "@/types/formType";
+import type { RegisterRequest } from "@/types/auth";
 import { register, googleLogin, getCurrentUser } from "@/services/authService";
 import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
@@ -21,6 +23,7 @@ export default function Register() {
   const { showToast } = useToast();
   const setUser = useAuthStore((state) => state.setUser);
   const [showPassword, setShowpasword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
 
 
@@ -38,8 +41,6 @@ export default function Register() {
     }
     loadRegisterMedia()
   }, [])
-
-  const [role, setRole] = useState<"user" | "admin">("user");
 
   const [error, setError] = useState({
     fullName: "",
@@ -61,6 +62,7 @@ export default function Register() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setApiError("");
     const newError = {
       fullName: "",
@@ -100,28 +102,25 @@ export default function Register() {
       return;
     }
 
-    const requestData = {
-      fullName: formData.fullName,
-      email: formData.email,
-      phoneNumber: formData.phoneNumber,
+    const requestData: RegisterRequest = {
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim(),
+      phoneNumber: formData.phoneNumber.trim(),
       password: formData.password,
-      role,
     };
 
+    setIsSubmitting(true);
     try {
       await register(requestData);
       showToast("otp is sent to ur mail", "success")
-      navigate("/verify-otp", { state: { email: formData.email } });
-    } catch (error: any) {
-      console.log("REGISTER FAILED");
-      console.log("STATUS:", error.response?.status);
-      console.log("BACKEND ERROR:", error.response?.data);
+      navigate("/verify-otp", { state: { email: requestData.email } });
+    } catch (error: unknown) {
       const meesage = getApiErrorMessage(error);
       setApiError(meesage);
+    } finally {
+      setIsSubmitting(false);
     }
   };
-
-  console.log(formData);
 
   const handleGoogleRegister = async (response: CredentialResponse) => {
     try {
@@ -173,8 +172,10 @@ export default function Register() {
         default:
           throw new Error("Unsupported user role");
       }
-    } catch (error: any) {
-      const errorCode = error.response?.data?.code;
+    } catch (error: unknown) {
+      const errorCode = axios.isAxiosError(error)
+        ? (error.response?.data as { code?: string } | undefined)?.code
+        : undefined;
 
       if (errorCode === "ACCOUNT_BLOCKED") {
         showToast(
@@ -289,59 +290,11 @@ export default function Register() {
             {/* Card Header */}
             <div className="mb-6">
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                Create Your Account
+                Create Your User Account
               </h2>
               <p className="text-xs sm:text-sm text-[#a1a1aa] mt-1">
-                Enter your credentials to register on RoadAssist Enterprise.
+                Sign up for a RoadAssist User account to book roadside services and track emergency requests.
               </p>
-            </div>
-
-            {/* Role Selection Container */}
-            <div className="mb-6">
-              <Label className="text-xs font-medium text-neutral-300 block mb-2">
-                Register as
-              </Label>
-              <div className="grid grid-cols-2 gap-3">
-                {/* User Role Card */}
-                <button
-                  type="button"
-                  onClick={() => setRole("user")}
-                  className={`flex flex-col text-left p-3.5 rounded-xl border transition-all duration-200 ${role === "user"
-                    ? "border-[#ff3b30] bg-[#ff3b30]/10 shadow-[0_0_15px_rgba(255,59,48,0.15)] ring-1 ring-[#ff3b30]"
-                    : "border-[#1a1c24] bg-[#060709]/60 hover:bg-[#1a1c24]/50 text-[#a1a1aa]"
-                    }`}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <User className={`h-4 w-4 ${role === "user" ? "text-[#ff3b30]" : "text-[#a1a1aa]"}`} />
-                    <span className={`text-xs font-semibold ${role === "user" ? "text-white" : "text-neutral-300"}`}>
-                      User
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-[#a1a1aa] leading-snug">
-                    Personal roadside assistance
-                  </span>
-                </button>
-
-                {/* Admin Role Card */}
-                <button
-                  type="button"
-                  onClick={() => setRole("admin")}
-                  className={`flex flex-col text-left p-3.5 rounded-xl border transition-all duration-200 ${role === "admin"
-                    ? "border-[#ff3b30] bg-[#ff3b30]/10 shadow-[0_0_15px_rgba(255,59,48,0.15)] ring-1 ring-[#ff3b30]"
-                    : "border-[#1a1c24] bg-[#060709]/60 hover:bg-[#1a1c24]/50 text-[#a1a1aa]"
-                    }`}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <ShieldAlert className={`h-4 w-4 ${role === "admin" ? "text-[#ff3b30]" : "text-[#a1a1aa]"}`} />
-                    <span className={`text-xs font-semibold ${role === "admin" ? "text-white" : "text-neutral-300"}`}>
-                      Admin
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-[#a1a1aa] leading-snug">
-                    Manage and operate the platform
-                  </span>
-                </button>
-              </div>
             </div>
 
             {/* Registration Form */}
@@ -389,7 +342,6 @@ export default function Register() {
                   placeholder="name@company.com"
                   value={formData.email}
                   onChange={(e) => {
-                    console.log("EMAIL INPUT:", e.target.value);
                     setFormData({
                       ...formData,
                       email: e.target.value,
@@ -522,9 +474,10 @@ export default function Register() {
               {/* Submit Button */}
               <Button
                 type="submit"
-                className="w-full h-10 bg-[#ff3b30] hover:bg-[#e62c25] active:scale-[0.99] text-white font-semibold text-xs tracking-wide rounded-lg shadow-lg shadow-[#ff3b30]/20 transition-all mt-3"
+                disabled={isSubmitting}
+                className="w-full h-10 bg-[#ff3b30] hover:bg-[#e62c25] active:scale-[0.99] text-white font-semibold text-xs tracking-wide rounded-lg shadow-lg shadow-[#ff3b30]/20 transition-all mt-3 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Register
+                {isSubmitting ? "Creating Account..." : "Register"}
               </Button>
 
               {/* Divider */}

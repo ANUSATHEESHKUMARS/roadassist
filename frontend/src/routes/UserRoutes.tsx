@@ -12,6 +12,7 @@ import EditVehiclePage from "@/components/layout/user/EditVehiclePage";
 import VehicleDetailsPage from "@/pages/user/VehicleDetail";
 import { UserLayout } from "@/components/layout/user/UserLayout";
 import MechanicApplicationStatusPage from "@/pages/mechanic/MechanicApplicationStatusPage";
+import UserAdminApplicationPage from "@/pages/user/UserAdminApplicationPage";
 import EmergencyRequestPage from "@/pages/user/EmergencyRequestPage";
 import EmergencyRequestStatusPage from "@/pages/user/EmergencyRequestStatusPage";
 import UserEmergencyRequestsListPage from "@/pages/user/UserEmergencyRequestsListPage";
@@ -19,6 +20,7 @@ import CustomerBookingsPage from "@/pages/user/CustomerBookingsPage";
 import BookingDetailsPage from "@/pages/user/BookingDetailsPage";
 import ScheduledBookingPage from "@/pages/user/ScheduledBookingPage";
 import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPage";
+import VehicleAssistantPage from "@/pages/user/VehicleAssistantPage";
 
 export const userRoutes: RouteObject[] = [
     {
@@ -56,6 +58,10 @@ export const userRoutes: RouteObject[] = [
                                 element: <MechanicApplicationStatusPage />,
                             },
                             {
+                                path: "admin-application",
+                                element: <UserAdminApplicationPage />,
+                            },
+                            {
                                 path: "emergency",
                                 element: <EmergencyRequestPage />,
                             },
@@ -82,6 +88,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "book-service",
                                 element: <ScheduledBookingPage />,
+                            },
+                            {
+                                path: "ai-assistant",
+                                element: <VehicleAssistantPage />,
                             },
                         ],
                     },

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { IAuthController } from "../interfaces/IAuthController.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { IVerifyOtpController } from "../interfaces/IVerifyOtpController.js";
-import { auth, requestPasswordResetController, resetPasswordController, verifyPasswordResetOtpController } from '../../di/container.js'
+import { auth, csrfController, requestPasswordResetController, resetPasswordController, verifyPasswordResetOtpController } from '../../di/container.js'
 
 export default function createAuthRoutes(
     authcontroller: IAuthController,
@@ -10,6 +10,8 @@ export default function createAuthRoutes(
 ) {
 
     const authRouter = Router();
+
+    authRouter.get('/csrf-token', csrfController.issueToken)
 
     authRouter.post('/register', asyncHandler(authcontroller.register))
 

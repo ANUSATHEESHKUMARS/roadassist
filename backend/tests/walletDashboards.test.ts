@@ -11,6 +11,10 @@ import {
     GetSuperAdminRevenueDashboardUseCase,
 } from "../src/application/useCase/wallet/WalletDashboardUseCases.js";
 import { WalletQueryValidator } from "../src/application/validators/WalletQueryValidator.js";
+import {
+    COMPLETED_EARNING_TRANSACTION_TYPES,
+    WALLET_TRANSACTION_TYPES,
+} from "../src/domain/User/Types/WalletTypes.js";
 import type { IBookingBatchLookupRepository } from "../src/domain/repositories/IBookingRepository.js";
 import type { IUserRepository } from "../src/domain/repositories/IUserRepository.js";
 import type { IWalletRepository } from "../src/domain/repositories/IWalletRepository.js";
@@ -278,8 +282,7 @@ function createTestHarness() {
                     t.status === "posted" &&
                     t.direction === "credit" &&
                     t.balanceBucket === "available" &&
-                    (t.type === "BOOKING_EARNING_RELEASED" ||
-                        t.type === "PLATFORM_REVENUE_CREDITED")
+                    COMPLETED_EARNING_TRANSACTION_TYPES.includes(t.type)
             );
             const completedEarningsPaise = matched.reduce(
                 (sum, t) => sum + t.amountPaise,
@@ -560,6 +563,8 @@ function createTestHarness() {
 
     return {
         wallets,
+        transactions,
+        walletTxRepo,
         mechanicUseCase: new GetMechanicWalletDashboardUseCase(
             userRepo,
             walletRepo,
@@ -791,5 +796,229 @@ test("WalletQueryValidator rejects invalid pagination, unsupported bucket/type, 
                 fromDate: "not-a-date",
             }),
         BadRequest
+    );
+});
+
+test("WalletQueryValidator accepts all canonical WalletTransactionType values including emergency and Admin subscription types while rejecting unknown types", () => {
+    for (const type of WALLET_TRANSACTION_TYPES) {
+        const parsed = WalletQueryValidator.parseRawQuery({ type });
+        const normalized = WalletQueryValidator.validateAndNormalize(parsed);
+        assert.equal(normalized.type, type);
+    }
+
+    for (const expectedType of [
+        "EMERGENCY_EARNING_PENDING",
+        "EMERGENCY_EARNING_RELEASED",
+        "EMERGENCY_PLATFORM_REVENUE_CREDITED",
+        "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
+    ] as const) {
+        const parsed = WalletQueryValidator.parseRawQuery({
+            type: expectedType,
+            page: "1",
+            limit: "10",
+        });
+        const normalized = WalletQueryValidator.validateAndNormalize(parsed);
+        assert.equal(normalized.type, expectedType);
+    }
+
+    assert.throws(
+        () =>
+            WalletQueryValidator.validateAndNormalize({
+                type: "INVALID_CUSTOM_EVENT" as never,
+            }),
+        BadRequest
+    );
+});
+
+test("Completed earnings summary includes released emergency and Admin subscription revenue without counting pending credits or debits", async () => {
+    const h = createTestHarness();
+    h.seedWalletAndData();
+
+    // Add emergency pending debit/credit + released credit + reversed entry for Mechanic
+    h.transactions.push(
+        WalletTransaction.create({
+            id: "tx_m_em_pend",
+            walletId: "w_mech_1",
+            ownerType: "user",
+            ownerId: "mech_1",
+            ownerRole: "mechanic",
+            ownerKey: buildUserWalletOwnerKey("mech_1"),
+            type: "EMERGENCY_EARNING_PENDING",
+            direction: "credit",
+            balanceBucket: "pending",
+            amountPaise: 90000,
+            currency: "INR",
+            previousBalancePaise: 70000,
+            newBalancePaise: 160000,
+            status: "posted",
+            referenceType: "emergency_payment_allocation",
+            referenceId: "ealloc_1",
+            emergencyRequestId: "67b1c2d3e4f5a60000002001",
+            idempotencyKey: "em_pend_m",
+            description: "Pending emergency credit",
+        }),
+        WalletTransaction.create({
+            id: "tx_m_em_rel_debit",
+            walletId: "w_mech_1",
+            ownerType: "user",
+            ownerId: "mech_1",
+            ownerRole: "mechanic",
+            ownerKey: buildUserWalletOwnerKey("mech_1"),
+            type: "EMERGENCY_EARNING_RELEASED",
+            direction: "debit",
+            balanceBucket: "pending",
+            amountPaise: 90000,
+            currency: "INR",
+            previousBalancePaise: 160000,
+            newBalancePaise: 70000,
+            status: "posted",
+            referenceType: "emergency_payment_allocation",
+            referenceId: "ealloc_1",
+            emergencyRequestId: "67b1c2d3e4f5a60000002001",
+            idempotencyKey: "em_rel_m_deb",
+            description: "Release emergency from pending",
+        }),
+        WalletTransaction.create({
+            id: "tx_m_em_rel_credit",
+            walletId: "w_mech_1",
+            ownerType: "user",
+            ownerId: "mech_1",
+            ownerRole: "mechanic",
+            ownerKey: buildUserWalletOwnerKey("mech_1"),
+            type: "EMERGENCY_EARNING_RELEASED",
+            direction: "credit",
+            balanceBucket: "available",
+            amountPaise: 90000,
+            currency: "INR",
+            previousBalancePaise: 70000,
+            newBalancePaise: 160000,
+            status: "posted",
+            referenceType: "emergency_payment_allocation",
+            referenceId: "ealloc_1",
+            emergencyRequestId: "67b1c2d3e4f5a60000002001",
+            idempotencyKey: "em_rel_m_cred",
+            description: "Emergency available credit",
+        }),
+        WalletTransaction.create({
+            id: "tx_m_em_reversed",
+            walletId: "w_mech_1",
+            ownerType: "user",
+            ownerId: "mech_1",
+            ownerRole: "mechanic",
+            ownerKey: buildUserWalletOwnerKey("mech_1"),
+            type: "EMERGENCY_EARNING_RELEASED",
+            direction: "credit",
+            balanceBucket: "available",
+            amountPaise: 5000,
+            currency: "INR",
+            previousBalancePaise: 160000,
+            newBalancePaise: 165000,
+            status: "reversed",
+            referenceType: "emergency_payment_allocation",
+            referenceId: "ealloc_rev",
+            idempotencyKey: "em_rev_m",
+            description: "Reversed emergency credit",
+        })
+    );
+
+    // Add emergency pending/released + admin subscription revenue to Platform Revenue wallet
+    h.transactions.push(
+        WalletTransaction.create({
+            id: "tx_s_em_pend",
+            walletId: "w_platform_rev",
+            ownerType: "system",
+            ownerRole: "platform_revenue",
+            ownerKey: SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
+            type: "EMERGENCY_EARNING_PENDING",
+            direction: "credit",
+            balanceBucket: "pending",
+            amountPaise: 10000,
+            currency: "INR",
+            previousBalancePaise: 6000,
+            newBalancePaise: 16000,
+            status: "posted",
+            referenceType: "emergency_payment_allocation",
+            referenceId: "ealloc_1",
+            idempotencyKey: "em_pend_s",
+            description: "Pending emergency platform fee",
+        }),
+        WalletTransaction.create({
+            id: "tx_s_em_rel",
+            walletId: "w_platform_rev",
+            ownerType: "system",
+            ownerRole: "platform_revenue",
+            ownerKey: SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
+            type: "EMERGENCY_PLATFORM_REVENUE_CREDITED",
+            direction: "credit",
+            balanceBucket: "available",
+            amountPaise: 10000,
+            currency: "INR",
+            previousBalancePaise: 6000,
+            newBalancePaise: 16000,
+            status: "posted",
+            referenceType: "emergency_payment_allocation",
+            referenceId: "ealloc_1",
+            idempotencyKey: "em_rel_s",
+            description: "Emergency platform revenue available",
+        }),
+        WalletTransaction.create({
+            id: "tx_s_sub",
+            walletId: "w_platform_rev",
+            ownerType: "system",
+            ownerRole: "platform_revenue",
+            ownerKey: SYSTEM_PLATFORM_REVENUE_OWNER_KEY,
+            type: "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
+            direction: "credit",
+            balanceBucket: "available",
+            amountPaise: 99900,
+            currency: "INR",
+            previousBalancePaise: 16000,
+            newBalancePaise: 115900,
+            status: "posted",
+            referenceType: "admin_subscription_payment",
+            referenceId: "subpay_1",
+            idempotencyKey: "sub_s_1",
+            description: "Admin subscription revenue credited",
+        })
+    );
+
+    const mechSummary = await h.walletTxRepo.getCompletedEarningsSummary("w_mech_1");
+    assert.equal(mechSummary.completedEarningsPaise, 70000 + 90000);
+    assert.equal(mechSummary.completedBookingsCount, 1);
+
+    const saSummary = await h.walletTxRepo.getCompletedEarningsSummary("w_platform_rev");
+    assert.equal(saSummary.completedEarningsPaise, 6000 + 10000 + 99900);
+    assert.equal(saSummary.completedBookingsCount, 1);
+
+    const mechDashboard = await h.mechanicUseCase.getDashboard("mech_1");
+    assert.equal(mechDashboard.summary.completedEarningsPaise, 70000 + 90000);
+    assert.equal(mechDashboard.summary.completedBookingsCount, 1);
+
+    const saDashboard = await h.superAdminUseCase.getDashboard("super_1");
+    assert.equal(saDashboard.summary.completedEarningsPaise, 6000 + 10000 + 99900);
+    assert.equal(saDashboard.summary.completedBookingsCount, 1);
+
+    const filteredEmergency = await h.superAdminUseCase.getTransactions(
+        "super_1",
+        {
+            type: "EMERGENCY_PLATFORM_REVENUE_CREDITED",
+        }
+    );
+    assert.equal(filteredEmergency.total, 1);
+    assert.equal(
+        filteredEmergency.items[0]?.type,
+        "EMERGENCY_PLATFORM_REVENUE_CREDITED"
+    );
+
+    const filteredSub = await h.superAdminUseCase.getTransactions(
+        "super_1",
+        {
+            type: "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
+        }
+    );
+    assert.equal(filteredSub.total, 1);
+    assert.equal(
+        filteredSub.items[0]?.type,
+        "ADMIN_SUBSCRIPTION_REVENUE_CREDITED"
     );
 });

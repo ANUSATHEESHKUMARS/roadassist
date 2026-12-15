@@ -1,5 +1,20 @@
 import { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js"
 import { AccountStatus, User, UserRole } from "../User/entities/User.js"
+export interface SuspendAdminAccessParams {
+    userId: string;
+    reason: string;
+    actorId: string;
+    now: Date;
+    fallbackActiveRole?: UserRole;
+}
+
+export interface RestoreAdminAccessParams {
+    userId: string;
+    reason: string;
+    actorId: string;
+    now: Date;
+}
+
 export interface IUserRepository {
     save(user: User): Promise<User>
     findbyemail(email: string): Promise<User | null>
@@ -28,5 +43,9 @@ export interface IUserRepository {
     findByIds(userIds: string[]): Promise<User[]>;
 
     findIdsByNameSearch(searchTerm: string): Promise<string[]>;
+
+    suspendAdminAccess?(params: SuspendAdminAccessParams): Promise<User | null>;
+
+    restoreAdminAccess?(params: RestoreAdminAccessParams): Promise<User | null>;
 }
 

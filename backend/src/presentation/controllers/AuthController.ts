@@ -15,31 +15,16 @@ import { IRefreshTokenUseCase } from "../../application/interfaces/IRefreshToken
 import { ILogger } from "../../application/contracts/ILogger.js";
 import { ISwitchActiveRoleUseCase } from "../../application/interfaces/ISwitchActiveRoleUseCase.js";
 import { SwitchActiveRoleDto } from "../../application/dtos/SwitchActiveRoleDto.js";
-
-
-
-
-const ACCESS_TOKEN_MAX_AGE = Number(
-  process.env.ACCESS_TOKEN_MAX_AGE
-);
-
-const REFRESH_TOKEN_MAX_AGE = Number(
-  process.env.REFRESH_TOKEN_MAX_AGE
-);
-
-if (
-  !Number.isSafeInteger(ACCESS_TOKEN_MAX_AGE) ||
-  ACCESS_TOKEN_MAX_AGE <= 0
-) {
-  throw new Error("Invalid ACCESS_TOKEN_MAX_AGE configuration");
-}
-
-if (
-  !Number.isSafeInteger(REFRESH_TOKEN_MAX_AGE) ||
-  REFRESH_TOKEN_MAX_AGE <= 0
-) {
-  throw new Error("Invalid REFRESH_TOKEN_MAX_AGE configuration");
-}
+import {
+  ACCESS_TOKEN_COOKIE_NAME,
+  DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,
+  DEFAULT_REFRESH_TOKEN_MAX_AGE_MS,
+  REFRESH_TOKEN_COOKIE_NAME,
+  buildAuthCookieOptions,
+  buildClearAuthCookieOptions,
+  getPreAuthCsrfCookieName,
+  resolvePositiveCookieLifetimeMs,
+} from "../../application/constants/cookieConfig.ts";
 
 
 export class AuthController implements IAuthController {
@@ -81,28 +66,35 @@ export class AuthController implements IAuthController {
     this.logger.info(
       `User login successful for email: ${loginUserDto.email}`
     );
-    this.cookieService.setCookie(
-      res,
-      "accessToken",
-      result.accessToken,
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: ACCESS_TOKEN_MAX_AGE
-      }
+    const accessMaxAge = resolvePositiveCookieLifetimeMs(
+      process.env.ACCESS_TOKEN_MAX_AGE,
+      DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,
+      "ACCESS_TOKEN_MAX_AGE"
+    );
+    const refreshMaxAge = resolvePositiveCookieLifetimeMs(
+      process.env.REFRESH_TOKEN_MAX_AGE,
+      DEFAULT_REFRESH_TOKEN_MAX_AGE_MS,
+      "REFRESH_TOKEN_MAX_AGE"
     );
 
     this.cookieService.setCookie(
       res,
-      "refreshToken",
+      ACCESS_TOKEN_COOKIE_NAME,
+      result.accessToken,
+      buildAuthCookieOptions(accessMaxAge)
+    );
+
+    this.cookieService.setCookie(
+      res,
+      REFRESH_TOKEN_COOKIE_NAME,
       result.refreshToken,
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: REFRESH_TOKEN_MAX_AGE
-      }
+      buildAuthCookieOptions(refreshMaxAge)
+    );
+
+    this.cookieService.clear(
+      res,
+      getPreAuthCsrfCookieName(),
+      buildClearAuthCookieOptions()
     );
 
     const response: CommonResponse = {
@@ -118,28 +110,35 @@ export class AuthController implements IAuthController {
 
     const result = await this.googleLoginUseCase.execute(idToken);
 
-    this.cookieService.setCookie(
-      res,
-      "accessToken",
-      result.accessToken,
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: ACCESS_TOKEN_MAX_AGE
-      }
+    const accessMaxAge = resolvePositiveCookieLifetimeMs(
+      process.env.ACCESS_TOKEN_MAX_AGE,
+      DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,
+      "ACCESS_TOKEN_MAX_AGE"
+    );
+    const refreshMaxAge = resolvePositiveCookieLifetimeMs(
+      process.env.REFRESH_TOKEN_MAX_AGE,
+      DEFAULT_REFRESH_TOKEN_MAX_AGE_MS,
+      "REFRESH_TOKEN_MAX_AGE"
     );
 
     this.cookieService.setCookie(
       res,
-      "refreshToken",
+      ACCESS_TOKEN_COOKIE_NAME,
+      result.accessToken,
+      buildAuthCookieOptions(accessMaxAge)
+    );
+
+    this.cookieService.setCookie(
+      res,
+      REFRESH_TOKEN_COOKIE_NAME,
       result.refreshToken,
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: REFRESH_TOKEN_MAX_AGE
-      }
+      buildAuthCookieOptions(refreshMaxAge)
+    );
+
+    this.cookieService.clear(
+      res,
+      getPreAuthCsrfCookieName(),
+      buildClearAuthCookieOptions()
     );
 
     const response: CommonResponse = {
@@ -174,8 +173,10 @@ export class AuthController implements IAuthController {
     });
   };
   logout = async (req: Request, res: Response): Promise<void> => {
-    this.cookieService.clear(res, "accessToken");
-    this.cookieService.clear(res, "refreshToken");
+    const clearOptions = buildClearAuthCookieOptions();
+    this.cookieService.clear(res, ACCESS_TOKEN_COOKIE_NAME, clearOptions);
+    this.cookieService.clear(res, REFRESH_TOKEN_COOKIE_NAME, clearOptions);
+    this.cookieService.clear(res, getPreAuthCsrfCookieName(), clearOptions);
 
 
     const response: CommonResponse = {
@@ -196,16 +197,17 @@ export class AuthController implements IAuthController {
     const accessToken =
       await this.refreshTokenUseCase.execute(refreshToken);
 
+    const accessMaxAge = resolvePositiveCookieLifetimeMs(
+      process.env.ACCESS_TOKEN_MAX_AGE,
+      DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,
+      "ACCESS_TOKEN_MAX_AGE"
+    );
+
     this.cookieService.setCookie(
       res,
-      "accessToken",
+      ACCESS_TOKEN_COOKIE_NAME,
       accessToken,
-      {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: ACCESS_TOKEN_MAX_AGE
-      }
+      buildAuthCookieOptions(accessMaxAge)
     );
 
     const response: CommonResponse = {

@@ -1,3 +1,4 @@
 export interface RefreshTokenPayload{
-    userId : string
+    userId : string;
+    sid?: string;
 }

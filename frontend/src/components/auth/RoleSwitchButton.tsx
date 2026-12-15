@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { getApiErrorMessage } from "@/api/apiError";
 import { useAuthStore } from "@/store/authStore";
 import type { UserRole } from "@/types/admin/auth";
 import { useToast } from "@/components/ui/toast/ToastProvider";
@@ -50,9 +51,7 @@ const RoleSwitchButton = ({
             );
         } catch (error) {
             showToast(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to switch role",
+                getApiErrorMessage(error),
                 "error"
             );
         }

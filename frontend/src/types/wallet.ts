@@ -11,7 +11,8 @@ export type WalletReferenceType =
     | "booking"
     | "withdrawal_request"
     | "payout"
-    | "manual_adjustment";
+    | "manual_adjustment"
+    | "admin_subscription_payment";
 
 export type WalletTransactionType =
     | "BOOKING_EARNING_PENDING"
@@ -20,6 +21,7 @@ export type WalletTransactionType =
     | "EMERGENCY_EARNING_RELEASED"
     | "PLATFORM_REVENUE_CREDITED"
     | "EMERGENCY_PLATFORM_REVENUE_CREDITED"
+    | "ADMIN_SUBSCRIPTION_REVENUE_CREDITED"
     | "WITHDRAWAL_REQUESTED"
     | "WITHDRAWAL_RESERVED"
     | "WITHDRAWAL_APPROVED"

@@ -3,11 +3,13 @@ import { parse } from "cookie";
 import type { Socket } from "socket.io";
 
 import type { ITokenService } from "../../application/contracts/ITokenService.js";
+import type { IAdminSubscriptionEntitlementService } from "../../application/interfaces/adminSubscription/IAdminSubscriptionEntitlementService.ts";
 import type { IUserRepository } from "../../domain/repositories/IUserRepository.js";
 
 export const socketAuthMiddleware = (
     tokenService: ITokenService,
-    userRepository: IUserRepository
+    userRepository: IUserRepository,
+    adminEntitlementService?: IAdminSubscriptionEntitlementService
 ) => {
     return async (socket: Socket, next: (err?: Error) => void) => {
         try {
@@ -50,13 +52,29 @@ export const socketAuthMiddleware = (
                 return next(new Error("Invalid active role"));
             }
 
-            // Allow mechanics, customers, and active admins (exclude superadmin).
+            // Allow mechanics, customers, and active entitled admins (exclude superadmin).
             if (
                 user.activeRole !== "mechanic" &&
                 user.activeRole !== "user" &&
                 user.activeRole !== "admin"
             ) {
                 return next(new Error("Socket access not allowed"));
+            }
+
+            if (user.activeRole === "admin" && adminEntitlementService) {
+                const entitlement =
+                    await adminEntitlementService.evaluateEntitlement(user);
+                if (!entitlement.entitled) {
+                    return next(
+                        new Error(
+                            entitlement.reason ??
+                                "Admin subscription entitlement required"
+                        )
+                    );
+                }
+                socket.data.adminExpiresAtMs = entitlement.isGrandfatheredAdmin
+                    ? null
+                    : (entitlement.subscription?.expiresAt.getTime() ?? null);
             }
 
             socket.data.userId = user.userId!;

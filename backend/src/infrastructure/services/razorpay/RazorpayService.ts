@@ -119,6 +119,21 @@ export class RazorpayService implements IPaymentGateway {
         };
     }
 
+    async fetchOrderPayments(orderId: string): Promise<FetchPaymentResult[]> {
+        const client = this.ensureClient();
+        const response = await client.orders.fetchPayments(orderId);
+        const items = Array.isArray(response?.items) ? response.items : [];
+
+        return items.map((payment) => ({
+            paymentId: payment.id,
+            orderId: payment.order_id ?? orderId,
+            status: payment.status,
+            amount: Number(payment.amount),
+            currency: payment.currency,
+            captured: Boolean(payment.captured),
+        }));
+    }
+
     async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentResult> {
         const client = this.ensureClient();
         const refund = await client.payments.refund(input.paymentId, {

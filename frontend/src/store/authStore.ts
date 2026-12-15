@@ -3,6 +3,7 @@ import {
     getCurrentUser,
     switchActiveRole,
 } from "@/services/authService";
+import { bumpAuthSessionEpoch, clearCsrfToken } from "@/services/csrfService";
 
 import type { AuthUser, UserRole } from "@/types/admin/auth";
 import { create } from "zustand";
@@ -70,6 +71,7 @@ export const useAuthStore = create<AuthState>()(
                             };
                         }
 
+                        bumpAuthSessionEpoch();
                         return {
                             user: {
                                 ...state.user,
@@ -85,12 +87,14 @@ export const useAuthStore = create<AuthState>()(
                 }
             },
 
-            logout: () =>
+            logout: () => {
+                clearCsrfToken({ bumpAuthEpoch: true });
                 set({
                     user: null,
                     isAuthenticated: false,
                     isSwitchingRole: false,
-                }),
+                });
+            },
         }),
         {
             name: "roadassist-auth",

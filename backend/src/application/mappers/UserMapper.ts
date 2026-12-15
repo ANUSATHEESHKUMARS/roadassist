@@ -13,7 +13,16 @@ export class UserMapper {
             document.googleId,
             document.authProvider,
             document.status ?? "active",
-            document.activeRole
+            document.activeRole,
+            Boolean(document.isGrandfatheredAdmin),
+            document.adminGrandfatheredAt,
+            Boolean(document.adminSuspended),
+            document.adminSuspensionReason,
+            document.adminSuspendedAt,
+            document.adminSuspendedBy ? document.adminSuspendedBy.toString() : undefined,
+            document.adminRestorationReason,
+            document.adminRestoredAt,
+            document.adminRestoredBy ? document.adminRestoredBy.toString() : undefined
         )
     }
 }

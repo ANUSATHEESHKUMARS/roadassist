@@ -47,6 +47,7 @@ export interface IPaymentGateway {
     verifyPaymentSignature(input: VerifySignatureInput): boolean;
     verifyWebhookSignature(rawBody: Buffer | string, signature: string): boolean;
     fetchPayment(paymentId: string): Promise<FetchPaymentResult>;
+    fetchOrderPayments?(orderId: string): Promise<FetchPaymentResult[]>;
     refundPayment(input: RefundPaymentInput): Promise<RefundPaymentResult>;
 }
 

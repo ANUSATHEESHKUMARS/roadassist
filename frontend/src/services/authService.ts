@@ -2,6 +2,7 @@ import apiClient from "./apiClient";
 import type { RegisterRequest } from "@/types/auth";
 import API_ROUTES from "./apiRoutes";
 import type { UserRole } from "@/types/admin/auth";
+import { clearCsrfToken, refreshCsrfToken } from "./csrfService";
 
 
 interface SwitchActiveRoleResponse {
@@ -31,6 +32,7 @@ export const verifyOtp = async (data: {
     API_ROUTES.AUTH.VERIFY_OTP,
     data
   );
+  await refreshCsrfToken({ bumpAuthEpoch: true }).catch(() => undefined);
 
   return response.data;
 };
@@ -38,6 +40,7 @@ export const verifyOtp = async (data: {
 export const login = async (data: { email: string, password: string }) => {
   try {
     const response = await apiClient.post(API_ROUTES.AUTH.LOGIN, data)
+    await refreshCsrfToken({ bumpAuthEpoch: true }).catch(() => undefined)
     return response.data
   } catch (error) {
     console.log("login api error", error)
@@ -49,6 +52,7 @@ export const googleLogin = async (idToken: string) => {
   const response = await apiClient.post(API_ROUTES.AUTH.GOOGLE_LOGIN, {
     idToken
   });
+  await refreshCsrfToken({ bumpAuthEpoch: true }).catch(() => undefined);
 
   return response.data;
 };
@@ -66,8 +70,12 @@ export const getCurrentUser = async () => {
 }
 
 export const logout = async () => {
-  const response = await apiClient.post(API_ROUTES.AUTH.LOGOUT)
-  return response.data
+  try {
+    const response = await apiClient.post(API_ROUTES.AUTH.LOGOUT)
+    return response.data
+  } finally {
+    clearCsrfToken({ bumpAuthEpoch: true })
+  }
 }
 
 

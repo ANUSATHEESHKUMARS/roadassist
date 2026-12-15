@@ -79,6 +79,15 @@ export class AdminController implements IAdminUserController {
    }
 
    blockUser = async (req: Request, res: Response): Promise<void> => {
+      const actorId = req.user?.userId
+      const actorRole = req.user?.activeRole
+      if (!actorId || !actorRole) {
+         res.status(HttpStatusCode.UNAUTHORIZED).json({
+            success: false,
+            message: "Authentication required"
+         })
+         return
+      }
       const { userId } = req.params
       if (typeof userId !== 'string' || !userId.trim()) {
          const response: CommonResponse = {
@@ -88,7 +97,10 @@ export class AdminController implements IAdminUserController {
          res.status(HttpStatusCode.BAD_REQUEST).json(response)
          return
       }
-      const user = await this.blockUserUseCase.execute(userId)
+      const user = await this.blockUserUseCase.execute(userId, {
+         userId: actorId,
+         activeRole: actorRole,
+      })
       const response: CommonResponse<typeof user> = {
          success: true,
          message: "User blocked Successfullyy",
@@ -98,6 +110,15 @@ export class AdminController implements IAdminUserController {
    }
 
    unblockUser = async (req: Request, res: Response): Promise<void> => {
+      const actorId = req.user?.userId
+      const actorRole = req.user?.activeRole
+      if (!actorId || !actorRole) {
+         res.status(HttpStatusCode.UNAUTHORIZED).json({
+            success: false,
+            message: "Authentication required"
+         })
+         return
+      }
       const { userId } = req.params
       if (typeof userId !== "string" || !userId.trim()) {
          const response: CommonResponse = {
@@ -108,7 +129,10 @@ export class AdminController implements IAdminUserController {
          return
       }
 
-      const user = await this.unblockUserUseCase.execute(userId)
+      const user = await this.unblockUserUseCase.execute(userId, {
+         userId: actorId,
+         activeRole: actorRole,
+      })
 
       const response: CommonResponse<typeof user> = {
          success: true,

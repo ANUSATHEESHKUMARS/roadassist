@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Wrench, Menu, X, ArrowRight } from "lucide-react";
+import { Wrench, Menu, X, ArrowRight, Sparkles } from "lucide-react";
 import type { LandingPageData } from "@/types/landing";
 import { useAuthStore } from "@/store/authStore";
 
@@ -77,13 +77,25 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ data }) => {
               </Link>
             </>
           ) : (
-            <Link
-              to="/user/vehicles"
-              className="h-9 px-4 rounded-xl bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-all"
-            >
-              Get My vehicle
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <>
+              {user.activeRole === "user" && (
+                <Link
+                  to="/user/ai-assistant"
+                  className="h-9 px-4 rounded-xl border border-border bg-card hover:border-primary/50 text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  AI Assistant
+                </Link>
+              )}
+
+              <Link
+                to="/user/vehicles"
+                className="h-9 px-4 rounded-xl bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-all"
+              >
+                Get My vehicle
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </>
           )}
         </div>
 
@@ -135,14 +147,27 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ data }) => {
                   </Link>
                 </>
               ) : (
-                <Link
-                  to="/user/vehicles"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="h-10 rounded-xl bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center gap-2"
-                >
-                  Get my vehicles
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                <>
+                  {user.activeRole === "user" && (
+                    <Link
+                      to="/user/ai-assistant"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="h-10 rounded-xl border border-border bg-card text-foreground text-xs font-semibold flex items-center justify-center gap-2"
+                    >
+                      <Sparkles className="h-4 w-4 text-primary" />
+                      AI Assistant
+                    </Link>
+                  )}
+
+                  <Link
+                    to="/user/vehicles"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="h-10 rounded-xl bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center gap-2"
+                  >
+                    Get my vehicles
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </>
               )}
             </div>
           </nav>

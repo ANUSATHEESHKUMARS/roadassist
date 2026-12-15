@@ -87,12 +87,18 @@ export class PaymentSettlementHelper {
                 booking.reservationExpiresAt <= now);
 
         if (isReservationExpired) {
-            await this.handleExpiredReservationRefund(
+            const refundOutcome = await this.handleExpiredReservationRefund(
                 booking,
                 payment,
                 razorpayPaymentId,
                 now
             );
+            if (refundOutcome === "refund_pending") {
+                throw new ConflictError(
+                    "Booking reservation expired before payment completion and automatic refund failed; marked refund_pending for retry.",
+                    "RESERVATION_EXPIRED_REFUND_FAILED"
+                );
+            }
             throw new ConflictError(
                 "Booking reservation expired before payment completion. Automatic refund has been initiated.",
                 "RESERVATION_EXPIRED_REFUND_INITIATED"
@@ -425,7 +431,7 @@ export class PaymentSettlementHelper {
         payment: Payment,
         razorpayPaymentId: string,
         now: Date
-    ): Promise<void> {
+    ): Promise<"refunded" | "refund_requested" | "refund_pending"> {
         if (booking.status === "pending_payment") {
             await this.bookingRepository.updateStatus(
                 booking.id!,
@@ -437,10 +443,9 @@ export class PaymentSettlementHelper {
 
         if (
             payment.status === "refunded" ||
-            payment.status === "refund_requested" ||
-            payment.status === "refund_pending"
+            payment.status === "refund_requested"
         ) {
-            return;
+            return payment.status;
         }
 
         try {
@@ -460,6 +465,7 @@ export class PaymentSettlementHelper {
                     refundedAt: now,
                     failureReason: "Reservation expired; payment refunded",
                 });
+                return "refunded";
             } else {
                 await this.paymentRepository.updateStatus(
                     payment.id!,
@@ -470,6 +476,7 @@ export class PaymentSettlementHelper {
                         failureReason: `Reservation expired; refund requested (status: ${refund.status})`,
                     }
                 );
+                return "refund_requested";
             }
         } catch (error: unknown) {
             const reason =
@@ -482,6 +489,7 @@ export class PaymentSettlementHelper {
                     failureReason: `Reservation expired; refund pending: ${reason}`,
                 }
             );
+            return "refund_pending";
         }
     }
 

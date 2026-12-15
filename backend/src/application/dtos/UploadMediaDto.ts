@@ -4,4 +4,6 @@ export interface UploadMediaDto {
     mimeType: string;
     size: number;
     section: string;
+    ownerUserId?: string;
+    isPublicMedia?: boolean;
 }

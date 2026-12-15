@@ -2,6 +2,8 @@ import React from "react";
 import { Menu, Bell } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { handleLogout } from "@/utils/logoutHandler";
+import RoleSwitchButton from "@/components/auth/RoleSwitchButton";
+import { useAuthStore } from "@/store/authStore";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import {
   AlertDialog,
@@ -24,6 +26,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 }) => {
   const { showToast } = useToast()
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
 
   const onLogout = async () => {
     await handleLogout();
@@ -57,8 +60,12 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
       </div>
 
-      {/* Right: Notification + Admin + Logout */}
+      {/* Right: Role Switch + Notification + Admin + Logout */}
       <div className="flex items-center gap-3 sm:gap-4">
+
+        {user?.roles.includes("user") && (
+          <RoleSwitchButton targetRole="user" label="User Portal" />
+        )}
 
         {/* Notification */}
         <button

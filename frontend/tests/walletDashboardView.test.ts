@@ -25,7 +25,10 @@ let WalletDashboardView: typeof import("../src/components/wallet/WalletDashboard
 let MechanicWalletPage: typeof import("../src/pages/mechanic/MechanicWalletPage.js")["MechanicWalletPage"];
 let SuperAdminRevenuePage: typeof import("../src/pages/superAdmin/SuperAdminRevenuePage.js")["SuperAdminRevenuePage"];
 let AdminCommissionPage: typeof import("../src/pages/admin/AdminCommissionPage.js")["AdminCommissionPage"];
-let walletMeta: typeof import("../src/utils/walletTransactionMeta.js");
+let resolveTransactionTypeMeta: typeof import("../src/utils/walletTransactionMeta.js")["resolveTransactionTypeMeta"];
+let resolveBalanceBucketMeta: typeof import("../src/utils/walletTransactionMeta.js")["resolveBalanceBucketMeta"];
+let resolveTransactionStatusMeta: typeof import("../src/utils/walletTransactionMeta.js")["resolveTransactionStatusMeta"];
+let resolveTransactionDirectionMeta: typeof import("../src/utils/walletTransactionMeta.js")["resolveTransactionDirectionMeta"];
 
 test.before(async () => {
     (globalThis as Record<string, unknown>).window = {
@@ -72,7 +75,16 @@ test.before(async () => {
     ({ AdminCommissionPage } = await vite.ssrLoadModule(
         "/src/pages/admin/AdminCommissionPage.tsx"
     ));
-    walletMeta = await vite.ssrLoadModule("/src/utils/walletTransactionMeta.ts");
+    ({
+        resolveTransactionTypeMeta,
+        resolveBalanceBucketMeta,
+        resolveTransactionStatusMeta,
+        resolveTransactionDirectionMeta,
+    } = await vite.ssrLoadModule("/src/utils/walletTransactionMeta.ts"));
+    assert.equal(typeof resolveTransactionTypeMeta, "function");
+    assert.equal(typeof resolveBalanceBucketMeta, "function");
+    assert.equal(typeof resolveTransactionStatusMeta, "function");
+    assert.equal(typeof resolveTransactionDirectionMeta, "function");
 });
 
 test.after(async () => {
@@ -88,6 +100,7 @@ const ALL_SUPPORTED_TYPES: WalletTransactionType[] = [
     "EMERGENCY_EARNING_RELEASED",
     "PLATFORM_REVENUE_CREDITED",
     "EMERGENCY_PLATFORM_REVENUE_CREDITED",
+    "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
     "WITHDRAWAL_REQUESTED",
     "WITHDRAWAL_RESERVED",
     "WITHDRAWAL_APPROVED",
@@ -162,7 +175,7 @@ function noop() {
 
 test("Every supported transaction type, status, direction, and balance bucket resolves to valid display metadata", () => {
     for (const type of ALL_SUPPORTED_TYPES) {
-        const meta = walletMeta.resolveTransactionTypeMeta(type);
+        const meta = resolveTransactionTypeMeta(type);
         assert.ok(meta.label.trim().length > 0, `missing label for ${type}`);
         assert.ok(
             meta.badgeClassName.trim().length > 0,
@@ -172,19 +185,19 @@ test("Every supported transaction type, status, direction, and balance bucket re
     }
 
     for (const status of ALL_SUPPORTED_STATUSES) {
-        const meta = walletMeta.resolveTransactionStatusMeta(status);
+        const meta = resolveTransactionStatusMeta(status);
         assert.ok(meta.label.trim().length > 0);
         assert.ok(meta.badgeClassName.trim().length > 0);
     }
 
     for (const bucket of ALL_SUPPORTED_BUCKETS) {
-        const meta = walletMeta.resolveBalanceBucketMeta(bucket);
+        const meta = resolveBalanceBucketMeta(bucket);
         assert.ok(meta.label.trim().length > 0);
         assert.ok(meta.badgeClassName.trim().length > 0);
     }
 
     for (const direction of ALL_SUPPORTED_DIRECTIONS) {
-        const meta = walletMeta.resolveTransactionDirectionMeta(direction);
+        const meta = resolveTransactionDirectionMeta(direction);
         assert.ok(meta.label.trim().length > 0);
         assert.ok(meta.textClassName.trim().length > 0);
         assert.ok(meta.sign === "+" || meta.sign === "-");
@@ -192,29 +205,29 @@ test("Every supported transaction type, status, direction, and balance bucket re
 });
 
 test("Unknown or null/undefined transaction types, statuses, directions, and buckets safely return fallback metadata preserving raw info", () => {
-    const unknownType = walletMeta.resolveTransactionTypeMeta(
+    const unknownType = resolveTransactionTypeMeta(
         "EMERGENCY_ADJUSTMENT_FUTURE"
     );
     assert.equal(unknownType.label, "Emergency Adjustment Future");
     assert.ok(unknownType.badgeClassName.includes("border-border"));
 
-    const nullType = walletMeta.resolveTransactionTypeMeta(null);
+    const nullType = resolveTransactionTypeMeta(null);
     assert.equal(nullType.label, "Unknown Event");
     assert.ok(nullType.badgeClassName.length > 0);
 
-    const protoType = walletMeta.resolveTransactionTypeMeta("toString");
+    const protoType = resolveTransactionTypeMeta("toString");
     assert.equal(protoType.label, "Tostring");
     assert.ok(protoType.badgeClassName.includes("border-border"));
 
-    const unknownStatus = walletMeta.resolveTransactionStatusMeta("settled_manual");
+    const unknownStatus = resolveTransactionStatusMeta("settled_manual");
     assert.equal(unknownStatus.label, "Settled Manual");
     assert.ok(unknownStatus.badgeClassName.length > 0);
 
-    const unknownBucket = walletMeta.resolveBalanceBucketMeta("escrow_hold");
+    const unknownBucket = resolveBalanceBucketMeta("escrow_hold");
     assert.equal(unknownBucket.label, "Escrow Hold");
     assert.ok(unknownBucket.badgeClassName.length > 0);
 
-    const unknownDirection = walletMeta.resolveTransactionDirectionMeta(undefined);
+    const unknownDirection = resolveTransactionDirectionMeta(undefined);
     assert.equal(unknownDirection.label, "Unknown");
     assert.equal(unknownDirection.sign, "");
     assert.equal(unknownDirection.isCredit, null);

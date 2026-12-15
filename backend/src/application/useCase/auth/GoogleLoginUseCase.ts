@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { IGoogleAuthService } from "../../contracts/IGoogleAuthService.js";
 import { IUserRepository } from "../../../domain/repositories/IUserRepository.js";
 import { ITokenService } from "../../contracts/ITokenService.js";
@@ -43,24 +44,38 @@ export class GoogleLoginUseCase implements IGoogleLoginUseCase {
                 });
         }
 
-        if (user.status === "blocked") {
+        if (user.status !== "active") {
             throw new ForbiddenError(
                 "Your account has been blocked. Please contact support.",
                 "ACCOUNT_BLOCKED"
             );
         }
 
+        if (
+            !user.roles.length ||
+            !user.roles.includes(user.activeRole)
+        ) {
+            throw new ForbiddenError(
+                "Invalid account role configuration",
+                "INVALID_ROLE_CONFIGURATION"
+            );
+        }
+
+        const sid = crypto.randomBytes(32).toString("base64url");
+
         const accessToken =
             this._tokenService.generateAccessToken({
                 userId: user.userId!,
                 email: user.email,
                 roles: user.roles,
-                activeRole:user.activeRole
+                activeRole:user.activeRole,
+                sid
             });
 
         const refreshToken =
             this._tokenService.generateRefreshToken({
-                userId: user.userId!
+                userId: user.userId!,
+                sid
             });
 
         return {

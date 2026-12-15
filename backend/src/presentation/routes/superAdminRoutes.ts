@@ -1,6 +1,8 @@
 import { Router } from "express";
 import {
+    adminSubscriptionPlanController,
     auth,
+    superAdminApplicationController,
     superAdminController,
     walletDashboardController,
 } from "../../di/container.js";
@@ -17,6 +19,55 @@ superadminRouter.get(
 );
 
 superadminRouter.get(
+    "/admins/stats",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminController.getAdminStats)
+);
+
+superadminRouter.get(
+    "/admins/:id",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminController.getAdminDetails)
+);
+
+superadminRouter.get(
+    "/admins/:id/payments",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminController.getAdminPayments)
+);
+
+superadminRouter.patch(
+    "/admins/:id/suspend",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminController.suspendAdmin)
+);
+
+superadminRouter.patch(
+    "/admins/:id/restore",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminController.restoreAdmin)
+);
+
+superadminRouter.get(
+    "/subscription-payments",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminController.getSubscriptionPayments)
+);
+
+superadminRouter.get(
+    "/subscription-payments/:id",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminController.getSubscriptionPaymentDetails)
+);
+
+superadminRouter.get(
     "/platform-revenue/wallet",
     auth,
     authorizeRoles("superadmin"),
@@ -28,6 +79,104 @@ superadminRouter.get(
     auth,
     authorizeRoles("superadmin"),
     asyncHandler(walletDashboardController.getSuperAdminRevenueTransactions)
+);
+
+superadminRouter.post(
+    "/subscription-plans",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(adminSubscriptionPlanController.createPlan)
+);
+
+superadminRouter.get(
+    "/subscription-plans",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(adminSubscriptionPlanController.getAllPlans)
+);
+
+superadminRouter.get(
+    "/subscription-plans/:id",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(adminSubscriptionPlanController.getPlanById)
+);
+
+superadminRouter.patch(
+    "/subscription-plans/:id",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(adminSubscriptionPlanController.updatePlan)
+);
+
+superadminRouter.patch(
+    "/subscription-plans/:id/status",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(adminSubscriptionPlanController.updatePlanStatus)
+);
+
+superadminRouter.get(
+    "/admin-applications",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.getApplications)
+);
+
+superadminRouter.get(
+    "/admin-applications/stats",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.getStats)
+);
+
+superadminRouter.get(
+    "/admin-applications/:id",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.getApplicationDetails)
+);
+
+superadminRouter.get(
+    "/admin-applications/:id/history",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.getApplicationHistory)
+);
+
+superadminRouter.get(
+    "/admin-applications/:id/document",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.getDocumentAccess)
+);
+
+superadminRouter.patch(
+    "/admin-applications/:id/approve",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.approveApplication)
+);
+
+superadminRouter.patch(
+    "/admin-applications/:id/reject",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.rejectApplication)
+);
+
+superadminRouter.patch(
+    "/admin-applications/:id/identity-verification",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.verifyIdentityDocument)
+);
+
+superadminRouter.post(
+    "/admin-applications/:id/document/rescan",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminApplicationController.rescanIdentityDocument)
 );
 
 export default superadminRouter;
