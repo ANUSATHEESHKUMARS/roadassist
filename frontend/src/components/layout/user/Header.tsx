@@ -19,7 +19,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  onMenuClick?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const { showToast } = useToast();
   const user = useAuthStore((state) => state.user);
   const switchRole = useAuthStore((state) => state.switchRole);
@@ -91,6 +95,7 @@ export const Header: React.FC = () => {
       <div className="flex items-center gap-3">
         <button
           type="button"
+          onClick={onMenuClick}
           className="md:hidden p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           aria-label="Toggle navigation menu"
         >

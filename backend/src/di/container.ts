@@ -1,4 +1,14 @@
 import { LoginUserUseCase } from "../application/useCase/auth/LoginUserUseCase.js";
+import {
+    resolveAiConversationConfig,
+    resolveAiRateLimitConfig,
+} from "../application/constants/aiConfig.ts";
+import { VehicleSafetyRuleEvaluator } from "../application/services/VehicleSafetyRuleEvaluator.ts";
+import { AnalyzeVehicleProblemUseCase } from "../application/useCase/ai/AnalyzeVehicleProblemUseCase.ts";
+import { GeminiVehicleAssistantService } from "../infrastructure/services/ai/GeminiVehicleAssistantService.ts";
+import { RedisAiAssistantRateLimiter } from "../infrastructure/services/RedisAiAssistantRateLimiter.ts";
+import { RedisAiConversationStore } from "../infrastructure/services/RedisAiConversationStore.ts";
+import { VehicleAssistantController } from "../presentation/controllers/ai/VehicleAssistantController.ts";
 import { GetAdminApplicationHistoryUseCase } from "../application/useCase/adminApplication/GetAdminApplicationHistoryUseCase.ts";
 import { GetAdminIdentityDocumentAccessUseCase } from "../application/useCase/adminApplication/GetAdminIdentityDocumentAccessUseCase.ts";
 import { GetMyAdminApplicationUseCase } from "../application/useCase/adminApplication/GetMyAdminApplicationUseCase.ts";
@@ -1539,6 +1549,34 @@ export const superAdminController = new SuperAdminController(
     restoreAdminUseCase,
     getSuperAdminSubscriptionPaymentsUseCase,
     getSuperAdminSubscriptionPaymentDetailsUseCase
+);
+
+const aiRateLimitConfig = resolveAiRateLimitConfig();
+const aiConversationConfig = resolveAiConversationConfig();
+const vehicleAssistantService = new GeminiVehicleAssistantService(
+    undefined,
+    logger
+);
+const aiConversationStore = new RedisAiConversationStore(undefined, logger);
+const aiAssistantRateLimiter = new RedisAiAssistantRateLimiter(
+    undefined,
+    logger,
+    aiRateLimitConfig.maxRequests,
+    aiRateLimitConfig.windowMs
+);
+const vehicleSafetyRuleEvaluator = new VehicleSafetyRuleEvaluator();
+const analyzeVehicleProblemUseCase = new AnalyzeVehicleProblemUseCase(
+    vehiceRepository,
+    mechanicCategoryRepository,
+    vehicleAssistantService,
+    aiConversationStore,
+    aiAssistantRateLimiter,
+    vehicleSafetyRuleEvaluator,
+    logger,
+    aiConversationConfig
+);
+export const vehicleAssistantController = new VehicleAssistantController(
+    analyzeVehicleProblemUseCase
 );
 
 

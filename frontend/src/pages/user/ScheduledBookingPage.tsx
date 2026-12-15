@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
+import { getVehicles } from "@/services/VehicleService";
 import { Breadcrumb } from "@/components/layout/user/Breadcrumb";
 import LocationPicker from "@/components/emergency/LocationPicker";
 import { Button } from "@/components/ui/button";
@@ -18,10 +20,17 @@ import { MechanicDiscoveryList } from "@/components/booking/MechanicDiscoveryLis
 import { BookingPaymentStep } from "@/components/booking/BookingPaymentStep";
 import { BookingConfirmationView } from "@/components/booking/BookingConfirmationView";
 import type { EmergencyLocation } from "@/types/emergencyRequest";
+import type { Vehicle } from "@/types/user/vehicle";
 
 export default function ScheduledBookingPage() {
+  const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const { showToast } = useToast();
+  const prefillAppliedRef = useRef(false);
+
+  const prefillVehicleId = searchParams.get("vehicleId")?.trim() ?? "";
+  const prefillServiceType = searchParams.get("serviceType")?.trim() ?? "";
+  const prefillProblem = searchParams.get("problem")?.trim() ?? "";
 
   const {
     state,
@@ -48,6 +57,62 @@ export default function ScheduledBookingPage() {
   } = useScheduledBooking();
 
   const [locationValidationError, setLocationValidationError] = useState("");
+
+  useEffect(() => {
+    if (prefillAppliedRef.current) {
+      return;
+    }
+    if (!prefillVehicleId && !prefillServiceType && !prefillProblem) {
+      return;
+    }
+    prefillAppliedRef.current = true;
+
+    let cancelled = false;
+    async function applyPrefill() {
+      let matchedVehicle = false;
+      if (prefillVehicleId) {
+        try {
+          const response = await getVehicles();
+          if (cancelled) return;
+          const list: Vehicle[] = Array.isArray(response?.vehicles)
+            ? response.vehicles
+            : [];
+          const found = list.find((v: Vehicle) => v.id === prefillVehicleId);
+          if (found) {
+            selectVehicle(found);
+            matchedVehicle = true;
+          }
+        } catch {
+          // Vehicle selector handles error display cleanly
+        }
+      }
+
+      if (cancelled) return;
+      if (prefillServiceType) {
+        setServiceType(prefillServiceType);
+      }
+      if (prefillProblem) {
+        setProblemDescription(prefillProblem.slice(0, 500));
+      }
+
+      if (matchedVehicle) {
+        setStep("service");
+      }
+    }
+
+    void applyPrefill();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    prefillVehicleId,
+    prefillServiceType,
+    prefillProblem,
+    selectVehicle,
+    setServiceType,
+    setProblemDescription,
+    setStep,
+  ]);
 
   const maxReachedIndex = useMemo(() => {
     const idx = BOOKING_STEPS.findIndex((s) => s.id === state.step);

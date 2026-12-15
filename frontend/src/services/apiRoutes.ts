@@ -292,6 +292,10 @@ const API_ROUTES = {
     MECHANIC_COMPLETE_SERVICE: (bookingId: string) =>
       `/bookings/mechanic/${bookingId}/complete`,
   },
+
+  AI: {
+    VEHICLE_ASSISTANT: "/ai/vehicle-assistant",
+  },
 } as const;
 
 export default API_ROUTES;

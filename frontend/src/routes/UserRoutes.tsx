@@ -20,6 +20,7 @@ import CustomerBookingsPage from "@/pages/user/CustomerBookingsPage";
 import BookingDetailsPage from "@/pages/user/BookingDetailsPage";
 import ScheduledBookingPage from "@/pages/user/ScheduledBookingPage";
 import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPage";
+import VehicleAssistantPage from "@/pages/user/VehicleAssistantPage";
 
 export const userRoutes: RouteObject[] = [
     {
@@ -87,6 +88,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "book-service",
                                 element: <ScheduledBookingPage />,
+                            },
+                            {
+                                path: "ai-assistant",
+                                element: <VehicleAssistantPage />,
                             },
                         ],
                     },

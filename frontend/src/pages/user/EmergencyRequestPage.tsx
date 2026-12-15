@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getVehicles } from "@/services/VehicleService";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -75,7 +75,13 @@ const ISSUE_OPTIONS: {
 
 export default function EmergencyRequestPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { showToast } = useToast();
+
+  const prefillVehicleId = searchParams.get("vehicleId")?.trim() ?? "";
+  const prefillIssueCategory = searchParams.get("issueCategory")?.trim() ?? "";
+  const prefillIssueTitle = searchParams.get("issueTitle")?.trim() ?? "";
+  const prefillIssueDescription = searchParams.get("issueDescription")?.trim() ?? "";
 
   const [vehicles, setVehicles] = useState<EmergencyVehicleOption[]>([]);
   const [vehicleId, setVehicleId] = useState("");
@@ -140,6 +146,29 @@ useEffect(() => {
 
             setVehicles(mapped);
 
+            const hasMatchedVehicle =
+                Boolean(prefillVehicleId) &&
+                mapped.some((v) => v.id === prefillVehicleId);
+            if (hasMatchedVehicle) {
+                setVehicleId(prefillVehicleId);
+            }
+
+            if (
+                prefillIssueCategory &&
+                ISSUE_OPTIONS.some((opt) => opt.value === prefillIssueCategory)
+            ) {
+                setCategory(prefillIssueCategory as EmergencyIssueCategory);
+            }
+            if (prefillIssueTitle) {
+                setIssueTitle(prefillIssueTitle.slice(0, 120));
+            }
+            if (prefillIssueDescription) {
+                setIssueDescription(prefillIssueDescription.slice(0, 500));
+            }
+            if (hasMatchedVehicle) {
+                setCurrentStep(2);
+            }
+
         } catch (error) {
             console.error("Failed to initialize emergency page:", error);
 
@@ -160,7 +189,13 @@ useEffect(() => {
     return () => {
         active = false;
     };
-}, [navigate]);
+}, [
+    navigate,
+    prefillVehicleId,
+    prefillIssueCategory,
+    prefillIssueTitle,
+    prefillIssueDescription,
+]);
 
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
