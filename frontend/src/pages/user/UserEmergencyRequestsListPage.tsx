@@ -121,7 +121,7 @@ export default function UserEmergencyRequestsListPage() {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <Link to="/user">
+                    <Link to="/user/dashboard">
                         <Button variant="ghost" size="icon" className="size-8">
                             <ArrowLeft className="size-4" />
                         </Button>

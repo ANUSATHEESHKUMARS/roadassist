@@ -41,7 +41,7 @@ const getDashboardPath = (role: UserRole): string => {
       return "/mechanic/dashboard";
 
     case "user":
-      return "/user";
+      return "/user/dashboard";
 
     default:
       throw new Error(`Unsupported role: ${role}`);

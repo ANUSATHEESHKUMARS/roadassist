@@ -17,6 +17,7 @@ const API_ROUTES = {
 
   USER: {
     PROFILE: "/user/profile",
+    DASHBOARD: "/user/dashboard",
     ADMIN_APPLICATIONS: {
       CONFIG: "/admin-applications/config",
       UPLOAD_DOCUMENT: "/admin-applications/documents",

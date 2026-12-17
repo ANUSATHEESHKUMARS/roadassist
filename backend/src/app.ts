@@ -26,6 +26,7 @@ import sceduleRouter from './presentation/routes/sceduleRoute.js';
 import bookingRouter from './presentation/routes/bookingRoutes.js';
 import webhookRouter from './presentation/routes/webhookRoutes.ts';
 import vehicleAssistantRouter from './presentation/routes/vehicleAssistantRoutes.ts';
+import userDashboardRouter from './presentation/routes/userDashboardRoutes.js';
 
 export function createApp(
     createEmergencyRequestController: CreateEmergencyRequestController
@@ -87,6 +88,7 @@ export function createApp(
     );
     app.use('/api/webhooks', webhookRouter);
     app.use('/api/ai', vehicleAssistantRouter);
+    app.use('/api/user', userDashboardRouter);
 
 
     app.use(errorHandlingMiddleware);

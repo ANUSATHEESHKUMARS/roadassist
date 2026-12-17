@@ -18,7 +18,7 @@ const getDefaultPathForRole = (role: UserRole): string => {
             return "/mechanic/dashboard";
         case "user":
         default:
-            return "/user";
+            return "/user/dashboard";
     }
 };
 

@@ -4,6 +4,20 @@ import type {
 } from "../User/entities/EmergencyRequest.js";
 import type { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js";
 
+export interface IUserEmergencyDashboardRepository {
+    findActiveByUserId(userId: string): Promise<EmergencyRequest | null>;
+
+    countByUserIdAndStatuses(
+        userId: string,
+        statuses: EmergencyRequestStatus[]
+    ): Promise<number>;
+
+    findRecentActivityByUserId(
+        userId: string,
+        limit: number
+    ): Promise<EmergencyRequest[]>;
+}
+
 export interface IEmergencyRequestRepository {
     create(request: EmergencyRequest): Promise<EmergencyRequest>;
 

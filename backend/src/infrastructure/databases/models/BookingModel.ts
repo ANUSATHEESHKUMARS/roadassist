@@ -198,6 +198,14 @@ bookingSchema.index({
     createdAt: -1,
 });
 
+// Customer active & upcoming scheduled booking summary lookup
+bookingSchema.index({
+    userId: 1,
+    bookingType: 1,
+    status: 1,
+    scheduledDate: 1,
+});
+
 // Mechanic booking history
 bookingSchema.index({
     mechanicId: 1,

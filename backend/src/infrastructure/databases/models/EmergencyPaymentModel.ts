@@ -104,6 +104,8 @@ const emergencyPaymentSchema = new Schema<IEmergencyPaymentDocument>(
     { timestamps: true, versionKey: false }
 );
 
+emergencyPaymentSchema.index({ customerId: 1, status: 1, paidAt: -1 });
+
 export const EmergencyPaymentModel = model<IEmergencyPaymentDocument>(
     "EmergencyPayment",
     emergencyPaymentSchema

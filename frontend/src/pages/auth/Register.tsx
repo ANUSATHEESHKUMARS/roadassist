@@ -166,7 +166,7 @@ export default function Register() {
           break;
 
         case "user":
-          navigate("/user", { replace: true });
+          navigate("/user/dashboard", { replace: true });
           break;
 
         default:

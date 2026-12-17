@@ -47,7 +47,7 @@ export const MechanicHeader: React.FC<MechanicHeaderProps> = ({
         try {
             await switchRole("user");
 
-            navigate("/user", { replace: true });
+            navigate("/user/dashboard", { replace: true });
 
             showToast("Switched to User portal", "success");
         } catch (error) {

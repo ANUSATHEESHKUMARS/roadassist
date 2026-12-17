@@ -9,4 +9,10 @@ export interface IVehicleRepository {
     delete(vehicleId: string):Promise<boolean>
 }
 
+export interface IUserVehicleDashboardRepository {
+    countByUserId(userId: string): Promise<number>;
+    findPreviewByUserId(userId: string, limit: number): Promise<Vehicle[]>;
+    findByIds(vehicleIds: string[]): Promise<Vehicle[]>;
+}
+
 

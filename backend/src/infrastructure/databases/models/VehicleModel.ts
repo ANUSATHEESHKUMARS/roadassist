@@ -67,6 +67,8 @@ const vehicleSchema = new Schema<IVehicleDocument>({
         type: String
     }
 
-})
+});
+
+vehicleSchema.index({ userId: 1 });
 
 export const VehicleModel =  mongoose.model<IVehicleDocument>("Vehicle",vehicleSchema)

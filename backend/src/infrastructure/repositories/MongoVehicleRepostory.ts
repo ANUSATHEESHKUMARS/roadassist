@@ -1,12 +1,17 @@
 import { Types } from "mongoose";
 import { VehicleMapper } from "../../application/mappers/VehicleMapper.js";
-import { IVehicleRepository } from "../../domain/repositories/IVehicleRepository.js";
+import {
+    IUserVehicleDashboardRepository,
+    IVehicleRepository,
+} from "../../domain/repositories/IVehicleRepository.js";
 import { Vehicle } from "../../domain/vehilce/Vehilce.js";
 import { IVehicleDocument, VehicleModel } from "../databases/models/VehicleModel.js";
 import { MongoBasRepository } from "./MongoBaseRepostory.js";
 
 
-export class VehicleRepostory extends MongoBasRepository<IVehicleDocument> implements IVehicleRepository {
+export class VehicleRepostory
+    extends MongoBasRepository<IVehicleDocument>
+    implements IVehicleRepository, IUserVehicleDashboardRepository {
 constructor(){
     super(VehicleModel)
 }
@@ -34,6 +39,23 @@ constructor(){
             userId: userId
         })
      return document.map((document) =>VehicleMapper.toDomain(document))
+    }
+
+    async countByUserId(userId: string): Promise<number> {
+        return this.model.countDocuments({ userId }).exec();
+    }
+
+    async findPreviewByUserId(userId: string, limit: number): Promise<Vehicle[]> {
+        const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+        const documents = await this.model
+            .find({ userId })
+            .select(
+                "userId registrationNumber vehicleType brand model year fuelType color vehicleImage"
+            )
+            .sort({ _id: -1 })
+            .limit(safeLimit)
+            .exec();
+        return documents.map((document) => VehicleMapper.toDomain(document));
     }
 
     async findById(vehicleId: string): Promise<Vehicle | null> {

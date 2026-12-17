@@ -1,4 +1,6 @@
 import { LoginUserUseCase } from "../application/useCase/auth/LoginUserUseCase.js";
+import { GetUserDashboardUseCase } from "../application/useCase/user/GetUserDashboardUseCase.js";
+import { UserDashboardController } from "../presentation/controllers/user/UserDashboardController.js";
 import {
     resolveAiConversationConfig,
     resolveAiRateLimitConfig,
@@ -1577,6 +1579,23 @@ const analyzeVehicleProblemUseCase = new AnalyzeVehicleProblemUseCase(
 );
 export const vehicleAssistantController = new VehicleAssistantController(
     analyzeVehicleProblemUseCase
+);
+
+const getUserDashboardUseCase = new GetUserDashboardUseCase(
+    vehiceRepository,
+    bookingRepository,
+    emergencyRequestRepository,
+    paymentRepository,
+    emergencyPaymentRepository,
+    userRepository,
+    s3StorageService,
+    emergencyInspectionRepository,
+    emergencyEstimateRepository,
+    emergencyRepairRepository
+);
+
+export const userDashboardController = new UserDashboardController(
+    getUserDashboardUseCase
 );
 
 

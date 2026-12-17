@@ -16,11 +16,6 @@ export const AppRoutes = () => {
         ...mechanicRoutes,
 
         {
-            path: "/user/dashboard",
-            element: <Navigate to="/user/vehicles" replace />,
-        },
-
-        {
             path: "*",
             element: <Navigate to="/login" replace />,
         },
