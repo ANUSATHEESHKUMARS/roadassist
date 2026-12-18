@@ -5,6 +5,7 @@ import {
   CreditCard,
   Images,
   Landmark,
+  Star,
   Tags,
   Users,
   Wallet,
@@ -59,6 +60,11 @@ const navItems: NavItem[] = [
     label: "Job Monitoring",
     path: "/admin/jobs",
     icon: Briefcase,
+  },
+  {
+    label: "Reviews & Moderation",
+    path: "/admin/reviews",
+    icon: Star,
   },
   {
     label: "Subscription",

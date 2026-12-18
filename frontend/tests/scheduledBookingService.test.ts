@@ -17,10 +17,15 @@ let apiClient: {
     };
 };
 let scheduledBookingService: typeof import("../src/services/booking/scheduledBookingService.js")["scheduledBookingService"];
+let csrfService: {
+    clearCsrfToken: () => void;
+    isCsrfEndpointUrl: (url?: string) => boolean;
+    isUnsafeHttpMethod: (method?: string) => boolean;
+};
 
 test.before(async () => {
     (globalThis as Record<string, unknown>).window = {
-        location: { href: "http://localhost:5173" },
+        location: { href: "http://localhost:5173", origin: "http://localhost:5173" },
     };
 
     vite = await createServer({
@@ -31,18 +36,20 @@ test.before(async () => {
                 "@": path.resolve(frontendRoot, "src"),
             },
         },
-        server: { middlewareMode: true, watch: null, hmr: false },
+        server: { middlewareMode: true, watch: null, hmr: false, ws: false },
         appType: "custom",
         optimizeDeps: { noDiscovery: true },
     });
 
-    const apiClientMod = await vite.ssrLoadModule("/src/services/apiClient.ts");
-    const serviceMod = await vite.ssrLoadModule(
-        "/src/services/booking/scheduledBookingService.ts"
-    );
+    const [apiClientMod, serviceMod, csrfMod] = await Promise.all([
+        vite.ssrLoadModule("/src/services/apiClient.ts"),
+        vite.ssrLoadModule("/src/services/booking/scheduledBookingService.ts"),
+        vite.ssrLoadModule("/src/services/csrfService.ts"),
+    ]);
 
     apiClient = apiClientMod.default;
     scheduledBookingService = serviceMod.scheduledBookingService;
+    csrfService = csrfMod as typeof csrfService;
 });
 
 test.after(async () => {
@@ -57,8 +64,30 @@ function mockAdapter(
         data: unknown;
     }
 ) {
+    csrfService.clearCsrfToken();
     const captured: InternalAxiosRequestConfig[] = [];
     apiClient.defaults.adapter = async (config) => {
+        if (csrfService.isCsrfEndpointUrl(config.url)) {
+            return {
+                data: {
+                    success: true,
+                    csrfToken: "test-csrf-token",
+                    expiresInSeconds: 3600,
+                    scope: "auth",
+                },
+                status: 200,
+                statusText: "OK",
+                headers: {},
+                config,
+            };
+        }
+        if (csrfService.isUnsafeHttpMethod(config.method)) {
+            const csrfHeader =
+                typeof config.headers?.get === "function"
+                    ? config.headers.get("X-CSRF-Token")
+                    : (config.headers as Record<string, unknown> | undefined)?.["X-CSRF-Token"];
+            assert.equal(csrfHeader, "test-csrf-token");
+        }
         captured.push(config);
         const result = handler(config);
         if (result.status >= 400) {

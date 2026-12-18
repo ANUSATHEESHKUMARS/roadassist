@@ -22,6 +22,7 @@ import BookingDetailsPage from "@/pages/user/BookingDetailsPage";
 import ScheduledBookingPage from "@/pages/user/ScheduledBookingPage";
 import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPage";
 import VehicleAssistantPage from "@/pages/user/VehicleAssistantPage";
+import UserReviewReportsPage from "@/pages/user/UserReviewReportsPage";
 
 export const userRoutes: RouteObject[] = [
     {
@@ -97,6 +98,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "ai-assistant",
                                 element: <VehicleAssistantPage />,
+                            },
+                            {
+                                path: "review-reports",
+                                element: <UserReviewReportsPage />,
                             },
                         ],
                     },

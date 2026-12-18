@@ -176,6 +176,23 @@ const API_ROUTES = {
       EMERGENCY_LIVE_LOCATION: (requestId: string) =>
         `/admin/jobs/emergency/${requestId}/live-location`,
     },
+    REVIEWS: {
+      STATISTICS: "/admin/reviews/statistics",
+      LIST: "/admin/reviews",
+      DETAILS: (reviewId: string) =>
+        `/admin/reviews/${encodeURIComponent(reviewId)}`,
+      MODERATION_HISTORY: (reviewId: string) =>
+        `/admin/reviews/${encodeURIComponent(reviewId)}/moderation-history`,
+      HIDE: (reviewId: string) =>
+        `/admin/reviews/${encodeURIComponent(reviewId)}/hide`,
+      RESTORE: (reviewId: string) =>
+        `/admin/reviews/${encodeURIComponent(reviewId)}/restore`,
+      REPORTS: "/admin/reviews/reports",
+      DISMISS_REPORT: (reportId: string) =>
+        `/admin/reviews/reports/${encodeURIComponent(reportId)}/dismiss`,
+      RESOLVE_REPORT: (reportId: string) =>
+        `/admin/reviews/reports/${encodeURIComponent(reportId)}/resolve`,
+    },
   },
   SUPERADMIN: {
     ADMINS: "/superadmin/admins",
@@ -292,6 +309,21 @@ const API_ROUTES = {
 
     MECHANIC_COMPLETE_SERVICE: (bookingId: string) =>
       `/bookings/mechanic/${bookingId}/complete`,
+  },
+
+  REVIEWS: {
+    BASE: "/reviews",
+    BY_ID: (reviewId: string) =>
+      `/reviews/${encodeURIComponent(reviewId)}`,
+    SERVICE_ELIGIBILITY: (serviceType: "scheduled" | "emergency", serviceId: string) =>
+      `/reviews/services/${encodeURIComponent(serviceType)}/${encodeURIComponent(serviceId)}/eligibility`,
+    MECHANIC_REVIEWS: (mechanicId: string) =>
+      `/reviews/mechanics/${encodeURIComponent(mechanicId)}`,
+    REPORT: (reviewId: string) =>
+      `/reviews/${encodeURIComponent(reviewId)}/report`,
+    MY_REPORTS: "/reviews/my-reports",
+    MECHANIC_DASHBOARD: "/reviews/mechanic/dashboard",
+    MECHANIC_MY_REVIEWS: "/reviews/mechanic/my-reviews",
   },
 
   AI: {

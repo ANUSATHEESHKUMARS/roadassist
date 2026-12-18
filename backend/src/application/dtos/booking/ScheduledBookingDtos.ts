@@ -4,6 +4,10 @@ import {
     BookingStatus,
     PaymentStatus,
 } from "../../../domain/User/Types/BookingTypes.js";
+import {
+    DiscoverySortOption,
+    StarValue,
+} from "../../../domain/User/Types/ReviewTypes.js";
 import { MechanicServiceModel } from "../../../domain/User/entities/MechanicApplication.js";
 
 export interface DiscoverMechanicsDto {
@@ -14,6 +18,23 @@ export interface DiscoverMechanicsDto {
     latitude: number;
     longitude: number;
     serviceMode?: "mobile" | "workshop";
+    sortBy?: DiscoverySortOption;
+    page?: number;
+    limit?: number;
+}
+
+export interface DiscoveredMechanicRatingSummaryDto {
+    averageRating: number | null;
+    totalRatings: number;
+    hasRatings: boolean;
+}
+
+export interface DiscoveredMechanicRecentReviewDto {
+    id: string;
+    reviewerDisplayName: string;
+    rating: StarValue;
+    comment: string;
+    createdAt: Date;
 }
 
 export interface DiscoveredMechanicItem {
@@ -30,6 +51,17 @@ export interface DiscoveredMechanicItem {
     morningEndTime: string;
     afternoonStartTime: string;
     afternoonEndTime: string;
+    ratingSummary: DiscoveredMechanicRatingSummaryDto;
+    recentReview: DiscoveredMechanicRecentReviewDto | null;
+}
+
+export interface DiscoverMechanicsPaginationDto {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
 }
 
 export interface DiscoverMechanicsResponseDto {
@@ -38,6 +70,7 @@ export interface DiscoverMechanicsResponseDto {
     bookingAmount: number;
     currency: string;
     mechanics: DiscoveredMechanicItem[];
+    pagination?: DiscoverMechanicsPaginationDto;
 }
 
 export interface CreateBookingReservationDto {

@@ -19,7 +19,9 @@ import { BookingDateShiftSelector } from "@/components/booking/BookingDateShiftS
 import { MechanicDiscoveryList } from "@/components/booking/MechanicDiscoveryList";
 import { BookingPaymentStep } from "@/components/booking/BookingPaymentStep";
 import { BookingConfirmationView } from "@/components/booking/BookingConfirmationView";
+import { MechanicReviewsDialog } from "@/components/review/MechanicReviewsDialog";
 import type { EmergencyLocation } from "@/types/emergencyRequest";
+import type { DiscoveredMechanicItem } from "@/types/user/scheduledBooking";
 import type { Vehicle } from "@/types/user/vehicle";
 
 export default function ScheduledBookingPage() {
@@ -34,6 +36,7 @@ export default function ScheduledBookingPage() {
 
   const {
     state,
+    discoverySortBy,
     remainingSeconds,
     isReservationExpired,
     isDiscovering,
@@ -51,12 +54,16 @@ export default function ScheduledBookingPage() {
     selectMechanic,
     resetReservation,
     discoverMechanics,
+    changeDiscoverySort,
+    changeDiscoveryPage,
     createReservation,
     initiatePayment,
     recoverBookingStatus,
   } = useScheduledBooking();
 
   const [locationValidationError, setLocationValidationError] = useState("");
+  const [reviewsModalMechanic, setReviewsModalMechanic] =
+    useState<DiscoveredMechanicItem | null>(null);
 
   useEffect(() => {
     if (prefillAppliedRef.current) {
@@ -343,10 +350,14 @@ export default function ScheduledBookingPage() {
         <MechanicDiscoveryList
           discoveryResult={state.discoveryResult}
           selectedMechanic={state.selectedMechanic}
+          sortBy={discoverySortBy}
           isDiscovering={isDiscovering}
           isReserving={isReserving}
           error={error}
           onSelectMechanic={selectMechanic}
+          onViewReviews={(mechanic) => setReviewsModalMechanic(mechanic)}
+          onSortChange={(nextSort) => void changeDiscoverySort(nextSort)}
+          onPageChange={(nextPage) => void changeDiscoveryPage(nextPage)}
           onChangeSchedule={() => {
             clearError();
             setStep("schedule");
@@ -359,6 +370,17 @@ export default function ScheduledBookingPage() {
           onConfirmReservation={() => void handleConfirmReservation()}
         />
       )}
+
+      <MechanicReviewsDialog
+        open={reviewsModalMechanic !== null}
+        onOpenChange={(next) => {
+          if (!next) setReviewsModalMechanic(null);
+        }}
+        mechanicId={reviewsModalMechanic?.mechanicId ?? null}
+        mechanicName={reviewsModalMechanic?.fullName}
+        workshopName={reviewsModalMechanic?.workshopName}
+        allowReport={true}
+      />
 
       {/* Step 6: Temporary Reservation & Razorpay Payment */}
       {state.step === "payment" && state.reservation && (

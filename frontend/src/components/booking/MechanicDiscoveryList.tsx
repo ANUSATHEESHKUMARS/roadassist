@@ -1,4 +1,3 @@
-import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,20 +10,28 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MechanicCard } from "@/components/booking/MechanicCard";
+import { ReviewPaginationBar } from "@/components/review/ReviewPaginationBar";
+import {
+  DISCOVERY_SORT_OPTIONS,
+  type DiscoverySortOption,
+} from "@/types/review";
 import type {
   DiscoveredMechanicItem,
   DiscoverMechanicsResponse,
 } from "@/types/user/scheduledBooking";
-
-type SortMode = "distance" | "experience";
+import { DISCOVERY_SORT_LABELS } from "@/utils/reviewFormat";
 
 interface MechanicDiscoveryListProps {
   discoveryResult: DiscoverMechanicsResponse | null;
   selectedMechanic: DiscoveredMechanicItem | null;
+  sortBy: DiscoverySortOption;
   isDiscovering: boolean;
   isReserving: boolean;
   error: string | null;
   onSelectMechanic: (mechanic: DiscoveredMechanicItem) => void;
+  onViewReviews: (mechanic: DiscoveredMechanicItem) => void;
+  onSortChange: (sortBy: DiscoverySortOption) => void;
+  onPageChange: (page: number) => void;
   onChangeSchedule: () => void;
   onChangeLocation: () => void;
   onRetryDiscover: () => void;
@@ -34,26 +41,21 @@ interface MechanicDiscoveryListProps {
 export function MechanicDiscoveryList({
   discoveryResult,
   selectedMechanic,
+  sortBy,
   isDiscovering,
   isReserving,
   error,
   onSelectMechanic,
+  onViewReviews,
+  onSortChange,
+  onPageChange,
   onChangeSchedule,
   onChangeLocation,
   onRetryDiscover,
   onConfirmReservation,
 }: MechanicDiscoveryListProps) {
-  const [sortBy, setSortBy] = useState<SortMode>("distance");
-
-  const sortedMechanics = useMemo(() => {
-    const list = discoveryResult?.mechanics ?? [];
-    return [...list].sort((a, b) => {
-      if (sortBy === "experience") {
-        return (b.experienceYears ?? 0) - (a.experienceYears ?? 0);
-      }
-      return a.distanceKm - b.distanceKm;
-    });
-  }, [discoveryResult, sortBy]);
+  const mechanics = discoveryResult?.mechanics ?? [];
+  const pagination = discoveryResult?.pagination;
 
   if (isDiscovering) {
     return (
@@ -87,31 +89,24 @@ export function MechanicDiscoveryList({
           </p>
         </div>
 
-        {sortedMechanics.length > 0 && (
-          <div className="flex items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
-            <button
-              type="button"
-              onClick={() => setSortBy("distance")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                sortBy === "distance"
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Nearest First
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortBy("experience")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                sortBy === "experience"
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Most Experienced
-            </button>
+        {(mechanics.length > 0 || (pagination?.total ?? 0) > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort discovered mechanics">
+            <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground mr-0.5" />
+            {DISCOVERY_SORT_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => onSortChange(option)}
+                aria-pressed={sortBy === option}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+                  sortBy === option
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {DISCOVERY_SORT_LABELS[option]}
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -137,7 +132,7 @@ export function MechanicDiscoveryList({
         </div>
       )}
 
-      {!error && sortedMechanics.length === 0 && (
+      {!error && mechanics.length === 0 && (
         <Card className="border-border bg-card">
           <CardContent className="p-8 flex flex-col items-center text-center space-y-4">
             <div className="h-12 w-12 rounded-2xl bg-muted text-muted-foreground flex items-center justify-center">
@@ -154,6 +149,16 @@ export function MechanicDiscoveryList({
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
+              {pagination && pagination.page > 1 && pagination.total > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPageChange(1)}
+                >
+                  Back to Page 1
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -177,16 +182,28 @@ export function MechanicDiscoveryList({
         </Card>
       )}
 
-      {sortedMechanics.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {sortedMechanics.map((mechanic) => (
-            <MechanicCard
-              key={mechanic.mechanicId}
-              mechanic={mechanic}
-              isSelected={selectedMechanic?.mechanicId === mechanic.mechanicId}
-              onSelect={onSelectMechanic}
+      {mechanics.length > 0 && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {mechanics.map((mechanic) => (
+              <MechanicCard
+                key={mechanic.mechanicId}
+                mechanic={mechanic}
+                isSelected={selectedMechanic?.mechanicId === mechanic.mechanicId}
+                onSelect={onSelectMechanic}
+                onViewReviews={onViewReviews}
+              />
+            ))}
+          </div>
+
+          {pagination && (
+            <ReviewPaginationBar
+              pagination={pagination}
+              itemLabel="mechanics"
+              disabled={isDiscovering || isReserving}
+              onPageChange={onPageChange}
             />
-          ))}
+          )}
         </div>
       )}
 
@@ -199,10 +216,10 @@ export function MechanicDiscoveryList({
           disabled={isReserving}
         >
           <ArrowLeft className="h-4 w-4 mr-1.5" />
-          Back to Date & Shift
+          Back to Date &amp; Shift
         </Button>
 
-        {sortedMechanics.length > 0 && (
+        {(mechanics.length > 0 || selectedMechanic !== null) && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="text-xs text-muted-foreground">
               Booking fee:{" "}
@@ -226,4 +243,3 @@ export function MechanicDiscoveryList({
     </div>
   );
 }
-

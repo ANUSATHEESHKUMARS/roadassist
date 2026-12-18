@@ -9,8 +9,10 @@ import {
   ChevronRight,
   Clock,
   CreditCard,
+  Flag,
   MapPin,
   RefreshCw,
+  Star,
   Wrench,
 } from "lucide-react";
 
@@ -243,6 +245,13 @@ export default function CustomerBookingsPage() {
             Refresh
           </Button>
 
+          <Link to="/user/review-reports">
+            <Button type="button" variant="outline" size="sm">
+              <Flag className="h-3.5 w-3.5 mr-1.5" />
+              Review Reports
+            </Button>
+          </Link>
+
           <Link to="/user/book-service">
             <Button type="button" size="sm">
               <CalendarPlus className="h-4 w-4 mr-1.5" />
@@ -362,7 +371,14 @@ export default function CustomerBookingsPage() {
                   View All Bookings
                 </Button>
               )}
-              <Link to="/user/book-service">
+              <Link to="/user/review-reports">
+            <Button type="button" variant="outline" size="sm">
+              <Flag className="h-3.5 w-3.5 mr-1.5" />
+              Review Reports
+            </Button>
+          </Link>
+
+          <Link to="/user/book-service">
                 <Button type="button" size="sm">
                   <CalendarPlus className="h-4 w-4 mr-1.5" />
                   New Booking
@@ -481,8 +497,8 @@ export default function CustomerBookingsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-4">
-                      <div className="sm:text-right">
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+                      <div className="sm:text-right mr-1">
                         <p className="text-[11px] text-muted-foreground">
                           Booking Amount
                         </p>
@@ -490,6 +506,21 @@ export default function CustomerBookingsPage() {
                           ₹{booking.bookingAmount}
                         </p>
                       </div>
+
+                      {booking.status === "completed" && (
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/user/bookings/${booking.bookingId}?review=1`);
+                          }}
+                        >
+                          <Star className="h-3.5 w-3.5 mr-1" />
+                          Rate / Review
+                        </Button>
+                      )}
 
                       <Button
                         type="button"

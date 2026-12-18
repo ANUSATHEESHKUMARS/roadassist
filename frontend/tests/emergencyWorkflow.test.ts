@@ -20,10 +20,15 @@ let API_ROUTES: typeof import("../src/services/apiRoutes.js")["default"];
 let emergencyRequestService: typeof import("../src/services/EmergencyRequestService.js")["emergencyRequestService"];
 let mechanicEmergencyService: typeof import("../src/services/mechanic/mechanicEmergencyService.js")["mechanicEmergencyService"];
 let geoUtils: typeof import("../src/utils/geoDistance.js");
+let csrfService: {
+    clearCsrfToken: () => void;
+    isCsrfEndpointUrl: (url?: string) => boolean;
+    isUnsafeHttpMethod: (method?: string) => boolean;
+};
 
 test.before(async () => {
     (globalThis as Record<string, unknown>).window = {
-        location: { href: "http://localhost:5173" },
+        location: { href: "http://localhost:5173", origin: "http://localhost:5173" },
     };
 
     vite = await createServer({
@@ -34,26 +39,27 @@ test.before(async () => {
                 "@": path.resolve(frontendRoot, "src"),
             },
         },
-        server: { middlewareMode: true, watch: null, hmr: false },
+        server: { middlewareMode: true, watch: null, hmr: false, ws: false },
         appType: "custom",
         optimizeDeps: { noDiscovery: true },
     });
 
-    const apiClientMod = await vite.ssrLoadModule("/src/services/apiClient.ts");
-    const routesMod = await vite.ssrLoadModule("/src/services/apiRoutes.ts");
-    const custMod = await vite.ssrLoadModule(
-        "/src/services/EmergencyRequestService.ts"
-    );
-    const mechMod = await vite.ssrLoadModule(
-        "/src/services/mechanic/mechanicEmergencyService.ts"
-    );
-    const geoMod = await vite.ssrLoadModule("/src/utils/geoDistance.ts");
+    const [apiClientMod, routesMod, custMod, mechMod, geoMod, csrfMod] =
+        await Promise.all([
+            vite.ssrLoadModule("/src/services/apiClient.ts"),
+            vite.ssrLoadModule("/src/services/apiRoutes.ts"),
+            vite.ssrLoadModule("/src/services/EmergencyRequestService.ts"),
+            vite.ssrLoadModule("/src/services/mechanic/mechanicEmergencyService.ts"),
+            vite.ssrLoadModule("/src/utils/geoDistance.ts"),
+            vite.ssrLoadModule("/src/services/csrfService.ts"),
+        ]);
 
     apiClient = apiClientMod.default;
     API_ROUTES = routesMod.default;
     emergencyRequestService = custMod.emergencyRequestService;
     mechanicEmergencyService = mechMod.mechanicEmergencyService;
     geoUtils = geoMod as typeof import("../src/utils/geoDistance.js");
+    csrfService = csrfMod as typeof csrfService;
 });
 
 test.after(async () => {
@@ -68,8 +74,30 @@ function mockAdapter(
         data: unknown;
     }
 ) {
+    csrfService.clearCsrfToken();
     const captured: InternalAxiosRequestConfig[] = [];
     apiClient.defaults.adapter = async (config) => {
+        if (csrfService.isCsrfEndpointUrl(config.url)) {
+            return {
+                status: 200,
+                statusText: "OK",
+                headers: {},
+                config,
+                data: {
+                    success: true,
+                    csrfToken: "test-csrf-token",
+                    expiresInSeconds: 3600,
+                    scope: "auth",
+                },
+            };
+        }
+        if (csrfService.isUnsafeHttpMethod(config.method)) {
+            const csrfHeader =
+                typeof config.headers?.get === "function"
+                    ? config.headers.get("X-CSRF-Token")
+                    : (config.headers as Record<string, unknown> | undefined)?.["X-CSRF-Token"];
+            assert.equal(csrfHeader, "test-csrf-token");
+        }
         captured.push(config);
         const result = handler(config);
         if (result.status >= 400) {

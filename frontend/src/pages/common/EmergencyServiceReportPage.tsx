@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getApiErrorMessage } from "@/api/apiError";
 import { EmergencyServiceReportCard } from "@/components/emergency/EmergencyServiceReportCard";
+import { ServiceReviewSection } from "@/components/review/ServiceReviewSection";
 import { Button } from "@/components/ui/button";
 import { emergencyRequestService } from "@/services/EmergencyRequestService";
 import { mechanicEmergencyService } from "@/services/mechanic/mechanicEmergencyService";
@@ -132,6 +133,20 @@ export default function EmergencyServiceReportPage({
             </div>
 
             {report && <EmergencyServiceReportCard report={report} />}
+
+            {portal === "user" && report && requestId && (
+                <div className="print:hidden">
+                    <ServiceReviewSection
+                        serviceType="emergency"
+                        serviceId={requestId}
+                        serviceStatus="completed"
+                        mechanicName={
+                            report.mechanic.workshopName ??
+                            report.mechanic.fullName
+                        }
+                    />
+                </div>
+            )}
         </div>
     );
 }

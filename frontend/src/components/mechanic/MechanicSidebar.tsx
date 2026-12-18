@@ -6,6 +6,7 @@ import {
     BriefcaseBusiness,
     CalendarDays,
     Landmark,
+    Star,
     UserRound,
     Settings,
     Wrench,
@@ -34,6 +35,11 @@ const mainNavItems = [
         label: "Bookings",
         icon: CalendarDays,
         path: "/mechanic/bookings",
+    },
+    {
+        label: "Ratings & Reviews",
+        icon: Star,
+        path: "/mechanic/reviews",
     },
     {
         label: "My Schedule",

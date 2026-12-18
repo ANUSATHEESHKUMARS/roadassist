@@ -1,4 +1,9 @@
 import type { MechanicServiceModel } from "@/types/mechanic/common";
+import type {
+    DiscoveredMechanicRatingSummary,
+    DiscoveredMechanicRecentReview,
+    DiscoverySortOption,
+} from "@/types/review";
 import type { Vehicle } from "@/types/user/vehicle";
 
 export type BookingType = "emergency" | "scheduled";
@@ -75,6 +80,18 @@ export interface DiscoverMechanicsPayload {
     serviceType: string;
     latitude: number;
     longitude: number;
+    sortBy?: DiscoverySortOption;
+    page?: number;
+    limit?: number;
+}
+
+export interface DiscoverMechanicsPagination {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
 }
 
 export interface DiscoveredMechanicItem {
@@ -91,6 +108,8 @@ export interface DiscoveredMechanicItem {
     morningEndTime: string;
     afternoonStartTime: string;
     afternoonEndTime: string;
+    ratingSummary?: DiscoveredMechanicRatingSummary;
+    recentReview?: DiscoveredMechanicRecentReview | null;
 }
 
 export interface DiscoverMechanicsResponse {
@@ -99,6 +118,7 @@ export interface DiscoverMechanicsResponse {
     bookingAmount: number;
     currency: string;
     mechanics: DiscoveredMechanicItem[];
+    pagination?: DiscoverMechanicsPagination;
 }
 
 export interface CreateBookingReservationPayload {

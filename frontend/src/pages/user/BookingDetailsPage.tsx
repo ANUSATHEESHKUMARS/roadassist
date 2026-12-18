@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -19,6 +19,7 @@ import { Breadcrumb } from "@/components/layout/user/Breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast/ToastProvider";
+import { ServiceReviewSection } from "@/components/review/ServiceReviewSection";
 import { scheduledBookingService } from "@/services/booking/scheduledBookingService";
 import type {
   BookingDetailsResponse,
@@ -60,7 +61,9 @@ function formatIndiaDateTime(iso?: string): string {
 
 export default function BookingDetailsPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
+  const [searchParams] = useSearchParams();
   const { showToast } = useToast();
+  const shouldAutoOpenReview = searchParams.get("review") === "1";
 
   const [details, setDetails] = useState<BookingDetailsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -426,6 +429,19 @@ export default function BookingDetailsPage() {
                 </div>
               </CardContent>
             </Card>
+          )}
+
+          {/* Customer Rating & Review */}
+          {details.status === "completed" && (
+            <ServiceReviewSection
+              serviceType="scheduled"
+              serviceId={details.bookingId}
+              serviceStatus={details.status}
+              mechanicName={
+                details.mechanic?.workshopName ?? details.mechanic?.fullName
+              }
+              autoOpenModal={shouldAutoOpenReview}
+            />
           )}
         </div>
       )}

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/api/apiError";
 import { scheduledBookingService } from "@/services/booking/scheduledBookingService";
 import type {
+    DiscoverySortOption,
+} from "@/types/review";
+import type {
     BookingDetailsResponse,
     BookingLocation,
     BookingSlot,
@@ -16,6 +19,7 @@ import type {
     VerifyPaymentResponse,
 } from "@/types/user/scheduledBooking";
 import type { Vehicle } from "@/types/user/vehicle";
+import { isRequestAborted } from "@/utils/reviewFormat";
 import {
     getRazorpayConstructor,
     loadRazorpayScript,
@@ -54,8 +58,13 @@ export interface InitiatePaymentPrefill {
     email?: string;
 }
 
+const DISCOVERY_PAGE_LIMIT = 10;
+
 export function useScheduledBooking() {
     const [state, setState] = useState<ScheduledBookingState>(INITIAL_STATE);
+    const [discoverySortBy, setDiscoverySortBy] =
+        useState<DiscoverySortOption>("recommended");
+    const [discoveryPage, setDiscoveryPage] = useState<number>(1);
     const [nowMs, setNowMs] = useState<number>(() => Date.now());
     const [isDiscovering, setIsDiscovering] = useState(false);
     const [isReserving, setIsReserving] = useState(false);
@@ -63,6 +72,14 @@ export function useScheduledBooking() {
     const [error, setError] = useState<string | null>(null);
 
     const paymentSettledRef = useRef(false);
+    const discoverRequestSeqRef = useRef(0);
+    const discoverAbortRef = useRef<AbortController | null>(null);
+
+    useEffect(() => {
+        return () => {
+            discoverAbortRef.current?.abort();
+        };
+    }, []);
 
     const reservationExpiresAt = state.reservation?.reservationExpiresAt;
 
@@ -102,6 +119,7 @@ export function useScheduledBooking() {
 
     const selectVehicle = useCallback((vehicle: Vehicle) => {
         setError(null);
+        setDiscoveryPage(1);
         setState((prev) => ({
             ...prev,
             selectedVehicle: vehicle,
@@ -112,6 +130,7 @@ export function useScheduledBooking() {
 
     const setServiceType = useCallback((serviceType: string) => {
         setError(null);
+        setDiscoveryPage(1);
         setState((prev) => ({
             ...prev,
             serviceType,
@@ -130,6 +149,7 @@ export function useScheduledBooking() {
 
     const setLocation = useCallback((location: BookingLocation | null) => {
         setError(null);
+        setDiscoveryPage(1);
         setState((prev) => ({
             ...prev,
             location,
@@ -140,6 +160,7 @@ export function useScheduledBooking() {
 
     const setScheduledDate = useCallback((scheduledDate: string) => {
         setError(null);
+        setDiscoveryPage(1);
         setState((prev) => ({
             ...prev,
             scheduledDate,
@@ -150,6 +171,7 @@ export function useScheduledBooking() {
 
     const setSlot = useCallback((slot: BookingSlot) => {
         setError(null);
+        setDiscoveryPage(1);
         setState((prev) => ({
             ...prev,
             slot,
@@ -178,60 +200,125 @@ export function useScheduledBooking() {
     }, []);
 
     const resetBooking = useCallback(() => {
+        discoverAbortRef.current?.abort();
         paymentSettledRef.current = false;
         setError(null);
+        setDiscoverySortBy("recommended");
+        setDiscoveryPage(1);
         setState(INITIAL_STATE);
     }, []);
 
-    const discoverMechanics = useCallback(async (): Promise<DiscoverMechanicsResponse | null> => {
-        const { selectedVehicle, serviceType, location, scheduledDate, slot } = state;
+    const discoverMechanics = useCallback(
+        async (options?: {
+            sortBy?: DiscoverySortOption;
+            page?: number;
+            preserveSelected?: boolean;
+        }): Promise<DiscoverMechanicsResponse | null> => {
+            const { selectedVehicle, serviceType, location, scheduledDate, slot } =
+                state;
 
-        if (!selectedVehicle) {
-            setError("Please select a vehicle.");
-            return null;
-        }
-        if (!serviceType.trim()) {
-            setError("Please select a service type.");
-            return null;
-        }
-        if (!location) {
-            setError("Please select a service location.");
-            return null;
-        }
-        if (!scheduledDate || !slot) {
-            setError("Please select both a booking date and shift.");
-            return null;
-        }
+            if (!selectedVehicle) {
+                setError("Please select a vehicle.");
+                return null;
+            }
+            if (!serviceType.trim()) {
+                setError("Please select a service type.");
+                return null;
+            }
+            if (!location) {
+                setError("Please select a service location.");
+                return null;
+            }
+            if (!scheduledDate || !slot) {
+                setError("Please select both a booking date and shift.");
+                return null;
+            }
 
-        try {
-            setIsDiscovering(true);
-            setError(null);
+            const targetSort = options?.sortBy ?? discoverySortBy;
+            const targetPage = options?.page ?? 1;
+            const requestId = ++discoverRequestSeqRef.current;
 
-            const result = await scheduledBookingService.discoverMechanics({
-                scheduledDate,
-                slot,
-                vehicleId: selectedVehicle.id,
-                serviceType: serviceType.trim(),
-                latitude: location.latitude,
-                longitude: location.longitude,
+            discoverAbortRef.current?.abort();
+            const controller = new AbortController();
+            discoverAbortRef.current = controller;
+
+            try {
+                setIsDiscovering(true);
+                setError(null);
+                setDiscoverySortBy(targetSort);
+                setDiscoveryPage(targetPage);
+
+                const result = await scheduledBookingService.discoverMechanics(
+                    {
+                        scheduledDate,
+                        slot,
+                        vehicleId: selectedVehicle.id,
+                        serviceType: serviceType.trim(),
+                        latitude: location.latitude,
+                        longitude: location.longitude,
+                        sortBy: targetSort,
+                        page: targetPage,
+                        limit: DISCOVERY_PAGE_LIMIT,
+                    },
+                    controller.signal
+                );
+
+                if (discoverRequestSeqRef.current !== requestId) {
+                    return null;
+                }
+
+                setState((prev) => ({
+                    ...prev,
+                    discoveryResult: result,
+                    selectedMechanic: options?.preserveSelected
+                        ? prev.selectedMechanic
+                        : null,
+                    step: "mechanics",
+                }));
+
+                return result;
+            } catch (err) {
+                if (
+                    isRequestAborted(err) ||
+                    discoverRequestSeqRef.current !== requestId
+                ) {
+                    return null;
+                }
+                const message = getApiErrorMessage(err);
+                setError(message);
+                return null;
+            } finally {
+                if (discoverRequestSeqRef.current === requestId) {
+                    setIsDiscovering(false);
+                }
+            }
+        },
+        [state, discoverySortBy]
+    );
+
+    const changeDiscoverySort = useCallback(
+        (nextSort: DiscoverySortOption) => {
+            if (nextSort === discoverySortBy) return null;
+            return discoverMechanics({
+                sortBy: nextSort,
+                page: 1,
+                preserveSelected: true,
             });
+        },
+        [discoverySortBy, discoverMechanics]
+    );
 
-            setState((prev) => ({
-                ...prev,
-                discoveryResult: result,
-                selectedMechanic: null,
-                step: "mechanics",
-            }));
-
-            return result;
-        } catch (err) {
-            const message = getApiErrorMessage(err);
-            setError(message);
-            return null;
-        } finally {
-            setIsDiscovering(false);
-        }
-    }, [state]);
+    const changeDiscoveryPage = useCallback(
+        (nextPage: number) => {
+            if (nextPage < 1 || nextPage === discoveryPage) return null;
+            return discoverMechanics({
+                sortBy: discoverySortBy,
+                page: nextPage,
+                preserveSelected: true,
+            });
+        },
+        [discoveryPage, discoverySortBy, discoverMechanics]
+    );
 
     const createReservation = useCallback(
         async (
@@ -558,6 +645,8 @@ export function useScheduledBooking() {
 
     return {
         state,
+        discoverySortBy,
+        discoveryPage,
         remainingSeconds,
         isReservationExpired,
         isDiscovering,
@@ -576,6 +665,8 @@ export function useScheduledBooking() {
         resetReservation,
         resetBooking,
         discoverMechanics,
+        changeDiscoverySort,
+        changeDiscoveryPage,
         createReservation,
         initiatePayment,
         recoverBookingStatus,
