@@ -1,5 +1,38 @@
 import { LoginUserUseCase } from "../application/useCase/auth/LoginUserUseCase.js";
 import {
+    resolveReviewRateLimitConfig,
+    resolveReviewReportRateLimitConfig,
+} from "../application/constants/reviewConfig.js";
+import { RatingSummaryService } from "../application/services/RatingSummaryService.js";
+import { ReviewEligibilityService } from "../application/services/ReviewEligibilityService.js";
+import { DismissReviewReportUseCase } from "../application/useCase/review/admin/DismissReviewReportUseCase.js";
+import { GetAdminReviewDetailsUseCase } from "../application/useCase/review/admin/GetAdminReviewDetailsUseCase.js";
+import { GetAdminReviewReportsUseCase } from "../application/useCase/review/admin/GetAdminReviewReportsUseCase.js";
+import { GetAdminReviewStatisticsUseCase } from "../application/useCase/review/admin/GetAdminReviewStatisticsUseCase.js";
+import { GetAdminReviewsUseCase } from "../application/useCase/review/admin/GetAdminReviewsUseCase.js";
+import { GetReviewModerationHistoryUseCase } from "../application/useCase/review/admin/GetReviewModerationHistoryUseCase.js";
+import { HideMechanicReviewUseCase } from "../application/useCase/review/admin/HideMechanicReviewUseCase.js";
+import { ResolveReviewReportUseCase } from "../application/useCase/review/admin/ResolveReviewReportUseCase.js";
+import { RestoreMechanicReviewUseCase } from "../application/useCase/review/admin/RestoreMechanicReviewUseCase.js";
+import { EditServiceReviewUseCase } from "../application/useCase/review/EditServiceReviewUseCase.js";
+import { GetMechanicOwnReviewsUseCase } from "../application/useCase/review/GetMechanicOwnReviewsUseCase.js";
+import { GetMechanicRatingDashboardUseCase } from "../application/useCase/review/GetMechanicRatingDashboardUseCase.js";
+import { GetMyReviewReportsUseCase } from "../application/useCase/review/GetMyReviewReportsUseCase.js";
+import { GetPublicMechanicReviewsUseCase } from "../application/useCase/review/GetPublicMechanicReviewsUseCase.js";
+import { GetServiceReviewEligibilityUseCase } from "../application/useCase/review/GetServiceReviewEligibilityUseCase.js";
+import { SubmitReviewReportUseCase } from "../application/useCase/review/SubmitReviewReportUseCase.js";
+import { SubmitServiceReviewUseCase } from "../application/useCase/review/SubmitServiceReviewUseCase.js";
+import { MongoMechanicRatingSummaryRepository } from "../infrastructure/repositories/MongoMechanicRatingSummaryRepository.js";
+import { MongoMechanicReviewReportRepository } from "../infrastructure/repositories/MongoMechanicReviewReportRepository.js";
+import { MongoMechanicReviewRepository } from "../infrastructure/repositories/MongoMechanicReviewRepository.js";
+import { RedisReviewRateLimiter } from "../infrastructure/services/RedisReviewRateLimiter.js";
+import { AdminReviewController } from "../presentation/controllers/review/AdminReviewController.js";
+import { CustomerReviewController } from "../presentation/controllers/review/CustomerReviewController.js";
+import { MechanicReviewController } from "../presentation/controllers/review/MechanicReviewController.js";
+import { ReviewReportController } from "../presentation/controllers/review/ReviewReportController.js";
+import { GetUserDashboardUseCase } from "../application/useCase/user/GetUserDashboardUseCase.js";
+import { UserDashboardController } from "../presentation/controllers/user/UserDashboardController.js";
+import {
     resolveAiConversationConfig,
     resolveAiRateLimitConfig,
 } from "../application/constants/aiConfig.ts";
@@ -497,6 +530,26 @@ const emergencyPaymentRepository = new MongoEmergencyPaymentRepository();
 const emergencyRepairRepository = new MongoEmergencyRepairRepository();
 const emergencyServiceReportRepository = new MongoEmergencyServiceReportRepository();
 
+export const mechanicReviewRepository = new MongoMechanicReviewRepository();
+export const mechanicRatingSummaryRepository =
+    new MongoMechanicRatingSummaryRepository();
+export const mechanicReviewReportRepository =
+    new MongoMechanicReviewReportRepository();
+
+export const reviewEligibilityService = new ReviewEligibilityService(
+    bookingRepository,
+    emergencyRequestRepository,
+    emergencyRepairRepository,
+    mechanicReviewRepository
+);
+
+export const ratingSummaryService = new RatingSummaryService(
+    mechanicReviewRepository,
+    mechanicRatingSummaryRepository
+);
+
+export const reviewTransactionManager = transactionMapper;
+
 const emergencyNotificationService = new SocketMechanicNotificationService(
     undefined,
     adminJobMonitorNotifier
@@ -916,7 +969,10 @@ const discoverAvailableMechanicsUseCase = new DiscoverAvailableMechanicsUseCase(
     mechanicApplicationRepository,
     mechanicScheduleRepository,
     bookingRepository,
-    mechanicCategoryRepository
+    mechanicCategoryRepository,
+    mechanicRatingSummaryRepository,
+    mechanicReviewRepository,
+    ratingSummaryService
 )
 
 const createBookingReservationUseCase = new CreateBookingReservationUseCase(
@@ -1577,6 +1633,173 @@ const analyzeVehicleProblemUseCase = new AnalyzeVehicleProblemUseCase(
 );
 export const vehicleAssistantController = new VehicleAssistantController(
     analyzeVehicleProblemUseCase
+);
+
+const getUserDashboardUseCase = new GetUserDashboardUseCase(
+    vehiceRepository,
+    bookingRepository,
+    emergencyRequestRepository,
+    paymentRepository,
+    emergencyPaymentRepository,
+    userRepository,
+    s3StorageService,
+    emergencyInspectionRepository,
+    emergencyEstimateRepository,
+    emergencyRepairRepository
+);
+
+export const userDashboardController = new UserDashboardController(
+    getUserDashboardUseCase
+);
+
+const reviewRateLimitConfig = resolveReviewRateLimitConfig();
+const reviewReportRateLimitConfig = resolveReviewReportRateLimitConfig();
+const reviewRateLimiter = new RedisReviewRateLimiter(
+    undefined,
+    logger,
+    reviewRateLimitConfig.maxAttempts,
+    reviewRateLimitConfig.windowMs,
+    reviewReportRateLimitConfig.maxAttempts,
+    reviewReportRateLimitConfig.windowMs
+);
+
+const submitServiceReviewUseCase = new SubmitServiceReviewUseCase(
+    reviewEligibilityService,
+    mechanicReviewRepository,
+    ratingSummaryService,
+    reviewTransactionManager,
+    reviewRateLimiter
+);
+
+const getServiceReviewEligibilityUseCase =
+    new GetServiceReviewEligibilityUseCase(
+        reviewEligibilityService,
+        userRepository,
+        mechanicApplicationRepository
+    );
+
+const editServiceReviewUseCase = new EditServiceReviewUseCase(
+    mechanicReviewRepository,
+    ratingSummaryService,
+    reviewTransactionManager
+);
+
+const getPublicMechanicReviewsUseCase = new GetPublicMechanicReviewsUseCase(
+    userRepository,
+    mechanicApplicationRepository,
+    mechanicReviewRepository,
+    ratingSummaryService
+);
+
+export const customerReviewController = new CustomerReviewController(
+    submitServiceReviewUseCase,
+    getServiceReviewEligibilityUseCase,
+    editServiceReviewUseCase,
+    getPublicMechanicReviewsUseCase
+);
+
+const getMechanicRatingDashboardUseCase = new GetMechanicRatingDashboardUseCase(
+    userRepository,
+    mechanicApplicationRepository,
+    mechanicReviewRepository,
+    mechanicReviewReportRepository,
+    ratingSummaryService
+);
+
+const getMechanicOwnReviewsUseCase = new GetMechanicOwnReviewsUseCase(
+    userRepository,
+    mechanicApplicationRepository,
+    mechanicReviewRepository,
+    ratingSummaryService
+);
+
+export const mechanicReviewController = new MechanicReviewController(
+    getMechanicRatingDashboardUseCase,
+    getMechanicOwnReviewsUseCase
+);
+
+const submitReviewReportUseCase = new SubmitReviewReportUseCase(
+    mechanicReviewRepository,
+    mechanicReviewReportRepository,
+    reviewRateLimiter
+);
+
+const getMyReviewReportsUseCase = new GetMyReviewReportsUseCase(
+    mechanicReviewReportRepository
+);
+
+export const reviewReportController = new ReviewReportController(
+    submitReviewReportUseCase,
+    getMyReviewReportsUseCase
+);
+
+const getAdminReviewStatisticsUseCase = new GetAdminReviewStatisticsUseCase(
+    mechanicReviewRepository,
+    mechanicReviewReportRepository
+);
+
+const getAdminReviewsUseCase = new GetAdminReviewsUseCase(
+    mechanicReviewRepository,
+    mechanicReviewReportRepository,
+    userRepository,
+    mechanicApplicationRepository
+);
+
+const getAdminReviewDetailsUseCase = new GetAdminReviewDetailsUseCase(
+    mechanicReviewRepository,
+    mechanicReviewReportRepository,
+    userRepository,
+    mechanicApplicationRepository
+);
+
+const getAdminReviewReportsUseCase = new GetAdminReviewReportsUseCase(
+    mechanicReviewReportRepository,
+    mechanicReviewRepository,
+    userRepository
+);
+
+const dismissReviewReportUseCase = new DismissReviewReportUseCase(
+    mechanicReviewReportRepository,
+    ratingSummaryService,
+    reviewTransactionManager
+);
+
+const resolveReviewReportUseCase = new ResolveReviewReportUseCase(
+    mechanicReviewReportRepository,
+    mechanicReviewRepository,
+    ratingSummaryService,
+    reviewTransactionManager
+);
+
+const hideMechanicReviewUseCase = new HideMechanicReviewUseCase(
+    mechanicReviewRepository,
+    mechanicReviewReportRepository,
+    ratingSummaryService,
+    reviewTransactionManager
+);
+
+const restoreMechanicReviewUseCase = new RestoreMechanicReviewUseCase(
+    mechanicReviewRepository,
+    ratingSummaryService,
+    reviewTransactionManager
+);
+
+const getReviewModerationHistoryUseCase =
+    new GetReviewModerationHistoryUseCase(
+        mechanicReviewRepository,
+        userRepository
+    );
+
+export const adminReviewController = new AdminReviewController(
+    getAdminReviewStatisticsUseCase,
+    getAdminReviewsUseCase,
+    getAdminReviewDetailsUseCase,
+    getAdminReviewReportsUseCase,
+    dismissReviewReportUseCase,
+    resolveReviewReportUseCase,
+    hideMechanicReviewUseCase,
+    restoreMechanicReviewUseCase,
+    getReviewModerationHistoryUseCase
 );
 
 

@@ -128,7 +128,7 @@ export default function VerifyOtp({
       } else if (role === "admin") {
         navigate("/admin/users", { replace: true });
       } else {
-        navigate("/user", { replace: true });
+        navigate("/user/dashboard", { replace: true });
       }
 
       if (onSuccess) {

@@ -13,6 +13,7 @@ import AdminBankVerificationPage from "@/pages/admin/AdminBankVerificationPage";
 import AdminCommissionPage from "@/pages/admin/AdminCommissionPage";
 import AdminJobMonitoringPage from "@/pages/admin/AdminJobMonitoringPage";
 import AdminJobDetailsPage from "@/pages/admin/AdminJobDetailsPage";
+import AdminReviewsPage from "@/pages/admin/AdminReviewsPage";
 import AdminSubscriptionPage from "@/pages/admin/AdminSubscriptionPage";
 export const adminRoutes: RouteObject[] = [
   {
@@ -57,6 +58,10 @@ export const adminRoutes: RouteObject[] = [
               {
                 path: "jobs/:jobType/:jobId",
                 element: <AdminJobDetailsPage />
+              },
+              {
+                path: "reviews",
+                element: <AdminReviewsPage />
               },
               {
                 path: "subscription",

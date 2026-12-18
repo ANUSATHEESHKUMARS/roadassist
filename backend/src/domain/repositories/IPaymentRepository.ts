@@ -6,6 +6,18 @@ import {
 } from "../User/Types/BookingTypes.js";
 import { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js";
 
+export interface CustomerMonthlyExpenseBucket {
+    monthKey: string;
+    totalPaise: number;
+}
+
+export interface CustomerScheduledExpenseSummary {
+    settledTotalPaise: number;
+    monthlyTotals: CustomerMonthlyExpenseBucket[];
+    pendingRefundCount: number;
+    pendingRefundPaise: number;
+}
+
 export interface IPaymentRepository {
     create(payment: Payment, transaction?: ITransactionContext): Promise<Payment>;
 
@@ -45,6 +57,17 @@ export interface IPaymentRepository {
         paymentId: string,
         transaction?: ITransactionContext
     ): Promise<PaymentAllocation | null>;
+}
+
+export interface IUserPaymentDashboardRepository {
+    getCustomerExpenseSummary(
+        userId: string,
+        startDate: Date,
+        endExclusiveDate: Date,
+        timezone?: string
+    ): Promise<CustomerScheduledExpenseSummary>;
+
+    findRecentCustomerActivity(userId: string, limit: number): Promise<Payment[]>;
 }
 
 /**

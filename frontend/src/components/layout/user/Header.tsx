@@ -49,7 +49,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
       navigate(
         targetRole === "mechanic"
           ? "/mechanic/dashboard"
-          : "/user",
+          : "/user/dashboard",
         { replace: true }
       );
 

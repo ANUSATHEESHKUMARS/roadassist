@@ -1,9 +1,14 @@
 
 import {
+    adminEntitlement,
+    auth,
     authcontroller,
     corsAllowedOrigins,
     csrfProtectionMiddleware,
+    customerReviewController,
+    mechanicReviewController,
     originValidationMiddleware,
+    reviewReportController,
     verifyotpcontroller,
 } from './di/container.js';
 import { parseStrictOrigin } from './application/constants/securityConfig.ts';
@@ -26,6 +31,8 @@ import sceduleRouter from './presentation/routes/sceduleRoute.js';
 import bookingRouter from './presentation/routes/bookingRoutes.js';
 import webhookRouter from './presentation/routes/webhookRoutes.ts';
 import vehicleAssistantRouter from './presentation/routes/vehicleAssistantRoutes.ts';
+import userDashboardRouter from './presentation/routes/userDashboardRoutes.js';
+import { createReviewRouter } from './presentation/routes/reviewRoutes.js';
 
 export function createApp(
     createEmergencyRequestController: CreateEmergencyRequestController
@@ -87,6 +94,17 @@ export function createApp(
     );
     app.use('/api/webhooks', webhookRouter);
     app.use('/api/ai', vehicleAssistantRouter);
+    app.use('/api/user', userDashboardRouter);
+    app.use(
+        '/api/reviews',
+        createReviewRouter(
+            customerReviewController,
+            auth,
+            adminEntitlement,
+            mechanicReviewController,
+            reviewReportController
+        )
+    );
 
 
     app.use(errorHandlingMiddleware);

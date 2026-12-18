@@ -420,7 +420,7 @@ useEffect(() => {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => navigate("/user")}
+                      onClick={() => navigate("/user/dashboard")}
                     >
                       Cancel
                     </Button>

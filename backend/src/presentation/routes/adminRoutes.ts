@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { adminBankController, adminController, adminEntitlement, adminJobController, auth, mechaniccategoryController, reviewMechanicDocumentController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
+import { adminBankController, adminController, adminEntitlement, adminJobController, adminReviewController, auth, mechaniccategoryController, reviewMechanicDocumentController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
+import { createAdminReviewRouter } from "./adminReviewRoutes.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
@@ -170,6 +171,11 @@ adminRouter.get(
     adminEntitlement,
     asyncHandler(adminJobController.listJobs)
 )
+
+adminRouter.use(
+    '/reviews',
+    createAdminReviewRouter(adminReviewController, auth, adminEntitlement)
+);
 
 export default adminRouter
 

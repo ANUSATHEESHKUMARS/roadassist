@@ -1,8 +1,10 @@
 import { Types } from "mongoose";
 import { PaymentMapper } from "../../application/mappers/PaymentMapper.js";
 import {
+    CustomerScheduledExpenseSummary,
     IPaymentAllocationSettlementRepository,
     IPaymentRepository,
+    IUserPaymentDashboardRepository,
 } from "../../domain/repositories/IPaymentRepository.js";
 import { Payment, PaymentProps } from "../../domain/User/entities/Payment.js";
 import { PaymentAllocation } from "../../domain/User/entities/PaymentAllocation.js";
@@ -16,7 +18,10 @@ import { PaymentModel } from "../databases/models/PaymentModel.js";
 import { MongoTransactionContext } from "../databases/MongoTransactionContext.js";
 
 export class PaymentRepository
-    implements IPaymentRepository, IPaymentAllocationSettlementRepository
+    implements
+        IPaymentRepository,
+        IPaymentAllocationSettlementRepository,
+        IUserPaymentDashboardRepository
 {
     private getSession(transaction?: ITransactionContext) {
         return transaction instanceof MongoTransactionContext
@@ -294,5 +299,131 @@ export class PaymentRepository
         ).exec();
 
         return updated ? PaymentMapper.allocationToDomain(updated) : null;
+    }
+
+    async getCustomerExpenseSummary(
+        userId: string,
+        startDate: Date,
+        endExclusiveDate: Date,
+        timezone: string = "Asia/Kolkata"
+    ): Promise<CustomerScheduledExpenseSummary> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return {
+                settledTotalPaise: 0,
+                monthlyTotals: [],
+                pendingRefundCount: 0,
+                pendingRefundPaise: 0,
+            };
+        }
+
+        const userObjectId = new Types.ObjectId(userId);
+        const [totalAgg, monthlyAgg, pendingRefundAgg] = await Promise.all([
+            PaymentModel.aggregate<{ totalPaise: number }>([
+                {
+                    $match: {
+                        userId: userObjectId,
+                        status: "paid",
+                    },
+                },
+                {
+                    $group: {
+                        _id: null,
+                        totalPaise: { $sum: "$amountPaise" },
+                    },
+                },
+            ]).exec(),
+            PaymentModel.aggregate<{ _id: string; totalPaise: number }>([
+                {
+                    $match: {
+                        userId: userObjectId,
+                        status: "paid",
+                        paidAt: { $gte: startDate, $lt: endExclusiveDate },
+                    },
+                },
+                {
+                    $group: {
+                        _id: {
+                            $dateToString: {
+                                format: "%Y-%m",
+                                date: "$paidAt",
+                                timezone,
+                            },
+                        },
+                        totalPaise: { $sum: "$amountPaise" },
+                    },
+                },
+            ]).exec(),
+            PaymentModel.aggregate<{ count: number; totalPaise: number }>([
+                {
+                    $match: {
+                        userId: userObjectId,
+                        status: { $in: ["refund_requested", "refund_pending"] },
+                    },
+                },
+                {
+                    $group: {
+                        _id: null,
+                        count: { $sum: 1 },
+                        totalPaise: { $sum: "$amountPaise" },
+                    },
+                },
+            ]).exec(),
+        ]);
+
+        return {
+            settledTotalPaise: Math.trunc(totalAgg[0]?.totalPaise ?? 0),
+            monthlyTotals: monthlyAgg
+                .filter((row) => typeof row._id === "string" && row._id.length === 7)
+                .map((row) => ({
+                    monthKey: row._id,
+                    totalPaise: Math.trunc(row.totalPaise ?? 0),
+                })),
+            pendingRefundCount: Math.trunc(pendingRefundAgg[0]?.count ?? 0),
+            pendingRefundPaise: Math.trunc(pendingRefundAgg[0]?.totalPaise ?? 0),
+        };
+    }
+
+    async findRecentCustomerActivity(
+        userId: string,
+        limit: number
+    ): Promise<Payment[]> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return [];
+        }
+
+        const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+        const userObjectId = new Types.ObjectId(userId);
+        const [paidDocs, refundedDocs] = await Promise.all([
+            PaymentModel.find({
+                userId: userObjectId,
+                paidAt: { $exists: true, $ne: null },
+                status: {
+                    $in: ["paid", "refund_requested", "refund_pending", "refunded"],
+                },
+            })
+                .sort({ paidAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+            PaymentModel.find({
+                userId: userObjectId,
+                status: "refunded",
+                refundedAt: { $exists: true, $ne: null },
+            })
+                .sort({ refundedAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+        ]);
+
+        const seenIds = new Set<string>();
+        const combined = [...paidDocs, ...refundedDocs].filter((doc) => {
+            const id = doc._id.toString();
+            if (seenIds.has(id)) {
+                return false;
+            }
+            seenIds.add(id);
+            return true;
+        });
+
+        return combined.map((doc) => PaymentMapper.toDomain(doc));
     }
 }

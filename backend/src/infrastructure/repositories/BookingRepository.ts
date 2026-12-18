@@ -4,6 +4,7 @@ import {
     FindMechanicBookingsCriteria,
     IBookingBatchLookupRepository,
     IBookingRepository,
+    IUserBookingDashboardRepository,
     MechanicBookingCounts,
 } from "../../domain/repositories/IBookingRepository.js";
 import { Booking, BookingProps } from "../../domain/User/entities/Booking.js";
@@ -36,7 +37,10 @@ function escapeRegex(value: string): string {
 }
 
 export class BookingRepository
-    implements IBookingRepository, IBookingBatchLookupRepository {
+    implements
+        IBookingRepository,
+        IBookingBatchLookupRepository,
+        IUserBookingDashboardRepository {
     private getSession(transaction?: ITransactionContext) {
         return transaction instanceof MongoTransactionContext
             ? transaction.session
@@ -149,6 +153,149 @@ export class BookingRepository
             filter.status = { $in: statuses };
         }
         return BookingModel.countDocuments(filter).exec();
+    }
+
+    async countScheduledByUserId(
+        userId: string,
+        statuses: BookingStatus[]
+    ): Promise<number> {
+        if (!Types.ObjectId.isValid(userId) || statuses.length === 0) {
+            return 0;
+        }
+        return BookingModel.countDocuments({
+            userId: new Types.ObjectId(userId),
+            bookingType: "scheduled",
+            status: { $in: statuses },
+        }).exec();
+    }
+
+    async findActiveScheduledByUserId(
+        userId: string,
+        limit: number
+    ): Promise<Booking[]> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return [];
+        }
+        const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+        const docs = await BookingModel.aggregate([
+            {
+                $match: {
+                    userId: new Types.ObjectId(userId),
+                    bookingType: "scheduled",
+                    status: { $in: ["confirmed", "in_progress"] },
+                },
+            },
+            {
+                $addFields: {
+                    slotOrder: {
+                        $switch: {
+                            branches: [
+                                { case: { $eq: ["$slot", "morning"] }, then: 1 },
+                                { case: { $eq: ["$slot", "full_day"] }, then: 2 },
+                                { case: { $eq: ["$slot", "afternoon"] }, then: 3 },
+                            ],
+                            default: 99,
+                        },
+                    },
+                },
+            },
+            {
+                $sort: {
+                    scheduledDate: 1,
+                    slotOrder: 1,
+                    _id: 1,
+                },
+            },
+            { $limit: safeLimit },
+        ]).exec();
+
+        return docs.map((doc) => BookingMapper.toDomain(doc));
+    }
+
+    async findUpcomingScheduledByUserId(
+        userId: string,
+        fromDate: Date,
+        limit: number
+    ): Promise<Booking[]> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return [];
+        }
+        const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+        const docs = await BookingModel.aggregate([
+            {
+                $match: {
+                    userId: new Types.ObjectId(userId),
+                    bookingType: "scheduled",
+                    status: "confirmed",
+                    scheduledDate: { $gte: fromDate },
+                },
+            },
+            {
+                $addFields: {
+                    slotOrder: {
+                        $switch: {
+                            branches: [
+                                { case: { $eq: ["$slot", "morning"] }, then: 1 },
+                                { case: { $eq: ["$slot", "full_day"] }, then: 2 },
+                                { case: { $eq: ["$slot", "afternoon"] }, then: 3 },
+                            ],
+                            default: 99,
+                        },
+                    },
+                },
+            },
+            {
+                $sort: {
+                    scheduledDate: 1,
+                    slotOrder: 1,
+                    _id: 1,
+                },
+            },
+            { $limit: safeLimit },
+        ]).exec();
+
+        return docs.map((doc) => BookingMapper.toDomain(doc));
+    }
+
+    async findRecentScheduledActivityByUserId(
+        userId: string,
+        limit: number
+    ): Promise<Booking[]> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return [];
+        }
+        const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+        const userObjectId = new Types.ObjectId(userId);
+        const [createdDocs, completedDocs] = await Promise.all([
+            BookingModel.find({
+                userId: userObjectId,
+                bookingType: "scheduled",
+            })
+                .sort({ createdAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+            BookingModel.find({
+                userId: userObjectId,
+                bookingType: "scheduled",
+                status: "completed",
+                completedAt: { $exists: true, $ne: null },
+            })
+                .sort({ completedAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+        ]);
+
+        const seenIds = new Set<string>();
+        const combined = [...createdDocs, ...completedDocs].filter((doc) => {
+            const id = doc._id.toString();
+            if (seenIds.has(id)) {
+                return false;
+            }
+            seenIds.add(id);
+            return true;
+        });
+
+        return combined.map((doc) => BookingMapper.toDomain(doc));
     }
 
     async findByMechanicId(

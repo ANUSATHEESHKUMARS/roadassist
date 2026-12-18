@@ -17,6 +17,7 @@ import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPag
 import MechanicProfilePage from "@/pages/mechanic/MechanicProfilePage";
 import MechanicBankDetailsPage from "@/pages/mechanic/MechanicBankDetailsPage";
 import MechanicWalletPage from "@/pages/mechanic/MechanicWalletPage";
+import MechanicReviewsPage from "@/pages/mechanic/MechanicReviewsPage";
 
 
 export const mechanicRoutes: RouteObject[] = [
@@ -86,6 +87,10 @@ export const mechanicRoutes: RouteObject[] = [
                             {
                                 path: "/mechanic/wallet",
                                 element: <MechanicWalletPage />
+                            },
+                            {
+                                path: "/mechanic/reviews",
+                                element: <MechanicReviewsPage />
                             }
                         ],
                     },

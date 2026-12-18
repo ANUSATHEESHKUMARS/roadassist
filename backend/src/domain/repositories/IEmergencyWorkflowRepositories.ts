@@ -65,6 +65,17 @@ export interface IEmergencyEstimateRepository {
     ): Promise<number>;
 }
 
+export interface CustomerEmergencyMonthlyExpenseBucket {
+    monthKey: string;
+    totalPaise: number;
+}
+
+export interface CustomerEmergencyExpenseSummary {
+    settledTotalPaise: number;
+    monthlyTotals: CustomerEmergencyMonthlyExpenseBucket[];
+    reconciliationCount: number;
+}
+
 export interface IEmergencyPaymentRepository {
     create(
         payment: EmergencyPayment,
@@ -103,6 +114,25 @@ export interface IEmergencyPaymentRepository {
         updates?: Partial<EmergencyPaymentProps>,
         transaction?: ITransactionContext
     ): Promise<EmergencyPayment | null>;
+}
+
+export interface IEmergencyCustomerPaymentReadRepository {
+    findLatestByEmergencyRequestId(
+        emergencyRequestId: string,
+        transaction?: ITransactionContext
+    ): Promise<EmergencyPayment | null>;
+
+    getCustomerExpenseSummary(
+        customerId: string,
+        startDate: Date,
+        endExclusiveDate: Date,
+        timezone?: string
+    ): Promise<CustomerEmergencyExpenseSummary>;
+
+    findRecentCustomerActivity(
+        customerId: string,
+        limit: number
+    ): Promise<EmergencyPayment[]>;
 }
 
 export interface IEmergencyRepairRepository {

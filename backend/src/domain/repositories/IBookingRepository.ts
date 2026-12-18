@@ -41,6 +41,29 @@ export interface MechanicBookingCounts {
     cancelled: number;
 }
 
+export interface IUserBookingDashboardRepository {
+    countScheduledByUserId(
+        userId: string,
+        statuses: BookingStatus[]
+    ): Promise<number>;
+
+    findActiveScheduledByUserId(
+        userId: string,
+        limit: number
+    ): Promise<Booking[]>;
+
+    findUpcomingScheduledByUserId(
+        userId: string,
+        fromDate: Date,
+        limit: number
+    ): Promise<Booking[]>;
+
+    findRecentScheduledActivityByUserId(
+        userId: string,
+        limit: number
+    ): Promise<Booking[]>;
+}
+
 export interface IBookingRepository {
     create(booking: Booking, transaction?: ITransactionContext): Promise<Booking>;
 

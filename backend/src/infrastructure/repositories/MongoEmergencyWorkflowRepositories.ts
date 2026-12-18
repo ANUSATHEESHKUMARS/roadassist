@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 import { EmergencyWorkflowMapper } from "../../application/mappers/EmergencyWorkflowMapper.js";
 import type {
+    CustomerEmergencyExpenseSummary,
+    IEmergencyCustomerPaymentReadRepository,
     IEmergencyEstimateRepository,
     IEmergencyInspectionRepository,
     IEmergencyPaymentRepository,
@@ -253,7 +255,7 @@ export class MongoEmergencyEstimateRepository
 }
 
 export class MongoEmergencyPaymentRepository
-    implements IEmergencyPaymentRepository
+    implements IEmergencyPaymentRepository, IEmergencyCustomerPaymentReadRepository
 {
     async create(
         payment: EmergencyPayment,
@@ -394,6 +396,117 @@ export class MongoEmergencyPaymentRepository
         ).exec();
 
         return doc ? EmergencyWorkflowMapper.paymentToDomain(doc) : null;
+    }
+
+    async getCustomerExpenseSummary(
+        customerId: string,
+        startDate: Date,
+        endExclusiveDate: Date,
+        timezone: string = "Asia/Kolkata"
+    ): Promise<CustomerEmergencyExpenseSummary> {
+        if (!Types.ObjectId.isValid(customerId)) {
+            return {
+                settledTotalPaise: 0,
+                monthlyTotals: [],
+                reconciliationCount: 0,
+            };
+        }
+
+        const customerObjectId = new Types.ObjectId(customerId);
+        const [totalAgg, monthlyAgg, reconciliationCount] = await Promise.all([
+            EmergencyPaymentModel.aggregate<{ totalPaise: number }>([
+                {
+                    $match: {
+                        customerId: customerObjectId,
+                        status: "paid",
+                    },
+                },
+                {
+                    $group: {
+                        _id: null,
+                        totalPaise: { $sum: "$amountPaise" },
+                    },
+                },
+            ]).exec(),
+            EmergencyPaymentModel.aggregate<{ _id: string; totalPaise: number }>([
+                {
+                    $match: {
+                        customerId: customerObjectId,
+                        status: "paid",
+                        paidAt: { $gte: startDate, $lt: endExclusiveDate },
+                    },
+                },
+                {
+                    $group: {
+                        _id: {
+                            $dateToString: {
+                                format: "%Y-%m",
+                                date: "$paidAt",
+                                timezone,
+                            },
+                        },
+                        totalPaise: { $sum: "$amountPaise" },
+                    },
+                },
+            ]).exec(),
+            EmergencyPaymentModel.countDocuments({
+                customerId: customerObjectId,
+                status: "requires_reconciliation",
+            }).exec(),
+        ]);
+
+        return {
+            settledTotalPaise: Math.trunc(totalAgg[0]?.totalPaise ?? 0),
+            monthlyTotals: monthlyAgg
+                .filter((row) => typeof row._id === "string" && row._id.length === 7)
+                .map((row) => ({
+                    monthKey: row._id,
+                    totalPaise: Math.trunc(row.totalPaise ?? 0),
+                })),
+            reconciliationCount,
+        };
+    }
+
+    async findRecentCustomerActivity(
+        customerId: string,
+        limit: number
+    ): Promise<EmergencyPayment[]> {
+        if (!Types.ObjectId.isValid(customerId)) {
+            return [];
+        }
+
+        const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+        const customerObjectId = new Types.ObjectId(customerId);
+        const [paidDocs, refundedDocs] = await Promise.all([
+            EmergencyPaymentModel.find({
+                customerId: customerObjectId,
+                paidAt: { $exists: true, $ne: null },
+                status: { $in: ["paid", "refunded"] },
+            })
+                .sort({ paidAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+            EmergencyPaymentModel.find({
+                customerId: customerObjectId,
+                status: "refunded",
+                refundedAt: { $exists: true, $ne: null },
+            })
+                .sort({ refundedAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+        ]);
+
+        const seenIds = new Set<string>();
+        const combined = [...paidDocs, ...refundedDocs].filter((doc) => {
+            const id = doc._id.toString();
+            if (seenIds.has(id)) {
+                return false;
+            }
+            seenIds.add(id);
+            return true;
+        });
+
+        return combined.map((doc) => EmergencyWorkflowMapper.paymentToDomain(doc));
     }
 }
 

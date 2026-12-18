@@ -125,6 +125,7 @@ const paymentSchema = new Schema<IPaymentDocument>(
 
 paymentSchema.index({ bookingId: 1, createdAt: -1 });
 paymentSchema.index({ userId: 1, createdAt: -1 });
+paymentSchema.index({ userId: 1, status: 1, paidAt: -1 });
 
 export const PaymentModel = model<IPaymentDocument>("Payment", paymentSchema);
 

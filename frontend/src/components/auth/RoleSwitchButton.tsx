@@ -38,7 +38,7 @@ const RoleSwitchButton = ({
             if (targetRole === "mechanic") {
                 navigate("/mechanic", { replace: true });
             } else if (targetRole === "user") {
-                navigate("/user", { replace: true });
+                navigate("/user/dashboard", { replace: true });
             } else if (targetRole === "admin") {
                 navigate("/admin", { replace: true });
             } else if (targetRole === "superadmin") {

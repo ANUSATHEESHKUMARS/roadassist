@@ -21,8 +21,10 @@ import {
     ChevronRight,
     Wrench,
     ArrowLeft,
+    Flag,
     Navigation,
     MapPin,
+    Star,
 } from "lucide-react";
 
 const STATUS_CONFIG: Record<
@@ -121,7 +123,7 @@ export default function UserEmergencyRequestsListPage() {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <Link to="/user">
+                    <Link to="/user/dashboard">
                         <Button variant="ghost" size="icon" className="size-8">
                             <ArrowLeft className="size-4" />
                         </Button>
@@ -137,18 +139,27 @@ export default function UserEmergencyRequestsListPage() {
                     </div>
                 </div>
 
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={fetchRequests}
-                    disabled={loading}
-                    className="gap-2"
-                >
-                    <RefreshCw
-                        className={`size-4 ${loading ? "animate-spin" : ""}`}
-                    />
-                    Refresh
-                </Button>
+                <div className="flex items-center gap-2">
+                    <Link to="/user/review-reports">
+                        <Button variant="outline" size="sm" className="gap-1.5">
+                            <Flag className="size-3.5" />
+                            Review Reports
+                        </Button>
+                    </Link>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={fetchRequests}
+                        disabled={loading}
+                        className="gap-2"
+                    >
+                        <RefreshCw
+                            className={`size-4 ${loading ? "animate-spin" : ""}`}
+                        />
+                        Refresh
+                    </Button>
+                </div>
             </div>
 
             {/* Error */}
@@ -258,10 +269,16 @@ export default function UserEmergencyRequestsListPage() {
                                     </div>
 
                                     {request.status === "completed" && (
-                                        <p className="text-xs font-medium text-emerald-400">
-                                            Service Report &amp; Invoice Ready —
-                                            Click to view
-                                        </p>
+                                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-emerald-400">
+                                            <span>
+                                                Service Report &amp; Invoice Ready — Click to
+                                                view
+                                            </span>
+                                            <span className="inline-flex items-center gap-1 text-primary">
+                                                <Star className="size-3.5" />
+                                                Rate / Review Available
+                                            </span>
+                                        </div>
                                     )}
                                 </CardContent>
                             </Card>

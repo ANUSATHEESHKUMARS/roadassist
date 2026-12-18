@@ -1,11 +1,12 @@
 
 
+import { Navigate } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
 import ProtectedRoute from "./ProtectedRoutes";
 import RoleRoute from "./RoleRoutes";
 
-import UserLandingPage from "@/pages/user/LandingPage";
+import UserDashboardPage from "@/pages/user/UserDashboardPage";
 import MyVehiclesPage from "@/components/layout/user/MyVehiclePage";
 import AddVehiclePage from "@/components/layout/user/AddVehiclePage";
 import EditVehiclePage from "@/components/layout/user/EditVehiclePage";
@@ -21,6 +22,7 @@ import BookingDetailsPage from "@/pages/user/BookingDetailsPage";
 import ScheduledBookingPage from "@/pages/user/ScheduledBookingPage";
 import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPage";
 import VehicleAssistantPage from "@/pages/user/VehicleAssistantPage";
+import UserReviewReportsPage from "@/pages/user/UserReviewReportsPage";
 
 export const userRoutes: RouteObject[] = [
     {
@@ -35,7 +37,11 @@ export const userRoutes: RouteObject[] = [
                         children: [
                             {
                                 index: true,
-                                element: <UserLandingPage />,
+                                element: <Navigate to="/user/dashboard" replace />,
+                            },
+                            {
+                                path: "dashboard",
+                                element: <UserDashboardPage />,
                             },
                             {
                                 path: "vehicles",
@@ -92,6 +98,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "ai-assistant",
                                 element: <VehicleAssistantPage />,
+                            },
+                            {
+                                path: "review-reports",
+                                element: <UserReviewReportsPage />,
                             },
                         ],
                     },

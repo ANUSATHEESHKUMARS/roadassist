@@ -18,6 +18,7 @@ import { EmergencyPaymentPanel } from "@/components/emergency/EmergencyPaymentPa
 import { RepairProgressSection } from "@/components/emergency/RepairProgressSection";
 import { EmergencyServiceReportCard } from "@/components/emergency/EmergencyServiceReportCard";
 import { EmergencyIssuePhotoGallery } from "@/components/emergency/EmergencyIssuePhotoGallery";
+import { ServiceReviewSection } from "@/components/review/ServiceReviewSection";
 import {
     calculateGeoDistanceKm,
     estimateTravelEtaMinutes,
@@ -767,6 +768,17 @@ export default function EmergencyRequestStatusPage() {
                     {serviceReport && (
                         <EmergencyServiceReportCard report={serviceReport} />
                     )}
+
+                    <ServiceReviewSection
+                        serviceType="emergency"
+                        serviceId={request.id ?? request._id ?? requestId ?? ""}
+                        serviceStatus={request.status}
+                        mechanicName={
+                            serviceReport?.mechanic.workshopName ??
+                            serviceReport?.mechanic.fullName ??
+                            mechanicDetails?.fullName
+                        }
+                    />
                 </div>
             )}
 

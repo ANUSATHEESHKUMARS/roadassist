@@ -1,7 +1,10 @@
 import { Types } from "mongoose";
 import type { ITransactionContext } from "../../infrastructure/databases/interface/ITransactionContext.js";
 import { MongoTransactionContext } from "../databases/MongoTransactionContext.js";
-import { IEmergencyRequestRepository } from "../../domain/repositories/IEmergencyRequestRepository.js";
+import {
+    IEmergencyRequestRepository,
+    IUserEmergencyDashboardRepository,
+} from "../../domain/repositories/IEmergencyRequestRepository.js";
 import { EmergencyRequest, EmergencyRequestStatus } from "../../domain/User/entities/EmergencyRequest.js";
 import { EmergencyRequestModel } from "../databases/models/EmergencyRequestModel.js";
 import { EmergencyRequestMapper } from "../../application/mappers/EmergencyRequestMapper.js";
@@ -11,7 +14,8 @@ import {
     isMissingGeoIndexError,
 } from "../databases/connections.js";
 
-export class EmergencyRequestRepository implements IEmergencyRequestRepository {
+export class EmergencyRequestRepository
+    implements IEmergencyRequestRepository, IUserEmergencyDashboardRepository {
     async create(request: EmergencyRequest): Promise<EmergencyRequest> {
         const document = await EmergencyRequestModel.create({
             userId: new Types.ObjectId(request.userId),
@@ -66,6 +70,58 @@ export class EmergencyRequestRepository implements IEmergencyRequestRepository {
             .exec()
 
         return documents.map((doc) => EmergencyRequestMapper.toDomain(doc))
+    }
+
+    async countByUserIdAndStatuses(
+        userId: string,
+        statuses: EmergencyRequestStatus[]
+    ): Promise<number> {
+        if (!Types.ObjectId.isValid(userId) || statuses.length === 0) {
+            return 0;
+        }
+        return EmergencyRequestModel.countDocuments({
+            userId: new Types.ObjectId(userId),
+            status: { $in: statuses },
+        }).exec();
+    }
+
+    async findRecentActivityByUserId(
+        userId: string,
+        limit: number
+    ): Promise<EmergencyRequest[]> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return [];
+        }
+        const safeLimit = Math.max(1, Math.min(20, Math.trunc(limit)));
+        const userObjectId = new Types.ObjectId(userId);
+        const [createdDocs, completedDocs] = await Promise.all([
+            EmergencyRequestModel.find({
+                userId: userObjectId,
+            })
+                .sort({ createdAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+            EmergencyRequestModel.find({
+                userId: userObjectId,
+                status: "completed",
+                completedAt: { $exists: true, $ne: null },
+            })
+                .sort({ completedAt: -1, _id: -1 })
+                .limit(safeLimit)
+                .exec(),
+        ]);
+
+        const seenIds = new Set<string>();
+        const combined = [...createdDocs, ...completedDocs].filter((doc) => {
+            const id = doc._id.toString();
+            if (seenIds.has(id)) {
+                return false;
+            }
+            seenIds.add(id);
+            return true;
+        });
+
+        return combined.map((doc) => EmergencyRequestMapper.toDomain(doc));
     }
 
     async findActiveByUserId(

@@ -1,10 +1,12 @@
 
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   Car,
   AlertTriangle,
   CalendarCheck,
+  CalendarPlus,
+  LayoutDashboard,
   User,
   Settings,
   LogOut,
@@ -13,6 +15,19 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { handleLogout } from "@/utils/logoutHandler";
+import { useOptionalToast } from "@/components/ui/toast/ToastProvider";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -20,6 +35,11 @@ interface SidebarProps {
 }
 
 const mainNavItems = [
+  {
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    path: "/user/dashboard",
+  },
   {
     label: "My Vehicles",
     icon: Car,
@@ -29,6 +49,11 @@ const mainNavItems = [
     label: "Emergency Assistance",
     icon: AlertTriangle,
     path: "/user/emergency",
+  },
+  {
+    label: "Book Service",
+    icon: CalendarPlus,
+    path: "/user/book-service",
   },
   {
     label: "Bookings",
@@ -69,6 +94,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isOpen = false,
   onClose,
 }) => {
+  const navigate = useNavigate();
+  const { showToast } = useOptionalToast();
+
+  const onConfirmLogout = async () => {
+    try {
+      await handleLogout();
+      onClose?.();
+      showToast("Logged out successfully", "success");
+      navigate("/login", { replace: true });
+    } catch {
+      showToast("Unable to logout. Please try again.", "error");
+    }
+  };
+
   return (
     <>
       {isOpen && (
@@ -166,13 +205,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
 
           {/* Logout */}
-          <button
-            type="button"
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors text-left"
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            <span>Logout</span>
-          </button>
+          <AlertDialog>
+            <AlertDialogTrigger className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors text-left cursor-pointer">
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span>Logout</span>
+            </AlertDialogTrigger>
+
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Are you sure you want to logout?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  You will be signed out of your RoadAssist account and
+                  redirected to the login page.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={onConfirmLogout}>
+                  Logout
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </aside>
     </>

@@ -67,6 +67,9 @@
     --card: #0d0e12;
     --card-foreground: #ffffff;
 
+    --popover: #0d0e12;
+    --popover-foreground: #ffffff;
+
     --primary: #ff3b30;
     --primary-foreground: #ffffff;
 
@@ -84,6 +87,12 @@
     --border: #1a1c24;
     --input: #1a1c24;
     --ring: #ff3b30;
+
+    --chart-1: #ff3b30;
+    --chart-2: #a1a1aa;
+    --chart-3: #71717a;
+    --chart-4: #52525b;
+    --chart-5: #27272a;
 
     --radius: 0.625rem;
 }

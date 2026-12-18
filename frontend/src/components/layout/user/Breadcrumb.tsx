@@ -13,7 +13,7 @@ interface BreadcrumbProps {
 
 export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items }) => {
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 text-xs text-slate-500 mb-3">
+    <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 text-xs text-muted-foreground mb-3">
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         return (
@@ -21,16 +21,16 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items }) => {
             {item.href && !isLast ? (
               <Link
                 to={item.href}
-                className="hover:text-slate-900 transition-colors font-medium"
+                className="hover:text-foreground transition-colors font-medium"
               >
                 {item.label}
               </Link>
             ) : (
-              <span className={isLast ? "font-semibold text-slate-900" : ""}>
+              <span className={isLast ? "font-semibold text-foreground" : ""}>
                 {item.label}
               </span>
             )}
-            {!isLast && <ChevronRight className="h-3 w-3 text-slate-400 shrink-0" />}
+            {!isLast && <ChevronRight className="h-3 w-3 text-muted-foreground/70 shrink-0" />}
           </React.Fragment>
         );
       })}

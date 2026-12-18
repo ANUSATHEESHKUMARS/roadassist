@@ -49,11 +49,12 @@ function unwrapResponse<T>(payload: unknown, operation: string): T {
 
 export const scheduledBookingService = {
     async discoverMechanics(
-        payload: DiscoverMechanicsPayload
+        payload: DiscoverMechanicsPayload,
+        signal?: AbortSignal
     ): Promise<DiscoverMechanicsResponse> {
         const response = await apiClient.post<
             BookingCommonResponse<DiscoverMechanicsResponse>
-        >(API_ROUTES.BOOKING.DISCOVER, payload);
+        >(API_ROUTES.BOOKING.DISCOVER, payload, signal ? { signal } : undefined);
 
         return unwrapResponse<DiscoverMechanicsResponse>(
             response.data,
