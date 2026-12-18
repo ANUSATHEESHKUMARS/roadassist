@@ -156,6 +156,10 @@ import { UploadMediaUseCase } from "../application/useCase/media/UploadMediaUseC
 import { UploadMediaController } from "../presentation/controllers/UploadMediaController.js";
 import { GetMediaUseCase } from "../application/useCase/admin/GetMediaUseCase.js";
 import { DeleteMediaUseCase } from "../application/useCase/admin/DeleteMediaUseCase.js";
+import { UploadPublicMediaUseCase } from "../application/useCase/admin/UploadPublicMediaUseCase.js";
+import { GetPublicMediaUseCase } from "../application/useCase/media/GetPublicMediaUseCase.js";
+import { UpdateMediaUseCase } from "../application/useCase/admin/UpdateMediaUseCase.js";
+import { ReplaceMediaUseCase } from "../application/useCase/admin/ReplaceMediaUseCase.js";
 import { MongoMechanicApplicaitonRepository } from "../infrastructure/repositories/MongoMechanicApplicationRepository.js";
 import { MechanicApplicationValidator } from "../application/validators/MechanicApplicationValidaor.js";
 import { SaveMechanicDraftUseCase } from "../application/useCase/mechanic/SaveMechanicApplicaitonDraftuseCase.js";
@@ -437,7 +441,18 @@ const uploadMediaUseCase = new UploadMediaUseCase(
     s3StorageService
 )
 
+const uploadPublicMediaUseCase = new UploadPublicMediaUseCase(
+    mediaRepository,
+    s3StorageService
+)
+
 const getMediaUseCase = new GetMediaUseCase(mediaRepository, s3StorageService)
+
+const getPublicMediaUseCase = new GetPublicMediaUseCase(mediaRepository, s3StorageService)
+
+const updateMediaUseCase = new UpdateMediaUseCase(mediaRepository, s3StorageService)
+
+const replaceMediaUseCase = new ReplaceMediaUseCase(mediaRepository, s3StorageService)
 
 const deleteMediaUseCase = new DeleteMediaUseCase(mediaRepository, s3StorageService)
 
@@ -617,7 +632,16 @@ export const mechanicApplicationController = new MechanicApplicationController(
 
 
 
-export const uploadMediaController = new UploadMediaController(uploadMediaUseCase, getMediaUseCase, deleteMediaUseCase, s3StorageService)
+export const uploadMediaController = new UploadMediaController(
+    uploadMediaUseCase,
+    getMediaUseCase,
+    deleteMediaUseCase,
+    s3StorageService,
+    uploadPublicMediaUseCase,
+    getPublicMediaUseCase,
+    updateMediaUseCase,
+    replaceMediaUseCase
+)
 
 const switchActiveRoleUseCase = new SwitchActiveRoleUseCase(
     userRepository,

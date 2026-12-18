@@ -137,9 +137,12 @@ const API_ROUTES = {
 
     UPLOAD_MEDIA: "/admin/media/upload",
     MEDIA: "/admin/media",
+    MEDIA_PLACEMENTS: "/admin/media/placements",
+    MEDIA_REPLACE: (mediaId: string) =>
+      `/admin/media/${encodeURIComponent(mediaId)}/replace`,
 
     MEDIA_BY_ID: (mediaId: string) =>
-      `/admin/media/${mediaId}`,
+      `/admin/media/${encodeURIComponent(mediaId)}`,
     MECHANIC_CATEGORIES: {
     BASE: "/admin/mechanic-categories",
 

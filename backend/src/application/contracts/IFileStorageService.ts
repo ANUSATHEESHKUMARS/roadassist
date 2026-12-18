@@ -18,11 +18,24 @@ export interface SignedAttachmentUrlParams {
     versionId?: string;
 }
 
+export interface SignedUrlMetadataResult {
+    url: string;
+    expiresInSeconds: number;
+    expiresAt: string;
+}
+
 export interface IFileStorageService {
     upload(
         file: Buffer,
         folder: string,
         contentType: string
+    ): Promise<string>;
+
+    uploadPublicMedia?(
+        file: Buffer,
+        folder: string,
+        contentType: string,
+        fileExtension: string
     ): Promise<string>;
 
     uploadPrivateAttachment?(
@@ -49,6 +62,11 @@ export interface IFileStorageService {
         fileKey: string,
         expiresInSeconds?: number
     ): Promise<string>;
+
+    getSignedUrlWithMetadata?(
+        fileKey: string,
+        expiresInSeconds?: number
+    ): Promise<SignedUrlMetadataResult>;
 
     delete(
         fileKey: string
