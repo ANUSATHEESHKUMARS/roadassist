@@ -20,6 +20,12 @@ import { MechanicDiscoveryList } from "@/components/booking/MechanicDiscoveryLis
 import { BookingPaymentStep } from "@/components/booking/BookingPaymentStep";
 import { BookingConfirmationView } from "@/components/booking/BookingConfirmationView";
 import { MechanicReviewsDialog } from "@/components/review/MechanicReviewsDialog";
+import { BookingEligibilityNotice } from "@/components/user/subscription/BookingEligibilityNotice";
+import { userSubscriptionService } from "@/services/user/userSubscriptionService";
+import type {
+  ScheduledBookingEligibility,
+  UserSubscriptionPlan,
+} from "@/types/userSubscription";
 import type { EmergencyLocation } from "@/types/emergencyRequest";
 import type { DiscoveredMechanicItem } from "@/types/user/scheduledBooking";
 import type { Vehicle } from "@/types/user/vehicle";
@@ -64,6 +70,40 @@ export default function ScheduledBookingPage() {
   const [locationValidationError, setLocationValidationError] = useState("");
   const [reviewsModalMechanic, setReviewsModalMechanic] =
     useState<DiscoveredMechanicItem | null>(null);
+  const [eligibility, setEligibility] =
+    useState<ScheduledBookingEligibility | null>(null);
+  const [activePremiumPlan, setActivePremiumPlan] =
+    useState<UserSubscriptionPlan | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      userSubscriptionService.getScheduledBookingEligibility(controller.signal),
+      userSubscriptionService.getActivePlans(controller.signal),
+    ])
+      .then(([eligRes, plansRes]) => {
+        if (controller.signal.aborted) return;
+        setEligibility(eligRes);
+        setActivePremiumPlan(plansRes[0] ?? null);
+      })
+      .catch(() => {
+        // Non-blocking: backend enforces eligibility authoritatively on reservation & order creation
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (
+      error &&
+      (error.includes("90 days") ||
+        error.toLowerCase().includes("active scheduled booking"))
+    ) {
+      userSubscriptionService
+        .getScheduledBookingEligibility()
+        .then(setEligibility)
+        .catch(() => undefined);
+    }
+  }, [error]);
 
   useEffect(() => {
     if (prefillAppliedRef.current) {
@@ -222,6 +262,13 @@ export default function ScheduledBookingPage() {
           setStep(step);
         }}
       />
+
+      {eligibility && !eligibility.eligible && (
+        <BookingEligibilityNotice
+          eligibility={eligibility}
+          activePlan={activePremiumPlan}
+        />
+      )}
 
       {error && state.step !== "mechanics" && state.step !== "payment" && (
         <div

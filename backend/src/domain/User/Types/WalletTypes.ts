@@ -34,6 +34,7 @@ export const WALLET_REFERENCE_TYPES = [
     "payout",
     "manual_adjustment",
     "admin_subscription_payment",
+    "user_subscription_payment",
 ] as const;
 export type WalletReferenceType = (typeof WALLET_REFERENCE_TYPES)[number];
 
@@ -45,6 +46,7 @@ export const WALLET_TRANSACTION_TYPES = [
     "PLATFORM_REVENUE_CREDITED",
     "EMERGENCY_PLATFORM_REVENUE_CREDITED",
     "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
+    "USER_SUBSCRIPTION_REVENUE_CREDITED",
     "WITHDRAWAL_REQUESTED",
     "WITHDRAWAL_RESERVED",
     "WITHDRAWAL_APPROVED",
@@ -63,5 +65,6 @@ export const COMPLETED_EARNING_TRANSACTION_TYPES: readonly WalletTransactionType
         "EMERGENCY_EARNING_RELEASED",
         "EMERGENCY_PLATFORM_REVENUE_CREDITED",
         "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
+        "USER_SUBSCRIPTION_REVENUE_CREDITED",
     ] as const;
 

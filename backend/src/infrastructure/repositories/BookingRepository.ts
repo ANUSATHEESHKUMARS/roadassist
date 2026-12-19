@@ -16,6 +16,7 @@ import {
 } from "../../shared/utils/timezone.js";
 import { ITransactionContext } from "../databases/interface/ITransactionContext.js";
 import { BookingModel } from "../databases/models/BookingModel.js";
+import { UserBookingGuardModel } from "../databases/models/UserBookingGuardModel.js";
 import { MongoTransactionContext } from "../databases/MongoTransactionContext.js";
 
 const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
@@ -764,5 +765,101 @@ export class BookingRepository
 
         const docs = await BookingModel.find({ _id: { $in: validIds } }).exec();
         return docs.map((doc) => BookingMapper.toDomain(doc));
+    }
+
+    async findLatestCompletedScheduledByUserId(
+        userId: string,
+        transaction?: ITransactionContext
+    ): Promise<Date | null> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return null;
+        }
+        const session =
+            transaction instanceof MongoTransactionContext
+                ? transaction.session
+                : undefined;
+
+        const doc = await BookingModel.findOne({
+            userId: new Types.ObjectId(userId),
+            bookingType: "scheduled",
+            status: "completed",
+            completedAt: { $type: "date" },
+        })
+            .sort({ completedAt: -1 })
+            .select({ completedAt: 1 })
+            .session(session ?? null)
+            .exec();
+
+        return doc?.completedAt ?? null;
+    }
+
+    async findBlockingActiveScheduledByUserId(
+        userId: string,
+        excludeBookingId?: string,
+        transaction?: ITransactionContext
+    ): Promise<{ id: string; status: string } | null> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return null;
+        }
+        const session =
+            transaction instanceof MongoTransactionContext
+                ? transaction.session
+                : undefined;
+
+        const query: Record<string, unknown> = {
+            userId: new Types.ObjectId(userId),
+            bookingType: "scheduled",
+            status: {
+                $in: [
+                    "pending",
+                    "pending_payment",
+                    "accepted",
+                    "confirmed",
+                    "in_progress",
+                ],
+            },
+        };
+
+        if (excludeBookingId && Types.ObjectId.isValid(excludeBookingId)) {
+            query._id = { $ne: new Types.ObjectId(excludeBookingId) };
+        }
+
+        const doc = await BookingModel.findOne(query)
+            .sort({ createdAt: -1 })
+            .select({ _id: 1, status: 1 })
+            .session(session ?? null)
+            .exec();
+
+        if (!doc) {
+            return null;
+        }
+
+        return {
+            id: doc._id.toString(),
+            status: doc.status,
+        };
+    }
+
+    async acquireUserBookingSerializationLock(
+        userId: string,
+        transaction?: ITransactionContext
+    ): Promise<void> {
+        if (!Types.ObjectId.isValid(userId)) {
+            return;
+        }
+        const session =
+            transaction instanceof MongoTransactionContext
+                ? transaction.session
+                : undefined;
+
+        await UserBookingGuardModel.findOneAndUpdate(
+            { userId: new Types.ObjectId(userId) },
+            { $inc: { seq: 1 } },
+            {
+                upsert: true,
+                returnDocument: "after",
+                ...(session ? { session } : {}),
+            }
+        ).exec();
     }
 }

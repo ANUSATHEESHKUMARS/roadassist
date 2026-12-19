@@ -14,13 +14,15 @@ import {
     CreatePaymentOrderResponseDto,
 } from "../../dtos/booking/ScheduledBookingDtos.js";
 import { ICreatePaymentOrderUseCase } from "../../interfaces/booking/IScheduledBookingUseCases.js";
+import { ScheduledBookingEligibilityService } from "../../services/ScheduledBookingEligibilityService.js";
 import { BookingValidator } from "../../validators/BookingValidator.js";
 
 export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
     constructor(
         private readonly _bookingRepository: IBookingRepository,
         private readonly _paymentRepository: IPaymentRepository,
-        private readonly _paymentGateway: IPaymentGateway
+        private readonly _paymentGateway: IPaymentGateway,
+        private readonly _eligibilityService: ScheduledBookingEligibilityService
     ) {}
 
     async execute(
@@ -101,6 +103,14 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
             );
         }
 
+        const eligibility = await this._eligibilityService.assertEligible(
+            userId,
+            {
+                excludeBookingId: bookingId,
+                now,
+            }
+        );
+
         const amountInr = getBookingAmountInr();
         const amountPaise = Math.round(amountInr * 100);
         const currency = getBookingCurrency();
@@ -130,6 +140,9 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
             idempotencyKey,
             metadata: {
                 receipt: order.receipt,
+                eligibilityReason: eligibility.reason,
+                isPremiumActive: String(eligibility.isPremiumActive),
+                authorizedAt: now.toISOString(),
             },
         });
 

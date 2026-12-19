@@ -25,6 +25,10 @@ const SUPER_ADMIN_TRANSACTION_TYPES: TransactionTypeOption[] = [
         value: "ADMIN_SUBSCRIPTION_REVENUE_CREDITED",
         label: "Admin Subscription Revenue",
     },
+    {
+        value: "USER_SUBSCRIPTION_REVENUE_CREDITED",
+        label: "User Subscription Revenue",
+    },
 ];
 
 export const SuperAdminRevenuePage: React.FC = () => {
@@ -37,7 +41,7 @@ export const SuperAdminRevenuePage: React.FC = () => {
         <div className="space-y-6">
             <WalletDashboardView
                 title="Platform Revenue"
-                subtitle="Dedicated Platform Revenue Account tracked across scheduled bookings, emergency requests, and Admin subscriptions."
+                subtitle="Dedicated Platform Revenue Account tracked across scheduled bookings, emergency requests, Admin subscriptions, and User Premium subscriptions."
                 accountBadgeLabel={
                     dashboard.summary?.ownerKey ?? "SYSTEM:PLATFORM_REVENUE"
                 }

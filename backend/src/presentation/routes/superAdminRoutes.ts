@@ -4,6 +4,7 @@ import {
     auth,
     superAdminApplicationController,
     superAdminController,
+    superAdminUserSubscriptionController,
     walletDashboardController,
 } from "../../di/container.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
@@ -114,6 +115,49 @@ superadminRouter.patch(
     auth,
     authorizeRoles("superadmin"),
     asyncHandler(adminSubscriptionPlanController.updatePlanStatus)
+);
+
+// User Premium Subscription management routes
+superadminRouter.post(
+    "/user-subscription-plans",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminUserSubscriptionController.createPlan)
+);
+
+superadminRouter.get(
+    "/user-subscription-plans",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminUserSubscriptionController.getAllPlans)
+);
+
+superadminRouter.patch(
+    "/user-subscription-plans/:id",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminUserSubscriptionController.updatePlan)
+);
+
+superadminRouter.patch(
+    "/user-subscription-plans/:id/status",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminUserSubscriptionController.updatePlanStatus)
+);
+
+superadminRouter.get(
+    "/user-subscriptions",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminUserSubscriptionController.getSubscribers)
+);
+
+superadminRouter.get(
+    "/user-subscription-payments",
+    auth,
+    authorizeRoles("superadmin"),
+    asyncHandler(superAdminUserSubscriptionController.getPayments)
 );
 
 superadminRouter.get(

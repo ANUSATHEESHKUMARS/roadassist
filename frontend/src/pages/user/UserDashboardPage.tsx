@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ActiveEmergencyBanner } from "@/components/user/dashboard/ActiveEmergencyBanner";
@@ -10,10 +10,36 @@ import { DashboardSkeleton } from "@/components/user/dashboard/DashboardSkeleton
 import { DashboardWelcomeHeader } from "@/components/user/dashboard/DashboardWelcomeHeader";
 import { MonthlyExpenseChart } from "@/components/user/dashboard/MonthlyExpenseChart";
 import { RecentActivitySection } from "@/components/user/dashboard/RecentActivitySection";
+import { UserSubscriptionStatusCard } from "@/components/user/subscription/UserSubscriptionStatusCard";
 import { useUserDashboard } from "@/hooks/useUserDashboard";
+import { userSubscriptionService } from "@/services/user/userSubscriptionService";
+import type { UserSubscriptionStatusResponse } from "@/types/userSubscription";
 
 export const UserDashboardPage: React.FC = () => {
   const { data, isLoading, isRefreshing, error, refresh } = useUserDashboard();
+  const [subscriptionStatus, setSubscriptionStatus] =
+    useState<UserSubscriptionStatusResponse | null>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    userSubscriptionService
+      .getMySubscription(controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setSubscriptionStatus(res);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: dashboard remains functional even if subscription status fails
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setSubscriptionLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, []);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -22,6 +48,12 @@ export const UserDashboardPage: React.FC = () => {
         onRefresh={() => {
           void refresh();
         }}
+      />
+
+      <UserSubscriptionStatusCard
+        status={subscriptionStatus}
+        isLoading={subscriptionLoading}
+        compact
       />
 
       {isLoading && !data ? (

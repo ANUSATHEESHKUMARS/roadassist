@@ -28,6 +28,18 @@ import {
 } from "../src/application/constants/walletConfig.js";
 
 import { IUserRepository } from "../src/domain/repositories/IUserRepository.js";
+import type { IUserSubscriptionRepository } from "../src/domain/repositories/IUserSubscriptionRepository.js";
+import { ScheduledBookingEligibilityService } from "../src/application/services/ScheduledBookingEligibilityService.js";
+
+function makeTestEligibilityService(bookingRepo: IBookingRepository): ScheduledBookingEligibilityService {
+    const subRepo: IUserSubscriptionRepository = {
+        async findByUserId() { return null; },
+        async findById() { return null; },
+        async createInitial(s) { return s; },
+        async extendValidity() { return null; },
+    };
+    return new ScheduledBookingEligibilityService(subRepo, bookingRepo);
+}
 import { IVehicleRepository } from "../src/domain/repositories/IVehicleRepository.js";
 import { IMechanicApplicationRepository } from "../src/domain/repositories/IMechanicApplicationRepository.js";
 import { IMechanicScheduleRepository } from "../src/domain/repositories/IMechanicScheduleRepository.js";
@@ -1017,6 +1029,7 @@ test("problemDescription flows from reservation through payment verification int
     const gateway = new MockPaymentGateway();
     const tomorrowKey = getDateKeyOffset(1);
 
+    const eligibilityService = makeTestEligibilityService(h.bookingRepo);
     const reserveUC = new CreateBookingReservationUseCase(
         h.userRepo,
         h.vehicleRepo,
@@ -1024,9 +1037,10 @@ test("problemDescription flows from reservation through payment verification int
         h.scheduleRepo,
         h.bookingRepo,
         txManager,
+        eligibilityService,
         h.categoryRepo
     );
-    const orderUC = new CreatePaymentOrderUseCase(h.bookingRepo, h.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(h.bookingRepo, h.paymentRepo, gateway, eligibilityService);
     const settlement = new PaymentSettlementHelper(
         h.bookingRepo,
         h.paymentRepo,

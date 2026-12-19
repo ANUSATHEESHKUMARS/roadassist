@@ -135,4 +135,20 @@ export interface IBookingRepository {
     ): Promise<Booking | null>;
 
     expireStaleReservations(now?: Date): Promise<number>;
+
+    findLatestCompletedScheduledByUserId?(
+        userId: string,
+        transaction?: ITransactionContext
+    ): Promise<Date | null>;
+
+    findBlockingActiveScheduledByUserId?(
+        userId: string,
+        excludeBookingId?: string,
+        transaction?: ITransactionContext
+    ): Promise<{ id: string; status: string } | null>;
+
+    acquireUserBookingSerializationLock?(
+        userId: string,
+        transaction?: ITransactionContext
+    ): Promise<void>;
 }

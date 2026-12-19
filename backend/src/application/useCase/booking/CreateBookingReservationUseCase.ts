@@ -24,6 +24,7 @@ import { ICreateBookingReservationUseCase } from "../../interfaces/booking/ISche
 import { MechanicAvailabilityResolver } from "../../services/MechanicAvailabilityResolver.js";
 import { MechanicLocationResolver } from "../../services/MechanicLocationResolver.js";
 import { MechanicServiceCompatibility } from "../../services/MechanicServiceCompatibility.js";
+import { ScheduledBookingEligibilityService } from "../../services/ScheduledBookingEligibilityService.js";
 import { BookingValidator } from "../../validators/BookingValidator.js";
 
 export class CreateBookingReservationUseCase
@@ -36,6 +37,7 @@ export class CreateBookingReservationUseCase
         private readonly _mechanicScheduleRepository: IMechanicScheduleRepository,
         private readonly _bookingRepository: IBookingRepository,
         private readonly _transactionManager: ITransactionManager,
+        private readonly _eligibilityService: ScheduledBookingEligibilityService,
         private readonly _mechanicCategoryRepository?: IMechanicCategoryRepository
     ) {}
 
@@ -217,6 +219,11 @@ export class CreateBookingReservationUseCase
 
         const createdBooking = await this._transactionManager.execute(
             async (transaction) => {
+                await this._eligibilityService.assertEligible(userId, {
+                    now,
+                    transaction,
+                });
+
                 const conflictingBooking =
                     await this._bookingRepository.findConflictingBooking(
                         mechanicId,

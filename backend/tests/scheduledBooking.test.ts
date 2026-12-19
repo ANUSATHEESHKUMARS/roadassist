@@ -12,6 +12,18 @@ import { PaymentAllocation } from "../src/domain/User/entities/PaymentAllocation
 import { BookingSlot, BookingStatus, PaymentStatus } from "../src/domain/User/Types/BookingTypes.js";
 
 import { IUserRepository } from "../src/domain/repositories/IUserRepository.js";
+import type { IUserSubscriptionRepository } from "../src/domain/repositories/IUserSubscriptionRepository.js";
+import { ScheduledBookingEligibilityService } from "../src/application/services/ScheduledBookingEligibilityService.js";
+
+function makeTestEligibilityService(bookingRepo: IBookingRepository): ScheduledBookingEligibilityService {
+    const subRepo: IUserSubscriptionRepository = {
+        async findByUserId() { return null; },
+        async findById() { return null; },
+        async createInitial(s) { return s; },
+        async extendValidity() { return null; },
+    };
+    return new ScheduledBookingEligibilityService(subRepo, bookingRepo);
+}
 import { IVehicleRepository } from "../src/domain/repositories/IVehicleRepository.js";
 import { IMechanicApplicationRepository } from "../src/domain/repositories/IMechanicApplicationRepository.js";
 import { IMechanicScheduleRepository } from "../src/domain/repositories/IMechanicScheduleRepository.js";
@@ -541,9 +553,15 @@ test("Full scheduled booking flow: reserve -> create order (idempotent) -> verif
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
-    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        makeTestEligibilityService(repos.bookingRepo)
+    );
     const settlementHelper = new PaymentSettlementHelper(
         repos.bookingRepo,
         repos.paymentRepo,
@@ -633,9 +651,15 @@ test("VerifyPaymentUseCase rejects invalid signature WITHOUT corrupting legitima
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
-    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        makeTestEligibilityService(repos.bookingRepo)
+    );
     const settlementHelper = new PaymentSettlementHelper(
         repos.bookingRepo,
         repos.paymentRepo,
@@ -703,9 +727,15 @@ test("Expired reservation marks refund_requested when gateway refund is pending,
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
-    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        makeTestEligibilityService(repos.bookingRepo)
+    );
     const settlementHelper = new PaymentSettlementHelper(
         repos.bookingRepo,
         repos.paymentRepo,
@@ -794,9 +824,15 @@ test("HandlePaymentWebhookUseCase processes payment.captured and payment.failed 
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
-    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        makeTestEligibilityService(repos.bookingRepo)
+    );
     const settlementHelper = new PaymentSettlementHelper(
         repos.bookingRepo,
         repos.paymentRepo,
@@ -914,7 +950,8 @@ test("Overlapping shift concurrency: simultaneous morning vs full_day and aftern
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
 
     const [r1, r2] = await Promise.allSettled([
@@ -976,9 +1013,15 @@ test("Simultaneous verify + webhook processing and payment recovery from failed 
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
-    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        makeTestEligibilityService(repos.bookingRepo)
+    );
     const settlementHelper = new PaymentSettlementHelper(
         repos.bookingRepo,
         repos.paymentRepo,
@@ -1066,9 +1109,15 @@ test("Authorization scoping and strict webhook rawBody requirement", async () =>
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
-    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        makeTestEligibilityService(repos.bookingRepo)
+    );
     const detailsUC = new GetBookingDetailsUseCase(repos.bookingRepo, repos.paymentRepo);
     const settlementHelper = new PaymentSettlementHelper(
         repos.bookingRepo,
@@ -1271,9 +1320,15 @@ test("Expired scheduled booking webhook initiates refund and returns HTTP 200 id
         repos.appRepo,
         repos.scheduleRepo,
         repos.bookingRepo,
-        txManager
+        txManager,
+        makeTestEligibilityService(repos.bookingRepo)
     );
-    const orderUC = new CreatePaymentOrderUseCase(repos.bookingRepo, repos.paymentRepo, gateway);
+    const orderUC = new CreatePaymentOrderUseCase(
+        repos.bookingRepo,
+        repos.paymentRepo,
+        gateway,
+        makeTestEligibilityService(repos.bookingRepo)
+    );
     const settlementHelper = new PaymentSettlementHelper(
         repos.bookingRepo,
         repos.paymentRepo,

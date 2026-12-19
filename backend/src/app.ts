@@ -21,6 +21,7 @@ import cors from 'cors';
 import adminRouter from './presentation/routes/adminRoutes.js';
 import superadminRouter from './presentation/routes/superAdminRoutes.js';
 import adminSubscriptionPlanRouter from './presentation/routes/adminSubscriptionPlanRoutes.js';
+import userSubscriptionRouter from './presentation/routes/userSubscriptionRoutes.js';
 import adminApplicationRouter from './presentation/routes/adminApplicationRoutes.ts';
 import mediaRouter from './presentation/routes/mediaRoutes.js';
 import mechanicRouter from './presentation/routes/mechanicRoutes.js';
@@ -83,6 +84,7 @@ export function createApp(
     app.use('/api/vehicle', vehilceRouter);
     app.use('/api/superadmin', superadminRouter);
     app.use('/api/admin-subscriptions', adminSubscriptionPlanRouter);
+    app.use('/api/user-subscriptions', userSubscriptionRouter);
     app.use('/api/admin-applications', adminApplicationRouter);
     app.use('/api/media', mediaRouter);
     app.use('/api/mechanic', mechanicRouter);
