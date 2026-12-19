@@ -36,6 +36,14 @@ const API_ROUTES = {
       VERIFY_PAYMENT: "/admin-subscriptions/verify-payment",
       CHECK_PAYMENT_STATUS: "/admin-subscriptions/check-payment-status",
     },
+    SUBSCRIPTIONS: {
+      PLANS: "/user-subscriptions/plans",
+      ME: "/user-subscriptions/me",
+      PAYMENTS: "/user-subscriptions/payments",
+      CREATE_ORDER: "/user-subscriptions/payment-order",
+      VERIFY_PAYMENT: "/user-subscriptions/verify-payment",
+      CHECK_STATUS: "/user-subscriptions/check-payment-status",
+    },
   },
 
   VEHICLE: {
@@ -137,9 +145,12 @@ const API_ROUTES = {
 
     UPLOAD_MEDIA: "/admin/media/upload",
     MEDIA: "/admin/media",
+    MEDIA_PLACEMENTS: "/admin/media/placements",
+    MEDIA_REPLACE: (mediaId: string) =>
+      `/admin/media/${encodeURIComponent(mediaId)}/replace`,
 
     MEDIA_BY_ID: (mediaId: string) =>
-      `/admin/media/${mediaId}`,
+      `/admin/media/${encodeURIComponent(mediaId)}`,
     MECHANIC_CATEGORIES: {
     BASE: "/admin/mechanic-categories",
 
@@ -242,6 +253,18 @@ const API_ROUTES = {
       WALLET: "/superadmin/platform-revenue/wallet",
       TRANSACTIONS: "/superadmin/platform-revenue/wallet/transactions",
     },
+    USER_SUBSCRIPTION_PLANS: {
+      LIST: "/superadmin/user-subscription-plans",
+      CREATE: "/superadmin/user-subscription-plans",
+      UPDATE: (planId: string) =>
+        `/superadmin/user-subscription-plans/${encodeURIComponent(planId)}`,
+      STATUS: (planId: string) =>
+        `/superadmin/user-subscription-plans/${encodeURIComponent(planId)}/status`,
+    },
+    USER_SUBSCRIPTIONS: {
+      LIST: "/superadmin/user-subscriptions",
+      PAYMENTS: "/superadmin/user-subscription-payments",
+    },
   },
 
 
@@ -280,6 +303,7 @@ const API_ROUTES = {
 
   BOOKING: {
     BASE: "/bookings",
+    ELIGIBILITY: "/bookings/eligibility",
     MY_BOOKINGS: "/bookings/my-bookings",
     AVAILABLE_SLOTS: "/bookings/available-slots",
     DISCOVER: "/bookings/discover",

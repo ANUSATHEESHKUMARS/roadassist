@@ -156,6 +156,10 @@ import { UploadMediaUseCase } from "../application/useCase/media/UploadMediaUseC
 import { UploadMediaController } from "../presentation/controllers/UploadMediaController.js";
 import { GetMediaUseCase } from "../application/useCase/admin/GetMediaUseCase.js";
 import { DeleteMediaUseCase } from "../application/useCase/admin/DeleteMediaUseCase.js";
+import { UploadPublicMediaUseCase } from "../application/useCase/admin/UploadPublicMediaUseCase.js";
+import { GetPublicMediaUseCase } from "../application/useCase/media/GetPublicMediaUseCase.js";
+import { UpdateMediaUseCase } from "../application/useCase/admin/UpdateMediaUseCase.js";
+import { ReplaceMediaUseCase } from "../application/useCase/admin/ReplaceMediaUseCase.js";
 import { MongoMechanicApplicaitonRepository } from "../infrastructure/repositories/MongoMechanicApplicationRepository.js";
 import { MechanicApplicationValidator } from "../application/validators/MechanicApplicationValidaor.js";
 import { SaveMechanicDraftUseCase } from "../application/useCase/mechanic/SaveMechanicApplicaitonDraftuseCase.js";
@@ -221,6 +225,33 @@ import { UpdateMechanicCategoryUseCase } from "../application/useCase/admin/Upda
 import { CreateSlotBookingUseCase } from "../application/useCase/user/CreateSlotBookingUseCase.js";
 import { BookingRepository } from "../infrastructure/repositories/BookingRepository.js";
 import { BookingController } from "../presentation/controllers/Booking/BookingController.js";
+import { MongoUserSubscriptionPlanRepository } from "../infrastructure/repositories/MongoUserSubscriptionPlanRepository.js";
+import { MongoUserSubscriptionRepository } from "../infrastructure/repositories/MongoUserSubscriptionRepository.js";
+import { MongoUserSubscriptionPaymentRepository } from "../infrastructure/repositories/MongoUserSubscriptionPaymentRepository.js";
+import { ScheduledBookingEligibilityService } from "../application/services/ScheduledBookingEligibilityService.js";
+import { CheckScheduledBookingEligibilityUseCase } from "../application/useCase/booking/CheckScheduledBookingEligibilityUseCase.js";
+import { CheckBookingEligibilityController } from "../presentation/controllers/Booking/CheckBookingEligibilityController.js";
+import { UserSubscriptionSettlementHelper } from "../application/services/UserSubscriptionSettlementHelper.js";
+import {
+    CreateUserSubscriptionPlanUseCase,
+    GetActiveUserSubscriptionPlansUseCase,
+    GetUserSubscriptionPlansUseCase,
+    UpdateUserSubscriptionPlanStatusUseCase,
+    UpdateUserSubscriptionPlanUseCase,
+} from "../application/useCase/userSubscription/UserSubscriptionPlanUseCases.js";
+import {
+    CreateUserSubscriptionOrderUseCase,
+    GetMyUserSubscriptionUseCase,
+    GetUserSubscriptionHistoryUseCase,
+    RecoverUserSubscriptionPaymentUseCase,
+    VerifyUserSubscriptionPaymentUseCase,
+} from "../application/useCase/userSubscription/UserSubscriptionPaymentUseCases.js";
+import {
+    GetSuperAdminUserSubscribersUseCase,
+    GetSuperAdminUserSubscriptionPaymentsUseCase,
+} from "../application/useCase/superadmin/GetSuperAdminUserSubscriptionsUseCases.js";
+import { UserSubscriptionController } from "../presentation/controllers/userSubscription/UserSubscriptionController.js";
+import { SuperAdminUserSubscriptionController } from "../presentation/controllers/superadmin/SuperAdminUserSubscriptionController.js";
 import {
     MongoEmergencyEstimateRepository,
     MongoEmergencyInspectionRepository,
@@ -437,7 +468,18 @@ const uploadMediaUseCase = new UploadMediaUseCase(
     s3StorageService
 )
 
+const uploadPublicMediaUseCase = new UploadPublicMediaUseCase(
+    mediaRepository,
+    s3StorageService
+)
+
 const getMediaUseCase = new GetMediaUseCase(mediaRepository, s3StorageService)
+
+const getPublicMediaUseCase = new GetPublicMediaUseCase(mediaRepository, s3StorageService)
+
+const updateMediaUseCase = new UpdateMediaUseCase(mediaRepository, s3StorageService)
+
+const replaceMediaUseCase = new ReplaceMediaUseCase(mediaRepository, s3StorageService)
 
 const deleteMediaUseCase = new DeleteMediaUseCase(mediaRepository, s3StorageService)
 
@@ -617,7 +659,16 @@ export const mechanicApplicationController = new MechanicApplicationController(
 
 
 
-export const uploadMediaController = new UploadMediaController(uploadMediaUseCase, getMediaUseCase, deleteMediaUseCase, s3StorageService)
+export const uploadMediaController = new UploadMediaController(
+    uploadMediaUseCase,
+    getMediaUseCase,
+    deleteMediaUseCase,
+    s3StorageService,
+    uploadPublicMediaUseCase,
+    getPublicMediaUseCase,
+    updateMediaUseCase,
+    replaceMediaUseCase
+)
 
 const switchActiveRoleUseCase = new SwitchActiveRoleUseCase(
     userRepository,
@@ -938,6 +989,82 @@ const updateMechanicSceduleUseCase = new UpdateMechanicScheduleUseCase(
     bookingRepository
 )
 
+// User Premium Subscription
+const userSubscriptionPlanRepository = new MongoUserSubscriptionPlanRepository();
+const userSubscriptionRepository = new MongoUserSubscriptionRepository();
+const userSubscriptionPaymentRepository =
+    new MongoUserSubscriptionPaymentRepository();
+
+const scheduledBookingEligibilityService =
+    new ScheduledBookingEligibilityService(
+        userSubscriptionRepository,
+        bookingRepository
+    );
+
+export const checkBookingEligibilityController =
+    new CheckBookingEligibilityController(
+        new CheckScheduledBookingEligibilityUseCase(
+            bookingRepository,
+            scheduledBookingEligibilityService
+        )
+    );
+
+const userSubscriptionSettlementHelper = new UserSubscriptionSettlementHelper(
+    userRepository,
+    userSubscriptionRepository,
+    userSubscriptionPaymentRepository,
+    transactionMapper,
+    walletRepository,
+    walletTransactionRepository
+);
+
+export const userSubscriptionController = new UserSubscriptionController(
+    new GetActiveUserSubscriptionPlansUseCase(userSubscriptionPlanRepository),
+    new GetMyUserSubscriptionUseCase(
+        userSubscriptionRepository,
+        userSubscriptionPaymentRepository,
+        bookingRepository
+    ),
+    new GetUserSubscriptionHistoryUseCase(userSubscriptionPaymentRepository),
+    new CreateUserSubscriptionOrderUseCase(
+        userRepository,
+        userSubscriptionPlanRepository,
+        userSubscriptionRepository,
+        userSubscriptionPaymentRepository,
+        razorpayService
+    ),
+    new VerifyUserSubscriptionPaymentUseCase(
+        userSubscriptionPaymentRepository,
+        userSubscriptionRepository,
+        razorpayService,
+        userSubscriptionSettlementHelper
+    ),
+    new RecoverUserSubscriptionPaymentUseCase(
+        userSubscriptionPaymentRepository,
+        userSubscriptionRepository,
+        razorpayService,
+        userSubscriptionSettlementHelper
+    )
+);
+
+export const superAdminUserSubscriptionController =
+    new SuperAdminUserSubscriptionController(
+        new CreateUserSubscriptionPlanUseCase(userSubscriptionPlanRepository),
+        new GetUserSubscriptionPlansUseCase(userSubscriptionPlanRepository),
+        new UpdateUserSubscriptionPlanUseCase(userSubscriptionPlanRepository),
+        new UpdateUserSubscriptionPlanStatusUseCase(
+            userSubscriptionPlanRepository
+        ),
+        new GetSuperAdminUserSubscribersUseCase(
+            userSubscriptionRepository,
+            userRepository
+        ),
+        new GetSuperAdminUserSubscriptionPaymentsUseCase(
+            userSubscriptionPaymentRepository,
+            userRepository
+        )
+    );
+
 //booking
 
 const createSlotBookingUseCase = new CreateSlotBookingUseCase(
@@ -946,6 +1073,8 @@ const createSlotBookingUseCase = new CreateSlotBookingUseCase(
     mechanicApplicationRepository,
     mechanicScheduleRepository,
     bookingRepository,
+    scheduledBookingEligibilityService,
+    transactionMapper,
     mechanicCategoryRepository
 )
 
@@ -982,13 +1111,15 @@ const createBookingReservationUseCase = new CreateBookingReservationUseCase(
     mechanicScheduleRepository,
     bookingRepository,
     transactionMapper,
+    scheduledBookingEligibilityService,
     mechanicCategoryRepository
 )
 
 const createPaymentOrderUseCase = new CreatePaymentOrderUseCase(
     bookingRepository,
     paymentRepository,
-    razorpayService
+    razorpayService,
+    scheduledBookingEligibilityService
 )
 
 const verifyPaymentUseCase = new VerifyPaymentUseCase(
@@ -1063,7 +1194,9 @@ const handlePaymentWebhookUseCase = new HandlePaymentWebhookUseCase(
     emergencyPaymentRepository,
     emergencyPaymentSettlementHelper,
     adminSubscriptionPaymentRepository,
-    adminSubscriptionSettlementHelper
+    adminSubscriptionSettlementHelper,
+    userSubscriptionPaymentRepository,
+    userSubscriptionSettlementHelper
 )
 
 const getBookingStatusUseCase = new GetBookingStatusUseCase(

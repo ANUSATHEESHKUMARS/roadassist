@@ -277,6 +277,21 @@ test("Issue 2: Mechanic media upload enforces ownership from authenticated ident
         async findAll() {
             return createdPublicMedia;
         },
+        async findActivePublic() {
+            return createdPublicMedia.filter((m) => m.isActive);
+        },
+        async findActiveBySlot() {
+            return null;
+        },
+        async updateWithVersion() {
+            return null;
+        },
+        async replaceFileWithVersion() {
+            return null;
+        },
+        async countByFileKey() {
+            return 0;
+        },
         async delete() {},
     };
 

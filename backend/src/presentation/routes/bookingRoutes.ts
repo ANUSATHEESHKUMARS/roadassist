@@ -4,6 +4,7 @@ import {
     auth,
     bookingController,
     bookingStatusController,
+    checkBookingEligibilityController,
     createPaymentOrderController,
     createReservationController,
     discoverMechanicsController,
@@ -21,6 +22,14 @@ const bookingRouter = Router();
 bookingRouter.post(
     "/webhook/razorpay",
     asyncHandler(razorpayWebhookController.handle)
+);
+
+// User scheduled booking eligibility check (registered before dynamic :bookingId routes)
+bookingRouter.get(
+    "/eligibility",
+    auth,
+    authorizeRoles("user"),
+    asyncHandler(checkBookingEligibilityController.getEligibility)
 );
 
 // Mechanic discovery for scheduled bookings

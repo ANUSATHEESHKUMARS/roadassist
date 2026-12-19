@@ -1,4 +1,5 @@
 import type { IAdminSubscriptionPaymentRepository } from "../../../domain/repositories/IAdminSubscriptionPaymentRepository.ts";
+import type { IUserSubscriptionPaymentRepository } from "../../../domain/repositories/IUserSubscriptionPaymentRepository.js";
 import { IBookingRepository } from "../../../domain/repositories/IBookingRepository.js";
 import { IEmergencyPaymentRepository } from "../../../domain/repositories/IEmergencyWorkflowRepositories.js";
 import { IPaymentRepository } from "../../../domain/repositories/IPaymentRepository.js";
@@ -8,6 +9,7 @@ import { IPaymentGateway } from "../../contracts/IPaymentGateway.js";
 import { WebhookProcessResultDto } from "../../dtos/booking/ScheduledBookingDtos.js";
 import { IHandlePaymentWebhookUseCase } from "../../interfaces/booking/IScheduledBookingUseCases.js";
 import { AdminSubscriptionSettlementHelper } from "../../services/AdminSubscriptionSettlementHelper.ts";
+import { UserSubscriptionSettlementHelper } from "../../services/UserSubscriptionSettlementHelper.js";
 import { EmergencyPaymentSettlementHelper } from "../emergency/EmergencyPaymentUseCases.js";
 import { PaymentSettlementHelper } from "./PaymentSettlementHelper.js";
 
@@ -50,7 +52,9 @@ export class HandlePaymentWebhookUseCase
         private readonly emergencyPaymentRepository?: IEmergencyPaymentRepository,
         private readonly emergencySettlementHelper?: EmergencyPaymentSettlementHelper,
         private readonly adminSubscriptionPaymentRepository?: IAdminSubscriptionPaymentRepository,
-        private readonly adminSubscriptionSettlementHelper?: AdminSubscriptionSettlementHelper
+        private readonly adminSubscriptionSettlementHelper?: AdminSubscriptionSettlementHelper,
+        private readonly userSubscriptionPaymentRepository?: IUserSubscriptionPaymentRepository,
+        private readonly userSubscriptionSettlementHelper?: UserSubscriptionSettlementHelper
     ) {}
 
     async execute(
@@ -127,6 +131,48 @@ export class HandlePaymentWebhookUseCase
                             processed: true,
                             message:
                                 "Admin subscription refund.failed acknowledged; payment history preserved",
+                        };
+                    }
+                }
+
+                if (this.userSubscriptionPaymentRepository) {
+                    const userSubRefundPayment =
+                        await this.userSubscriptionPaymentRepository.findByRazorpayPaymentId(
+                            refundPaymentId
+                        );
+                    if (userSubRefundPayment && userSubRefundPayment.id) {
+                        if (event === "refund.processed") {
+                            if (userSubRefundPayment.status === "refunded") {
+                                return {
+                                    received: true,
+                                    event,
+                                    processed: true,
+                                    message:
+                                        "User subscription refund already recorded idempotently",
+                                };
+                            }
+                            const refundNote = `Refund processed at Razorpay (${refundEntity?.id ?? "refund"}) — subscription dates and platform revenue ledger preserved pending explicit refund policy.`;
+                            await this.userSubscriptionPaymentRepository.markRefundedState?.(
+                                {
+                                    paymentId: userSubRefundPayment.id,
+                                    failureReason: refundNote,
+                                }
+                            );
+                            return {
+                                received: true,
+                                event,
+                                processed: true,
+                                message:
+                                    "User subscription refund status recorded without altering subscription or ledger",
+                            };
+                        }
+
+                        return {
+                            received: true,
+                            event,
+                            processed: true,
+                            message:
+                                "User subscription refund.failed acknowledged; payment history preserved",
                         };
                     }
                 }
@@ -467,6 +513,115 @@ export class HandlePaymentWebhookUseCase
                             }
                             throw error;
                         }
+                    }
+                }
+            }
+
+            if (
+                this.userSubscriptionPaymentRepository &&
+                this.userSubscriptionSettlementHelper
+            ) {
+                const userSubPayment =
+                    await this.userSubscriptionPaymentRepository.findByRazorpayOrderId(
+                        razorpayOrderId
+                    );
+                if (userSubPayment && userSubPayment.id) {
+                    if (event === "payment.failed") {
+                        await this.userSubscriptionPaymentRepository.markNonActivatedState(
+                            {
+                                paymentId: userSubPayment.id,
+                                targetStatus: "failed",
+                                failureReason:
+                                    paymentEntity?.error_description ??
+                                    "Payment failed at Razorpay",
+                                ...(razorpayPaymentId !== undefined
+                                    ? { razorpayPaymentId }
+                                    : {}),
+                            }
+                        );
+                        return {
+                            received: true,
+                            event,
+                            processed: true,
+                            message:
+                                "User subscription payment failure recorded",
+                        };
+                    }
+
+                    if (
+                        event === "payment.captured" ||
+                        event === "order.paid"
+                    ) {
+                        if (!razorpayPaymentId) {
+                            return {
+                                received: true,
+                                event,
+                                processed: false,
+                                message:
+                                    "Missing payment ID in User subscription capture webhook",
+                            };
+                        }
+
+                        if (
+                            paymentEntity?.status &&
+                            paymentEntity.status !== "captured"
+                        ) {
+                            return {
+                                received: true,
+                                event,
+                                processed: false,
+                                message: `User subscription webhook payment status '${paymentEntity.status}' is not captured`,
+                            };
+                        }
+
+                        const amountMismatch =
+                            paymentEntity?.amount !== undefined &&
+                            paymentEntity.amount !==
+                                userSubPayment.amountInPaise;
+                        const currencyMismatch =
+                            Boolean(paymentEntity?.currency) &&
+                            paymentEntity!.currency!.toUpperCase() !==
+                                userSubPayment.currency.toUpperCase();
+
+                        if (amountMismatch || currencyMismatch) {
+                            await this.userSubscriptionPaymentRepository.markNonActivatedState(
+                                {
+                                    paymentId: userSubPayment.id,
+                                    targetStatus: "requires_reconciliation",
+                                    razorpayPaymentId,
+                                    failureReason: `Webhook captured User subscription payment ${amountMismatch ? "amount" : "currency"} mismatch (expected ${userSubPayment.amountInPaise} ${userSubPayment.currency}, got ${paymentEntity?.amount ?? "?"} ${paymentEntity?.currency ?? "?"})`.slice(
+                                        0,
+                                        500
+                                    ),
+                                }
+                            );
+                            return {
+                                received: true,
+                                event,
+                                processed: false,
+                                message:
+                                    "Captured User subscription payment mismatch preserved for reconciliation",
+                            };
+                        }
+
+                        const settled =
+                            await this.userSubscriptionSettlementHelper.settleCapturedPayment(
+                                {
+                                    paymentId: userSubPayment.id,
+                                    razorpayPaymentId,
+                                    paidAt: new Date(),
+                                }
+                            );
+
+                        return {
+                            received: true,
+                            event,
+                            processed: settled.activated,
+                            message: settled.activated
+                                ? "User subscription payment captured and activated"
+                                : settled.payment.failureReason ||
+                                  "User subscription payment requires reconciliation",
+                        };
                     }
                 }
             }

@@ -264,6 +264,17 @@ bookingSchema.index({
     createdAt: -1,
 });
 
+// Latest completed scheduled booking lookup for 90-day cooldown eligibility
+bookingSchema.index(
+    {
+        userId: 1,
+        bookingType: 1,
+        status: 1,
+        completedAt: -1,
+    },
+    { name: "user_completed_scheduled_booking_idx" }
+);
+
 export const BookingModel = model<IBookingDocument>(
     "Booking",
     bookingSchema

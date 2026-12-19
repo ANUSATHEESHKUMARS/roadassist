@@ -32,7 +32,7 @@ const navItems: NavItem[] = [
     icon: Users,
   },
   {
-    label: "Media Mangement",
+    label: "Media Management",
     path: "/admin/media",
     icon: Images,
   },

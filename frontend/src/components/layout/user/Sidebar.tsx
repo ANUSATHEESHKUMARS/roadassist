@@ -13,6 +13,7 @@ import {
   Wrench,
   ShieldCheck,
   Sparkles,
+  Crown,
   X,
 } from "lucide-react";
 import { handleLogout } from "@/utils/logoutHandler";
@@ -59,6 +60,11 @@ const mainNavItems = [
     label: "Bookings",
     icon: CalendarCheck,
     path: "/user/bookings",
+  },
+  {
+    label: "Premium Membership",
+    icon: Crown,
+    path: "/user/subscription",
   },
   {
     label: "AI Assistant",

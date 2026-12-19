@@ -3,7 +3,7 @@ import { adminBankController, adminController, adminEntitlement, adminJobControl
 import { createAdminReviewRouter } from "./adminReviewRoutes.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
-import { uploadMedia } from "../middlewares/uploadMedia.js";
+import { uploadPublicMediaMiddleware } from "../middlewares/uploadPublicMedia.js";
 
 const adminRouter = Router()
 
@@ -13,9 +13,15 @@ adminRouter.patch('/user/:userId/block', auth, authorizeRoles('admin'), adminEnt
 
 adminRouter.patch("/user/:userId/unblock", auth, authorizeRoles('admin'), adminEntitlement, asyncHandler(adminController.unblockUser))
 
-adminRouter.post('/media/upload', auth, authorizeRoles('admin'), adminEntitlement, uploadMedia.single('file'), asyncHandler(uploadMediaController.handle))
+adminRouter.get('/media/placements', auth, authorizeRoles('admin'), adminEntitlement, asyncHandler(uploadMediaController.handleGetPlacements))
+
+adminRouter.post('/media/upload', auth, authorizeRoles('admin'), adminEntitlement, uploadPublicMediaMiddleware, asyncHandler(uploadMediaController.handle))
 
 adminRouter.get('/media', auth, authorizeRoles('admin'), adminEntitlement, asyncHandler(uploadMediaController.handleGet))
+
+adminRouter.patch('/media/:id', auth, authorizeRoles('admin'), adminEntitlement, asyncHandler(uploadMediaController.handleUpdate))
+
+adminRouter.put('/media/:id/replace', auth, authorizeRoles('admin'), adminEntitlement, uploadPublicMediaMiddleware, asyncHandler(uploadMediaController.handleReplace))
 
 adminRouter.delete('/media/:id', auth, authorizeRoles("admin"), adminEntitlement, asyncHandler(uploadMediaController.handleDelete))
 

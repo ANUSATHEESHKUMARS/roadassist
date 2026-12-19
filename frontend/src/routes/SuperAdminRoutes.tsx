@@ -9,6 +9,7 @@ import SuperAdminApplicationsPage from "@/pages/superAdmin/SuperAdminApplication
 import SuperAdminRevenuePage from "@/pages/superAdmin/SuperAdminRevenuePage";
 import SuperAdminSubscriptionPlansPage from "@/pages/superAdmin/SuperAdminSubscriptionPlansPage";
 import SuperAdminSubscriptionPaymentsPage from "@/pages/superAdmin/SuperAdminSubscriptionPaymentsPage";
+import SuperAdminUserSubscriptionsPage from "@/pages/superAdmin/SuperAdminUserSubscriptionsPage";
 
 export const superAdminRoutes: RouteObject[] = [
   {
@@ -36,6 +37,10 @@ export const superAdminRoutes: RouteObject[] = [
               {
                 path: "subscription-payments",
                 element: <SuperAdminSubscriptionPaymentsPage />,
+              },
+              {
+                path: "user-subscriptions",
+                element: <SuperAdminUserSubscriptionsPage />,
               },
               {
                 path: "revenue",

@@ -12,6 +12,18 @@ import { Booking, BookingProps } from "../src/domain/User/entities/Booking.js";
 import { BookingSlot, BookingStatus } from "../src/domain/User/Types/BookingTypes.js";
 
 import { IUserRepository } from "../src/domain/repositories/IUserRepository.js";
+import type { IUserSubscriptionRepository } from "../src/domain/repositories/IUserSubscriptionRepository.js";
+import { ScheduledBookingEligibilityService } from "../src/application/services/ScheduledBookingEligibilityService.js";
+
+function makeTestEligibilityService(bookingRepo: IBookingRepository): ScheduledBookingEligibilityService {
+    const subRepo: IUserSubscriptionRepository = {
+        async findByUserId() { return null; },
+        async findById() { return null; },
+        async createInitial(s) { return s; },
+        async extendValidity() { return null; },
+    };
+    return new ScheduledBookingEligibilityService(subRepo, bookingRepo);
+}
 import { IVehicleRepository } from "../src/domain/repositories/IVehicleRepository.js";
 import { IMechanicApplicationRepository } from "../src/domain/repositories/IMechanicApplicationRepository.js";
 import { IMechanicScheduleRepository } from "../src/domain/repositories/IMechanicScheduleRepository.js";
@@ -616,7 +628,8 @@ test("Discovery and reservation enforce date overrides, weekly fallback, conflic
         h.appRepo,
         h.scheduleRepo,
         h.bookingRepo,
-        h.txManager
+        h.txManager,
+        makeTestEligibilityService(h.bookingRepo)
     );
 
     await createSchedUC.execute("mech_1", {
@@ -993,7 +1006,8 @@ test("Mechanic application location: numeric string normalization, exact coordin
         h.appRepo,
         h.scheduleRepo,
         h.bookingRepo,
-        h.txManager
+        h.txManager,
+        makeTestEligibilityService(h.bookingRepo)
     );
     const concurrentDate = getFutureDateKey(4);
     const results = await Promise.allSettled([
@@ -1140,6 +1154,7 @@ test("Discovery and reservation match approved category/subcategory specializati
         h.scheduleRepo,
         h.bookingRepo,
         h.txManager,
+        makeTestEligibilityService(h.bookingRepo),
         categoryRepo
     );
 

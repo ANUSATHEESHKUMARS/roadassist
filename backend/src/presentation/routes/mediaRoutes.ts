@@ -4,7 +4,7 @@ import { uploadMediaController } from "../../di/container.js";
 
 const mediaRouter = Router()
 
-mediaRouter.get('/', asyncHandler(uploadMediaController.handleGet))
+mediaRouter.get('/', asyncHandler(uploadMediaController.handleGetPublic))
 
 
 

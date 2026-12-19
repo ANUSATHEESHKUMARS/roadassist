@@ -16,7 +16,9 @@ import { ConflictError } from "../../../shared/errors/ConflitError.js";
 import { isShiftWindowPassedForDate } from "../../../shared/utils/timezone.js";
 import { MechanicAvailabilityResolver } from "../../services/MechanicAvailabilityResolver.js";
 import { MechanicServiceCompatibility } from "../../services/MechanicServiceCompatibility.js";
+import { ScheduledBookingEligibilityService } from "../../services/ScheduledBookingEligibilityService.js";
 import { BookingValidator } from "../../validators/BookingValidator.js";
+import type { ITransactionManager } from "../../../infrastructure/databases/interface/IMongoTransactionManger.js";
 
 const BOOKING_AMOUNT = 800;
 
@@ -28,6 +30,8 @@ export class CreateSlotBookingUseCase {
         private readonly mechanicApplicationRepository: IMechanicApplicationRepository,
         private readonly mechanicScheduleRepository: IMechanicScheduleRepository,
         private readonly bookingRepository: IBookingRepository,
+        private readonly eligibilityService: ScheduledBookingEligibilityService,
+        private readonly transactionManager: ITransactionManager,
         private readonly mechanicCategoryRepository?: IMechanicCategoryRepository
     ) {}
 
@@ -174,44 +178,56 @@ export class CreateSlotBookingUseCase {
             );
         }
 
-        // 9. Check for an existing conflicting booking
-        const conflictingBooking =
-            await this.bookingRepository.findConflictingBooking(
-                dto.mechanicId,
-                scheduledDate,
-                dto.slot
-            );
-
-        if (conflictingBooking) {
-            throw new ConflictError(
-                "This mechanic is already booked for the selected slot"
-            );
-        }
+        await this.bookingRepository.expireStaleReservations(new Date());
 
         const problemDescription = BookingValidator.validateProblemDescription(
             dto.problemDescription
         );
 
-        // 10. Create the booking domain entity
-        const booking = Booking.create({
-            userId,
-            vehicleId: dto.vehicleId,
-            mechanicId: dto.mechanicId,
+        return await this.transactionManager.execute(async (transaction) => {
+            await this.eligibilityService.assertEligible(userId, {
+                transaction,
+            });
 
-            bookingType: "scheduled",
+            // 9. Check for an existing conflicting booking
+            const conflictingBooking =
+                await this.bookingRepository.findConflictingBooking(
+                    dto.mechanicId,
+                    scheduledDate,
+                    dto.slot,
+                    undefined,
+                    transaction
+                );
 
-            serviceType: dto.serviceType.trim(),
-            ...(problemDescription !== undefined ? { problemDescription } : {}),
-            serviceAddress: dto.serviceAddress.trim(),
+            if (conflictingBooking) {
+                throw new ConflictError(
+                    "This mechanic is already booked for the selected slot"
+                );
+            }
 
-            scheduledDate,
-            slot: dto.slot,
+            // 10. Create the booking domain entity
+            const booking = Booking.create({
+                userId,
+                vehicleId: dto.vehicleId,
+                mechanicId: dto.mechanicId,
 
-            bookingAmount: BOOKING_AMOUNT,
-            status: "pending"
+                bookingType: "scheduled",
+
+                serviceType: dto.serviceType.trim(),
+                ...(problemDescription !== undefined
+                    ? { problemDescription }
+                    : {}),
+                serviceAddress: dto.serviceAddress.trim(),
+
+                scheduledDate,
+                slot: dto.slot,
+
+                bookingAmount: BOOKING_AMOUNT,
+                status: "pending",
+            });
+
+            // 11. Persist the booking
+            return await this.bookingRepository.create(booking, transaction);
         });
-
-        // 11. Persist the booking
-        return await this.bookingRepository.create(booking);
     }
 }

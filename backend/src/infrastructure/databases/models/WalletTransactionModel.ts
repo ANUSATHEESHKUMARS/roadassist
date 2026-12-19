@@ -141,6 +141,7 @@ const walletTransactionSchema = new Schema<IWalletTransactionDocument>(
                 "payout",
                 "manual_adjustment",
                 "admin_subscription_payment",
+                "user_subscription_payment",
             ],
             required: true,
         },

@@ -57,6 +57,10 @@ export const WALLET_TRANSACTION_TYPE_META: Record<
         label: "Admin Subscription Revenue",
         badgeClassName: "bg-blue-500/10 text-blue-400 border-blue-500/20",
     },
+    USER_SUBSCRIPTION_REVENUE_CREDITED: {
+        label: "User Subscription Revenue",
+        badgeClassName: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    },
     WITHDRAWAL_REQUESTED: {
         label: "Withdrawal Requested",
         badgeClassName: "bg-amber-500/10 text-amber-400 border-amber-500/20",
