@@ -30,6 +30,9 @@ import { AdminReviewController } from "../presentation/controllers/review/AdminR
 import { CustomerReviewController } from "../presentation/controllers/review/CustomerReviewController.js";
 import { MechanicReviewController } from "../presentation/controllers/review/MechanicReviewController.js";
 import { ReviewReportController } from "../presentation/controllers/review/ReviewReportController.js";
+import { GetAdminDashboardUseCase } from "../application/useCase/admin/GetAdminDashboardUseCase.js";
+import { MongoAdminDashboardRepository } from "../infrastructure/repositories/MongoAdminDashboardRepository.js";
+import { AdminDashboardController } from "../presentation/controllers/admin/AdminDashboardController.js";
 import { GetUserDashboardUseCase } from "../application/useCase/user/GetUserDashboardUseCase.js";
 import { UserDashboardController } from "../presentation/controllers/user/UserDashboardController.js";
 import {
@@ -288,6 +291,28 @@ import {
     GetMyMechanicBankDetailsUseCase,
     UpsertMechanicBankDetailsUseCase,
 } from "../application/useCase/mechanic/MechanicBankUseCases.js";
+import { MongoComplaintRepository } from "../infrastructure/repositories/MongoComplaintRepository.js";
+import { SocketComplaintNotificationService } from "../infrastructure/services/SocketComplaintNotificationService.js";
+import {
+    CreateComplaintUseCase,
+    GetCustomerComplaintDetailsUseCase,
+    GetCustomerComplaintsUseCase,
+    UploadComplaintEvidenceUseCase,
+} from "../application/useCase/complaint/CustomerComplaintUseCases.js";
+import {
+    GetMechanicComplaintDetailsUseCase,
+    GetMechanicComplaintsUseCase,
+    GetMechanicDisciplinaryStatusUseCase,
+    SubmitMechanicResponseUseCase,
+} from "../application/useCase/complaint/MechanicComplaintUseCases.js";
+import {
+    ClaimComplaintInvestigationUseCase,
+    GetAdminComplaintDetailsUseCase,
+    GetAdminComplaintsUseCase,
+    RequestMechanicResponseUseCase,
+    ResolveComplaintUseCase,
+} from "../application/useCase/complaint/AdminComplaintUseCases.js";
+import { ComplaintController } from "../presentation/controllers/complaint/ComplaintController.js";
 import {
     ApproveMechanicBankDetailsUseCase,
     GetAdminBankSubmissionDetailsUseCase,
@@ -596,11 +621,14 @@ const emergencyNotificationService = new SocketMechanicNotificationService(
     undefined,
     adminJobMonitorNotifier
 );
+export const complaintNotificationService =
+    new SocketComplaintNotificationService();
 const createEmergencyRequestValidator = new CreateEmerencyRequestValidator();
 
 export function createEmergencyDependencies(io: Server) {
     emergencyNotificationService.setServer(io);
     adminJobMonitorNotifier.setServer(io);
+    complaintNotificationService.setServer(io);
 
     const createEmergencyRequestUseCase =
         new CreateEmergencyRequestUseCase(
@@ -738,7 +766,8 @@ const getMechanicAvailabilityUseCase = new GetMechanicAvailabilityUseCase(
 )
 
 const updateMechanicAvailabilityUseCase = new UpdateMechanicAvailabilityUseCase(
-    mechanicAvailabilityRepository
+    mechanicAvailabilityRepository,
+    mechanicApplicationRepository
 )
 
 const getNearbyEmergencyRequestsUseCase = new GetNearbyEmergencyRequestsUseCase(
@@ -1119,7 +1148,8 @@ const createPaymentOrderUseCase = new CreatePaymentOrderUseCase(
     bookingRepository,
     paymentRepository,
     razorpayService,
-    scheduledBookingEligibilityService
+    scheduledBookingEligibilityService,
+    mechanicApplicationRepository
 )
 
 const verifyPaymentUseCase = new VerifyPaymentUseCase(
@@ -1141,15 +1171,17 @@ const adminSubscriptionSettlementHelper =
         walletTransactionRepository
     );
 
+const getMyAdminSubscriptionUseCase = new GetMyAdminSubscriptionUseCase(
+    userRepository,
+    adminSubscriptionRepository,
+    adminSubscriptionPaymentRepository,
+    adminApplicationRepository,
+    adminIdentityDocumentRepository,
+    adminSubscriptionEntitlementService
+);
+
 export const adminSubscriptionController = new AdminSubscriptionController(
-    new GetMyAdminSubscriptionUseCase(
-        userRepository,
-        adminSubscriptionRepository,
-        adminSubscriptionPaymentRepository,
-        adminApplicationRepository,
-        adminIdentityDocumentRepository,
-        adminSubscriptionEntitlementService
-    ),
+    getMyAdminSubscriptionUseCase,
     new GetAdminSubscriptionPaymentsUseCase(
         userRepository,
         adminSubscriptionPaymentRepository
@@ -1934,5 +1966,140 @@ export const adminReviewController = new AdminReviewController(
     restoreMechanicReviewUseCase,
     getReviewModerationHistoryUseCase
 );
+
+// Customer Complaint & Mechanic Disciplinary System
+export const complaintRepository = new MongoComplaintRepository();
+
+const uploadComplaintEvidenceUseCase = new UploadComplaintEvidenceUseCase(
+    s3StorageService
+);
+
+const createComplaintUseCase = new CreateComplaintUseCase(
+    complaintRepository,
+    userRepository,
+    emergencyRequestRepository,
+    bookingRepository,
+    s3StorageService,
+    complaintNotificationService
+);
+
+const getCustomerComplaintsUseCase = new GetCustomerComplaintsUseCase(
+    complaintRepository,
+    userRepository
+);
+
+const getCustomerComplaintDetailsUseCase =
+    new GetCustomerComplaintDetailsUseCase(
+        complaintRepository,
+        userRepository,
+        s3StorageService
+    );
+
+const getMechanicComplaintsUseCase = new GetMechanicComplaintsUseCase(
+    complaintRepository
+);
+
+const getMechanicComplaintDetailsUseCase =
+    new GetMechanicComplaintDetailsUseCase(
+        complaintRepository,
+        s3StorageService
+    );
+
+const submitMechanicResponseUseCase = new SubmitMechanicResponseUseCase(
+    complaintRepository,
+    s3StorageService,
+    complaintNotificationService
+);
+
+const getMechanicDisciplinaryStatusUseCase =
+    new GetMechanicDisciplinaryStatusUseCase(
+        mechanicApplicationRepository,
+        complaintRepository
+    );
+
+const getAdminComplaintsUseCase = new GetAdminComplaintsUseCase(
+    complaintRepository,
+    userRepository
+);
+
+const getAdminComplaintDetailsUseCase = new GetAdminComplaintDetailsUseCase(
+    complaintRepository,
+    userRepository,
+    mechanicApplicationRepository,
+    emergencyRequestRepository,
+    emergencyPaymentRepository,
+    bookingRepository,
+    paymentRepository,
+    s3StorageService
+);
+
+const claimComplaintInvestigationUseCase =
+    new ClaimComplaintInvestigationUseCase(
+        complaintRepository,
+        userRepository,
+        mechanicApplicationRepository,
+        emergencyRequestRepository,
+        emergencyPaymentRepository,
+        bookingRepository,
+        paymentRepository,
+        adminSubscriptionEntitlementService,
+        s3StorageService,
+        complaintNotificationService
+    );
+
+const requestMechanicResponseUseCase = new RequestMechanicResponseUseCase(
+    complaintRepository,
+    userRepository,
+    mechanicApplicationRepository,
+    emergencyRequestRepository,
+    emergencyPaymentRepository,
+    bookingRepository,
+    paymentRepository,
+    adminSubscriptionEntitlementService,
+    s3StorageService,
+    complaintNotificationService
+);
+
+const resolveComplaintUseCase = new ResolveComplaintUseCase(
+    complaintRepository,
+    userRepository,
+    mechanicApplicationRepository,
+    emergencyRequestRepository,
+    emergencyPaymentRepository,
+    bookingRepository,
+    paymentRepository,
+    adminSubscriptionEntitlementService,
+    transactionMapper,
+    s3StorageService,
+    complaintNotificationService
+);
+
+export const complaintController = new ComplaintController(
+    uploadComplaintEvidenceUseCase,
+    createComplaintUseCase,
+    getCustomerComplaintsUseCase,
+    getCustomerComplaintDetailsUseCase,
+    getMechanicComplaintsUseCase,
+    getMechanicComplaintDetailsUseCase,
+    submitMechanicResponseUseCase,
+    getMechanicDisciplinaryStatusUseCase,
+    getAdminComplaintsUseCase,
+    getAdminComplaintDetailsUseCase,
+    claimComplaintInvestigationUseCase,
+    requestMechanicResponseUseCase,
+    resolveComplaintUseCase
+);
+
+const adminDashboardRepository = new MongoAdminDashboardRepository();
+const getAdminDashboardUseCase = new GetAdminDashboardUseCase(
+    adminDashboardRepository,
+    userRepository,
+    getMyAdminSubscriptionUseCase,
+    complaintRepository
+);
+export const adminDashboardController = new AdminDashboardController(
+    getAdminDashboardUseCase
+);
+
 
 

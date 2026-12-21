@@ -6,6 +6,7 @@ import {
     MechanicApplicationProps,
 } from "../../domain/User/entities/MechanicApplication.js";
 import type { MechanicCategoryLookupMap } from "../services/MechanicCategoryLookupService.js";
+import { MechanicOperationalEligibilityService } from "../services/MechanicOperationalEligibilityService.js";
 
 import type {
     IMechanicApplicationDocument
@@ -328,6 +329,39 @@ export class MechanicApplicationMapper {
                 reviewReason: document.reviewReason,
             }),
 
+            operationalStatus: document.operationalStatus ?? "active",
+
+            violationCount:
+                typeof document.violationCount === "number" &&
+                Number.isFinite(document.violationCount) &&
+                document.violationCount >= 0
+                    ? Math.floor(document.violationCount)
+                    : 0,
+
+            ...(document.suspendedAt !== undefined && {
+                suspendedAt: document.suspendedAt,
+            }),
+
+            ...(document.suspendedUntil !== undefined && {
+                suspendedUntil: document.suspendedUntil,
+            }),
+
+            ...(document.bannedAt !== undefined && {
+                bannedAt: document.bannedAt,
+            }),
+
+            ...(document.disciplinaryReason !== undefined && {
+                disciplinaryReason: document.disciplinaryReason,
+            }),
+
+            ...(document.disciplinaryUpdatedBy != null && {
+                disciplinaryUpdatedBy: document.disciplinaryUpdatedBy.toString(),
+            }),
+
+            ...(document.disciplinaryUpdatedAt !== undefined && {
+                disciplinaryUpdatedAt: document.disciplinaryUpdatedAt,
+            }),
+
             ...(document.createdAt !== undefined && {
                 createdAt: document.createdAt,
             }),
@@ -351,6 +385,8 @@ export class MechanicApplicationMapper {
     ) {
         const categoryMap = options?.categoryMap;
         const includeFileKeys = options?.includeFileKeys ?? false;
+        const effectiveOperational =
+            MechanicOperationalEligibilityService.evaluate(application);
 
         const specializations = application.specializations.map((category) => {
             const categoryEntry = categoryMap?.get(category.categoryId);
@@ -442,6 +478,22 @@ export class MechanicApplicationMapper {
             reviewedAt: application.reviewedAt,
 
             reviewReason: application.reviewReason,
+
+            operationalStatus: effectiveOperational.effectiveStatus,
+
+            storedOperationalStatus: effectiveOperational.storedStatus,
+
+            violationCount: effectiveOperational.violationCount,
+
+            suspendedAt: application.suspendedAt,
+
+            suspendedUntil: application.suspendedUntil,
+
+            bannedAt: application.bannedAt,
+
+            disciplinaryReason: application.disciplinaryReason,
+
+            disciplinaryUpdatedAt: application.disciplinaryUpdatedAt,
 
             createdAt: application.createdAt,
 

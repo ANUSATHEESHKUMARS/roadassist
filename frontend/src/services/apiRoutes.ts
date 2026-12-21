@@ -108,6 +108,8 @@ const API_ROUTES = {
   },
 
   ADMIN: {
+    DASHBOARD: "/admin/dashboard",
+
     USERS: "/admin/users",
 
     BLOCK_USER: (userId: string) =>
@@ -352,6 +354,30 @@ const API_ROUTES = {
 
   AI: {
     VEHICLE_ASSISTANT: "/ai/vehicle-assistant",
+  },
+
+  COMPLAINTS: {
+    BASE: "/complaints",
+    UPLOAD_EVIDENCE: "/complaints/evidence",
+    MY: "/complaints/my",
+    BY_ID: (id: string) => `/complaints/${encodeURIComponent(id)}`,
+
+    MECHANIC_DISCIPLINARY_STATUS: "/mechanic/disciplinary-status",
+    MECHANIC_UPLOAD_EVIDENCE: "/mechanic/complaints/evidence",
+    MECHANIC_LIST: "/mechanic/complaints",
+    MECHANIC_BY_ID: (id: string) =>
+      `/mechanic/complaints/${encodeURIComponent(id)}`,
+    MECHANIC_RESPOND: (id: string) =>
+      `/mechanic/complaints/${encodeURIComponent(id)}/respond`,
+
+    ADMIN_LIST: "/admin/complaints",
+    ADMIN_BY_ID: (id: string) => `/admin/complaints/${encodeURIComponent(id)}`,
+    ADMIN_CLAIM: (id: string) =>
+      `/admin/complaints/${encodeURIComponent(id)}/review`,
+    ADMIN_REQUEST_RESPONSE: (id: string) =>
+      `/admin/complaints/${encodeURIComponent(id)}/request-response`,
+    ADMIN_RESOLVE: (id: string) =>
+      `/admin/complaints/${encodeURIComponent(id)}/resolve`,
   },
 } as const;
 

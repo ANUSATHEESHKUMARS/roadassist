@@ -11,6 +11,7 @@ import {
   CreditCard,
   MapPin,
   RefreshCw,
+  ShieldAlert,
   Wrench,
 } from "lucide-react";
 
@@ -19,6 +20,7 @@ import { Breadcrumb } from "@/components/layout/user/Breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast/ToastProvider";
+import { ReportProblemModal } from "@/components/complaint/ReportProblemModal";
 import { ServiceReviewSection } from "@/components/review/ServiceReviewSection";
 import { scheduledBookingService } from "@/services/booking/scheduledBookingService";
 import type {
@@ -69,6 +71,7 @@ export default function BookingDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshingStatus, setRefreshingStatus] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
@@ -238,13 +241,30 @@ export default function BookingDetailsPage() {
                 </div>
               </div>
 
-              <div className="sm:text-right">
-                <p className="text-[11px] text-muted-foreground">
-                  Booking Amount
-                </p>
-                <p className="text-lg font-bold text-foreground">
-                  ₹{details.bookingAmount}
-                </p>
+              <div className="sm:text-right space-y-2">
+                <div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Booking Amount
+                  </p>
+                  <p className="text-lg font-bold text-foreground">
+                    ₹{details.bookingAmount}
+                  </p>
+                </div>
+                {Boolean(details.mechanicId) &&
+                  ["confirmed", "in_progress", "completed", "cancelled"].includes(
+                    details.status
+                  ) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setReportModalOpen(true)}
+                      className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10"
+                    >
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                      Report a Problem
+                    </Button>
+                  )}
               </div>
             </CardContent>
           </Card>
@@ -441,6 +461,21 @@ export default function BookingDetailsPage() {
                 details.mechanic?.workshopName ?? details.mechanic?.fullName
               }
               autoOpenModal={shouldAutoOpenReview}
+            />
+          )}
+
+          {Boolean(details.mechanicId) && (
+            <ReportProblemModal
+              open={reportModalOpen}
+              onClose={() => setReportModalOpen(false)}
+              serviceId={details.bookingId}
+              serviceType="scheduled"
+              serviceReferenceLabel={`BK-${details.bookingId.slice(-6).toUpperCase()}`}
+              mechanicName={
+                details.mechanic?.workshopName ??
+                details.mechanic?.fullName ??
+                "Assigned Mechanic"
+              }
             />
           )}
         </div>

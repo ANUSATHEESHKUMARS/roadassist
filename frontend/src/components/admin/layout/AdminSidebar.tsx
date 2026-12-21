@@ -5,6 +5,8 @@ import {
   CreditCard,
   Images,
   Landmark,
+  LayoutDashboard,
+  ShieldAlert,
   Star,
   Tags,
   Users,
@@ -26,6 +28,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
+  {
+    label: "Dashboard",
+    path: "/admin/dashboard",
+    icon: LayoutDashboard,
+  },
   {
     label: "User Mangement",
     path: "/admin/users",
@@ -65,6 +72,11 @@ const navItems: NavItem[] = [
     label: "Reviews & Moderation",
     path: "/admin/reviews",
     icon: Star,
+  },
+  {
+    label: "Complaints",
+    path: "/admin/complaints",
+    icon: ShieldAlert,
   },
   {
     label: "Subscription",

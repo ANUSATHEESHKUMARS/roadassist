@@ -222,6 +222,22 @@ export interface IMechanicApplicationDocument extends Document {
 
     reviewReason?: string;
 
+    operationalStatus?: "active" | "suspended" | "banned";
+
+    violationCount?: number;
+
+    suspendedAt?: Date;
+
+    suspendedUntil?: Date;
+
+    bannedAt?: Date;
+
+    disciplinaryReason?: string;
+
+    disciplinaryUpdatedBy?: Types.ObjectId;
+
+    disciplinaryUpdatedAt?: Date;
+
     createdAt?: Date;
 
     updatedAt?: Date;
@@ -358,6 +374,44 @@ const MechanicApplicationSchema = new Schema<IMechanicApplicationDocument>({
 
     reviewReason: {
         type: String
+    },
+
+    operationalStatus: {
+        type: String,
+        enum: ["active", "suspended", "banned"],
+        default: "active"
+    },
+
+    violationCount: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+
+    suspendedAt: {
+        type: Date
+    },
+
+    suspendedUntil: {
+        type: Date
+    },
+
+    bannedAt: {
+        type: Date
+    },
+
+    disciplinaryReason: {
+        type: String,
+        trim: true
+    },
+
+    disciplinaryUpdatedBy: {
+        type: Schema.Types.ObjectId,
+        ref: "User"
+    },
+
+    disciplinaryUpdatedAt: {
+        type: Date
     }
 
 }, {
@@ -376,6 +430,8 @@ MechanicApplicationSchema.index({ status: 1, createdAt: -1 });
 MechanicApplicationSchema.index({
     "specializations.categoryId": 1
 });
+
+MechanicApplicationSchema.index({ status: 1, operationalStatus: 1 });
 
 
 

@@ -9,6 +9,20 @@ interface LandingNavbarProps {
   data: LandingPageData["nav"];
 }
 
+function getDashboardPathByRole(role?: string): string {
+  switch (role) {
+    case "superadmin":
+      return "/superadmin/admins";
+    case "admin":
+      return "/admin/users";
+    case "mechanic":
+      return "/mechanic/dashboard";
+    case "user":
+    default:
+      return "/user/dashboard";
+  }
+}
+
 export const LandingNavbar: React.FC<LandingNavbarProps> = ({ data }) => {
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const user = useAuthStore((state) => state.user)
@@ -88,13 +102,23 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ data }) => {
                 </Link>
               )}
 
-              <Link
-                to="/user/dashboard"
-                className="h-9 px-4 rounded-xl bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-all"
-              >
-                Go to Dashboard
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              {user.activeRole === "user" ? (
+                <Link
+                  to="/user/dashboard"
+                  className="h-9 px-4 rounded-xl bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-all"
+                >
+                  Go to Dashboard
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                <Link
+                  to={getDashboardPathByRole(user.activeRole)}
+                  className="h-9 px-4 rounded-xl bg-primary hover:opacity-90 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-all"
+                >
+                  Go to Dashboard
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -160,7 +184,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({ data }) => {
                   )}
 
                   <Link
-                    to="/user/dashboard"
+                    to={getDashboardPathByRole(user.activeRole)}
                     onClick={() => setMobileMenuOpen(false)}
                     className="h-10 rounded-xl bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center gap-2"
                   >

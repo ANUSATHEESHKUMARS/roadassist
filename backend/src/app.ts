@@ -33,6 +33,7 @@ import bookingRouter from './presentation/routes/bookingRoutes.js';
 import webhookRouter from './presentation/routes/webhookRoutes.ts';
 import vehicleAssistantRouter from './presentation/routes/vehicleAssistantRoutes.ts';
 import userDashboardRouter from './presentation/routes/userDashboardRoutes.js';
+import complaintRouter from './presentation/routes/complaintRoutes.js';
 import { createReviewRouter } from './presentation/routes/reviewRoutes.js';
 
 export function createApp(
@@ -97,6 +98,7 @@ export function createApp(
     app.use('/api/webhooks', webhookRouter);
     app.use('/api/ai', vehicleAssistantRouter);
     app.use('/api/user', userDashboardRouter);
+    app.use('/api/complaints', complaintRouter);
     app.use(
         '/api/reviews',
         createReviewRouter(

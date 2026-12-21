@@ -27,7 +27,10 @@ export interface IMechanicApplicationRepository {
 
      findById(applicationId: string): Promise<MechanicApplication | null>
 
-     findByUserId(userId: string): Promise<MechanicApplication | null>
+     findByUserId(
+          userId: string,
+          transaction?: ITransactionContext
+     ): Promise<MechanicApplication | null>
 
      update(
           applicationId: string,

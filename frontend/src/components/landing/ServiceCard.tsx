@@ -1,15 +1,21 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
-import type{ ServiceItem } from "@/types/landing";
-import type { MediaResponseData } from "@/types/media";
+import type { ServiceItem } from "@/types/landing";
+import type { PublicMediaResponseData } from "@/types/media";
+import { DynamicMedia } from "./DynamicMedia";
 
 interface ServiceCardProps {
   service: ServiceItem;
-  media? : MediaResponseData
+  media?: PublicMediaResponseData;
+  onMediaError?: () => void;
 }
 
-export const ServiceCard: React.FC<ServiceCardProps> = ({ service , media}) => {
+export const ServiceCard: React.FC<ServiceCardProps> = ({
+  service,
+  media,
+  onMediaError,
+}) => {
   return (
     <div
       className={`group relative rounded-2xl overflow-hidden border border-border bg-card shadow-sm hover:border-border/80 transition-all duration-300 flex flex-col justify-between ${
@@ -17,19 +23,28 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({ service , media}) => {
       }`}
     >
       <div className="absolute inset-0 z-0">
-        <img
-          src={media?.url ?? service.imageUrl}
-          alt={service.title}
-          loading="lazy"
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 brightness-[0.38] group-hover:brightness-[0.45]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-card via-card/70 to-transparent" />
+        {media ? (
+          <DynamicMedia
+            type={media.mediaType}
+            src={media.url}
+            mimeType={media.mimeType}
+            alt={media.altText || service.title}
+            onMediaError={onMediaError}
+            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 brightness-[0.38] group-hover:brightness-[0.45]"
+            fallback={
+              <div className="w-full h-full bg-gradient-to-br from-secondary/70 via-card to-background" />
+            }
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-secondary/70 via-card to-background" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-card via-card/70 to-transparent pointer-events-none" />
       </div>
 
       {/* Top Tag & Interactive Arrow */}
       <div className="relative z-10 p-6 flex items-center justify-between">
         <span className="text-[10px] font-mono uppercase tracking-widest text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-md">
-          Field Dispatch
+          Service Capability
         </span>
         <div className="h-8 w-8 rounded-full bg-secondary/80 border border-border flex items-center justify-center text-foreground group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all duration-200">
           <ArrowUpRight className="h-4 w-4" />
@@ -49,7 +64,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({ service , media}) => {
           to={service.link}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary mt-4 hover:underline"
         >
-          <span>Request dispatch</span>
+          <span>Get started</span>
         </Link>
       </div>
     </div>

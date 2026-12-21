@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import type { RegisterFormType } from "@/types/formType";
 import type { RegisterRequest } from "@/types/auth";
 import { register, googleLogin, getCurrentUser } from "@/services/authService";
@@ -14,8 +14,8 @@ import type { CredentialResponse } from "@react-oauth/google";
 import { getApiErrorMessage } from "@/api/apiError";
 import { useAuthStore } from "@/store/authStore";
 import { useToast } from "@/components/ui/toast/ToastProvider";
-import { getPublicMedia } from "@/services/mediaService";
-import type { MediaResponseData } from "@/types/media";
+import { AuthPromotionalBackground } from "@/components/auth/AuthPromotionalBackground";
+import { usePublicMedia } from "@/hooks/usePublicMedia";
 
 
 export default function Register() {
@@ -27,20 +27,8 @@ export default function Register() {
   const [apiError, setApiError] = useState("");
 
 
-  const [registerMedia, setRegisterMedia] = useState<MediaResponseData | null>(null)
-
-  useEffect(() => {
-    const loadRegisterMedia = async () => {
-      try {
-        const response = await getPublicMedia()
-        const media = response.data.find((item: MediaResponseData) => item.section == "register");
-        setRegisterMedia(media ?? null)
-      } catch (error) {
-        console.error("Failed to load register background:", error)
-      }
-    }
-    loadRegisterMedia()
-  }, [])
+  const { getSlotMedia, handleMediaLoadError } = usePublicMedia("register");
+  const registerMedia = getSlotMedia("register-hero-background");
 
   const [error, setError] = useState({
     fullName: "",
@@ -194,37 +182,13 @@ export default function Register() {
   return (
     <div className="relative min-h-screen w-full bg-[#060709] font-sans text-neutral-100 flex items-center justify-center p-4 sm:p-6 lg:p-12 overflow-x-hidden">
       {/* Cinematic Full-Page Automotive Background with Depth Gradients */}
-      <div className="fixed inset-0 z-0 overflow-hidden">
-        {registerMedia?.mediaType === "video" ? (
-          <video
-            key={registerMedia.url}
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster="/asset/repair.jpg"
-            className="h-full w-full object-cover scale-105"
-          >
-            <source src={registerMedia.url} type={registerMedia.mimeType} />
-          </video>
-        ) : registerMedia?.mediaType === "image" ? (
-          <img
-            src={registerMedia.url}
-            alt="RoadAssist registration background"
-            className="h-full w-full object-cover scale-105"
-          />
-        ) : (
-          <div
-            className="h-full w-full bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: "url('/asset/repair.jpg')" }}
-          />
-        )}
-      </div>
-
-      {/* High-Contrast Dual Darkness Overlay */}
-      <div className="fixed inset-0 bg-[#060709]/85 backdrop-blur-[2px] z-0" />
-      <div className="fixed inset-0 bg-gradient-to-t from-[#060709] via-[#060709]/60 to-transparent z-0" />
-      <div className="fixed inset-0 bg-radial-at-c from-transparent via-[#060709]/70 to-[#060709] z-0" />
+      <AuthPromotionalBackground
+        media={registerMedia}
+        onMediaError={() => {
+          void handleMediaLoadError("register-hero-background");
+        }}
+        overlayVariant="register"
+      />
 
       {/* Main Centered Composition Container */}
       <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-16">

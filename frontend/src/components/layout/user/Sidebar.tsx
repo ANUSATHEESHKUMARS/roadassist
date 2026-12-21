@@ -12,6 +12,7 @@ import {
   LogOut,
   Wrench,
   ShieldCheck,
+  ShieldAlert,
   Sparkles,
   Crown,
   X,
@@ -60,6 +61,11 @@ const mainNavItems = [
     label: "Bookings",
     icon: CalendarCheck,
     path: "/user/bookings",
+  },
+  {
+    label: "My Complaints",
+    icon: ShieldAlert,
+    path: "/user/complaints",
   },
   {
     label: "Premium Membership",

@@ -2,19 +2,29 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, ArrowRight } from "lucide-react";
 import type { PremiumTierData } from "@/types/landing";
-import type { MediaResponseData } from "@/types/media";
+import type { PublicMediaResponseData } from "@/types/media";
+import { DynamicMedia } from "./DynamicMedia";
 
 interface PremiumSectionProps {
-  data: PremiumTierData
-  media?: MediaResponseData
+  data: PremiumTierData;
+  media?: PublicMediaResponseData;
+  onMediaError?: () => void;
 }
 
-export const PremiumSection: React.FC<PremiumSectionProps> = ({ data, media }) => {
+export const PremiumSection: React.FC<PremiumSectionProps> = ({
+  data,
+  media,
+  onMediaError,
+}) => {
   return (
     <section id="membership" className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="rounded-3xl border border-border bg-card overflow-hidden shadow-2xl grid grid-cols-1 lg:grid-cols-12">
         {/* Left: Presentation & Benefits */}
-        <div className="lg:col-span-7 p-8 sm:p-12 lg:p-14 flex flex-col justify-between space-y-8">
+        <div
+          className={`${
+            media ? "lg:col-span-7" : "lg:col-span-12"
+          } p-8 sm:p-12 lg:p-14 flex flex-col justify-between space-y-8`}
+        >
           <div className="space-y-4">
             <span className="text-[11px] font-mono uppercase tracking-widest text-primary font-semibold bg-primary/10 border border-primary/20 px-3 py-1 rounded-md">
               {data.badge}
@@ -53,26 +63,20 @@ export const PremiumSection: React.FC<PremiumSectionProps> = ({ data, media }) =
           </div>
         </div>
 
-        {/* Right: Visual Artwork Managed by S3 */}
-        <div className="lg:col-span-5 relative min-h-[300px] lg:min-h-full bg-secondary">
-          {media?.mediaType === "video" ? (
-            <video
+        {/* Right: Visual Artwork Managed by Admin */}
+        {media && (
+          <div className="lg:col-span-5 relative min-h-[300px] lg:min-h-full bg-secondary">
+            <DynamicMedia
+              type={media.mediaType}
               src={media.url}
-              autoPlay
-              muted
-              loop
-              playsInline
+              mimeType={media.mimeType}
+              alt={media.altText || data.heading}
+              onMediaError={onMediaError}
               className="w-full h-full object-cover"
             />
-          ) : media?.url ? (
-            <img
-              src={media.url}
-              alt="Premium"
-              className="w-full h-full object-cover"
-            />
-          ) : null}
-          <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-card via-transparent to-transparent" />
-        </div>
+            <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-card via-transparent to-transparent pointer-events-none" />
+          </div>
+        )}
       </div>
     </section>
   );

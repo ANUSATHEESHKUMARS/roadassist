@@ -1,4 +1,5 @@
 import { IBookingRepository } from "../../../domain/repositories/IBookingRepository.js";
+import { IMechanicApplicationRepository } from "../../../domain/repositories/IMechanicApplicationRepository.js";
 import { IPaymentRepository } from "../../../domain/repositories/IPaymentRepository.js";
 import { Payment } from "../../../domain/User/entities/Payment.js";
 import { ConflictError } from "../../../shared/errors/ConflitError.js";
@@ -15,6 +16,7 @@ import {
 } from "../../dtos/booking/ScheduledBookingDtos.js";
 import { ICreatePaymentOrderUseCase } from "../../interfaces/booking/IScheduledBookingUseCases.js";
 import { ScheduledBookingEligibilityService } from "../../services/ScheduledBookingEligibilityService.js";
+import { MechanicOperationalEligibilityService } from "../../services/MechanicOperationalEligibilityService.js";
 import { BookingValidator } from "../../validators/BookingValidator.js";
 
 export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
@@ -22,7 +24,8 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
         private readonly _bookingRepository: IBookingRepository,
         private readonly _paymentRepository: IPaymentRepository,
         private readonly _paymentGateway: IPaymentGateway,
-        private readonly _eligibilityService: ScheduledBookingEligibilityService
+        private readonly _eligibilityService: ScheduledBookingEligibilityService,
+        private readonly _mechanicApplicationRepository?: IMechanicApplicationRepository
     ) {}
 
     async execute(
@@ -110,6 +113,21 @@ export class CreatePaymentOrderUseCase implements ICreatePaymentOrderUseCase {
                 now,
             }
         );
+
+        if (this._mechanicApplicationRepository) {
+            const mechanicApp =
+                await this._mechanicApplicationRepository.findByUserId(
+                    booking.mechanicId
+                );
+            const opState =
+                MechanicOperationalEligibilityService.evaluate(mechanicApp, now);
+            if (!opState.eligibleForNewWork) {
+                throw new ConflictError(
+                    "The selected mechanic is no longer operationally eligible for new bookings. Please create a new booking with another mechanic.",
+                    opState.reasonCode ?? "MECHANIC_OPERATIONALLY_RESTRICTED"
+                );
+            }
+        }
 
         const amountInr = getBookingAmountInr();
         const amountPaise = Math.round(amountInr * 100);

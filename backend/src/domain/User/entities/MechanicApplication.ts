@@ -1,4 +1,6 @@
 
+import type { MechanicOperationalStatus } from "../../complaint/ComplaintTypes.js";
+
 export type MechanicApplicationStatus =
     | "incomplete"
     | "pending"
@@ -108,6 +110,15 @@ export interface MechanicApplicationProps {
     reviewedBy?: string;
     reviewedAt?: Date;
     reviewReason?: string;
+
+    operationalStatus?: MechanicOperationalStatus;
+    violationCount?: number;
+    suspendedAt?: Date;
+    suspendedUntil?: Date;
+    bannedAt?: Date;
+    disciplinaryReason?: string;
+    disciplinaryUpdatedBy?: string;
+    disciplinaryUpdatedAt?: Date;
 
     createdAt?: Date;
     updatedAt?: Date;
@@ -280,5 +291,37 @@ export class MechanicApplication {
 
     get updatedAt(): Date | undefined {
         return this.props.updatedAt;
+    }
+
+    get operationalStatus(): MechanicOperationalStatus {
+        return this.props.operationalStatus ?? "active";
+    }
+
+    get violationCount(): number {
+        return this.props.violationCount ?? 0;
+    }
+
+    get suspendedAt(): Date | undefined {
+        return this.props.suspendedAt;
+    }
+
+    get suspendedUntil(): Date | undefined {
+        return this.props.suspendedUntil;
+    }
+
+    get bannedAt(): Date | undefined {
+        return this.props.bannedAt;
+    }
+
+    get disciplinaryReason(): string | undefined {
+        return this.props.disciplinaryReason;
+    }
+
+    get disciplinaryUpdatedBy(): string | undefined {
+        return this.props.disciplinaryUpdatedBy;
+    }
+
+    get disciplinaryUpdatedAt(): Date | undefined {
+        return this.props.disciplinaryUpdatedAt;
     }
 }

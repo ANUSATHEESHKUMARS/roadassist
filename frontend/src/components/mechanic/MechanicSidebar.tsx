@@ -6,6 +6,7 @@ import {
     BriefcaseBusiness,
     CalendarDays,
     Landmark,
+    ShieldAlert,
     Star,
     UserRound,
     Settings,
@@ -40,6 +41,11 @@ const mainNavItems = [
         label: "Ratings & Reviews",
         icon: Star,
         path: "/mechanic/reviews",
+    },
+    {
+        label: "Complaints & Warnings",
+        icon: ShieldAlert,
+        path: "/mechanic/complaints",
     },
     {
         label: "My Schedule",

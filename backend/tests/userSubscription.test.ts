@@ -75,7 +75,11 @@ class InMemoryUserRepo implements IUserRepository {
     async save(u: User) { this.users.set(u.userId!, u); return u; }
     async findbyemail(email: string) { return [...this.users.values()].find((u) => u.email === email) ?? null; }
     async findAll() { return [...this.users.values()]; }
-    async createGoogleUser() { throw new Error("unused"); }
+    async createGoogleUser(data: { fullName: string; email: string; googleId: string }): Promise<User> {
+        const u = new User(data.fullName, data.email, "", undefined, ["user"], oid(), data.googleId, "GOOGLE");
+        this.users.set(u.userId!, u);
+        return u;
+    }
     async findById(id: string) { return this.users.get(id) ?? null; }
     async updateStatus() { return null; }
     async updatePassword() { return null; }
@@ -286,22 +290,18 @@ class InMemoryWalletRepo implements IWalletRepository {
             (w) => w.ownerRole === params.ownerRole && w.ownerKey === params.ownerKey
         );
         if (existing) return existing;
-        const w = Wallet.create({
+        const saved = Wallet.create({
+            id: oid(),
             ownerType: params.ownerType,
             ownerRole: params.ownerRole,
             ownerKey: params.ownerKey,
-            isWithdrawable: params.isWithdrawable,
-        });
-        const saved = new Wallet({
-            id: oid(),
-            ownerType: w.ownerType,
-            ownerRole: w.ownerRole,
-            ownerKey: w.ownerKey,
-            currency: w.currency,
+            currency: "INR",
             availableBalancePaise: 0,
             pendingBalancePaise: 0,
             reservedBalancePaise: 0,
-            isWithdrawable: w.isWithdrawable,
+            totalWithdrawnPaise: 0,
+            totalEarningsPaise: 0,
+            isWithdrawable: params.isWithdrawable,
         });
         this.wallets.set(saved.id!, saved);
         return saved;
@@ -309,15 +309,21 @@ class InMemoryWalletRepo implements IWalletRepository {
     async findByOwnerKey(ownerKey: string) {
         return [...this.wallets.values()].find((w) => w.ownerKey === ownerKey) ?? null;
     }
+    async findByOwner(ownerRole: string, ownerKey: string) {
+        return [...this.wallets.values()].find((w) => w.ownerRole === ownerRole && w.ownerKey === ownerKey) ?? null;
+    }
     async findById(id: string) { return this.wallets.get(id) ?? null; }
-    async creditPendingBalance() { throw new Error("unused"); }
-    async releasePendingToAvailable() { throw new Error("unused"); }
+    async creditPendingBalance(): ReturnType<IWalletRepository["creditPendingBalance"]> { throw new Error("unused"); }
+    async releasePendingToAvailable(): ReturnType<IWalletRepository["releasePendingToAvailable"]> { return null; }
+    async reserveAvailableBalance(): ReturnType<IWalletRepository["reserveAvailableBalance"]> { return null; }
+    async releaseReservedToAvailable(): ReturnType<IWalletRepository["releaseReservedToAvailable"]> { return null; }
+    async markReservedAsWithdrawn(): ReturnType<IWalletRepository["markReservedAsWithdrawn"]> { return null; }
     async creditAvailableBalance(walletId: string, amountPaise: number) {
         const w = this.wallets.get(walletId)!;
         const prev = w.availableBalancePaise;
         const next = prev + amountPaise;
-        const updated = new Wallet({
-            id: w.id,
+        const updated = Wallet.create({
+            ...(w.id !== undefined ? { id: w.id } : {}),
             ownerType: w.ownerType,
             ownerRole: w.ownerRole,
             ownerKey: w.ownerKey,
@@ -325,6 +331,8 @@ class InMemoryWalletRepo implements IWalletRepository {
             availableBalancePaise: next,
             pendingBalancePaise: w.pendingBalancePaise,
             reservedBalancePaise: w.reservedBalancePaise,
+            totalWithdrawnPaise: w.totalWithdrawnPaise,
+            totalEarningsPaise: w.totalEarningsPaise + amountPaise,
             isWithdrawable: w.isWithdrawable,
         });
         this.wallets.set(walletId, updated);
@@ -341,9 +349,13 @@ class InMemoryWalletTxRepo implements IWalletTransactionRepository {
         this.entries.push(entry);
         return entry;
     }
-    async findByWalletIdPaginated() { return { items: [], total: 0 }; }
-    async getCompletedEarningsSummary() { return { completedEarningsPaise: 0, completedBookingsCount: 0 }; }
-    async getSubscriptionRevenueSummary() { return { totalRevenuePaise: 0, transactionCount: 0 }; }
+    async findByWalletId() { return { items: [...this.entries], total: this.entries.length }; }
+    async findByReference(referenceType: string, referenceId: string) {
+        return this.entries.filter((e) => e.referenceType === referenceType && e.referenceId === referenceId);
+    }
+    async summarizeByWalletId() {
+        return { pendingNetPaise: 0, availableNetPaise: 0, reservedNetPaise: 0 };
+    }
 }
 
 class MockGateway implements IPaymentGateway {
@@ -384,7 +396,9 @@ class MockGateway implements IPaymentGateway {
         };
     }
     async fetchOrderPayments() { return []; }
-    async refundPayment() { throw new Error("unused"); }
+    async refundPayment(): ReturnType<IPaymentGateway["refundPayment"]> {
+        return { refundId: "rfnd_1", paymentId: "pay_1", amount: 0, status: "processed" };
+    }
 }
 
 test("UserSubscriptionPlan & UserSubscription domain validation, exact expiry boundary, and early/expired renewal", () => {

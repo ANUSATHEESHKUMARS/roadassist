@@ -1,11 +1,13 @@
 import { Router } from "express";
-import { adminBankController, adminController, adminEntitlement, adminJobController, adminReviewController, auth, mechaniccategoryController, reviewMechanicDocumentController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
+import { adminBankController, adminController, adminDashboardController, adminEntitlement, adminJobController, adminReviewController, auth, complaintController, mechaniccategoryController, reviewMechanicDocumentController, reviewMechanicSpecializationController, uploadMediaController, walletDashboardController } from "../../di/container.js";
 import { createAdminReviewRouter } from "./adminReviewRoutes.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
 import { uploadPublicMediaMiddleware } from "../middlewares/uploadPublicMedia.js";
 
 const adminRouter = Router()
+
+adminRouter.get("/dashboard", auth, authorizeRoles("admin"), adminEntitlement, asyncHandler(adminDashboardController.getDashboard))
 
 adminRouter.get("/users", auth, authorizeRoles("admin"), adminEntitlement, asyncHandler(adminController.getUsers))
 
@@ -181,6 +183,46 @@ adminRouter.get(
 adminRouter.use(
     '/reviews',
     createAdminReviewRouter(adminReviewController, auth, adminEntitlement)
+);
+
+adminRouter.get(
+    '/complaints',
+    auth,
+    authorizeRoles("admin"),
+    adminEntitlement,
+    asyncHandler(complaintController.getAdminComplaints)
+);
+
+adminRouter.get(
+    '/complaints/:id',
+    auth,
+    authorizeRoles("admin"),
+    adminEntitlement,
+    asyncHandler(complaintController.getAdminComplaintDetails)
+);
+
+adminRouter.patch(
+    '/complaints/:id/review',
+    auth,
+    authorizeRoles("admin"),
+    adminEntitlement,
+    asyncHandler(complaintController.claimComplaintInvestigation)
+);
+
+adminRouter.patch(
+    '/complaints/:id/request-response',
+    auth,
+    authorizeRoles("admin"),
+    adminEntitlement,
+    asyncHandler(complaintController.requestMechanicResponse)
+);
+
+adminRouter.patch(
+    '/complaints/:id/resolve',
+    auth,
+    authorizeRoles("admin"),
+    adminEntitlement,
+    asyncHandler(complaintController.resolveComplaint)
 );
 
 export default adminRouter

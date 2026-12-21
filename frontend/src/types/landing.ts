@@ -1,11 +1,6 @@
-export type MediaType = "video" | "image";
+import type { MediaSlotKey } from "@/constants/mediaPlacements";
 
-export interface MediaAsset {
-  mediaType: MediaType;
-  mediaUrl: string;
-  posterUrl?: string;
-  altText?: string;
-}
+export type MediaType = "video" | "image";
 
 export interface ButtonAction {
   label: string;
@@ -18,7 +13,7 @@ export interface NavItem {
   href: string;
 }
 
-export interface HeroData extends MediaAsset {
+export interface HeroData {
   headlineBadge?: string;
   title: string;
   titleAccent?: string;
@@ -27,18 +22,11 @@ export interface HeroData extends MediaAsset {
   secondaryButton: ButtonAction;
 }
 
-export interface TrustHighlightItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  iconName: "ShieldAlert" | "MapPin" | "Clock" | "CreditCard" | "Wrench";
-}
-
 export interface ServiceItem {
   id: string;
+  slotKey: MediaSlotKey;
   title: string;
   description: string;
-  imageUrl: string;
   iconName: string;
   link: string;
   isFeatured?: boolean;
@@ -46,22 +34,22 @@ export interface ServiceItem {
 
 export interface HowItWorksStep {
   step: string;
+  slotKey: MediaSlotKey;
   title: string;
   description: string;
-  imageUrl: string;
   iconName: string;
 }
 
 export interface VehicleCategoryItem {
   id: string;
+  slotKey: MediaSlotKey;
   name: string;
   tagline: string;
   description: string;
-  imageUrl: string;
   specs: string[];
 }
 
-export interface EmergencySectionData extends MediaAsset {
+export interface EmergencySectionData {
   badge: string;
   heading: string;
   description: string;
@@ -96,10 +84,9 @@ export interface PremiumTierData {
   priceDescriptor: string;
   benefits: string[];
   ctaButton: ButtonAction;
-  imageUrl: string;
 }
 
-export interface FinalCTAData extends MediaAsset {
+export interface FinalCTAData {
   heading: string;
   description: string;
   primaryButton: ButtonAction;
@@ -119,7 +106,6 @@ export interface LandingPageData {
     ctaButton: ButtonAction;
   };
   hero: HeroData;
-  trustHighlights: TrustHighlightItem[];
   services: {
     heading: string;
     subheading: string;

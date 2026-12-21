@@ -3,7 +3,6 @@ import type { RouteObject } from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoutes";
 import RoleRoute from "./RoleRoutes";
 
-import MechanicOnboardingPage from "@/pages/mechanic/mechanicOnboardingPage";
 import MechanicDashboardPage from "@/pages/mechanic/MechanicDashboardPage";
 import MechanicServiceRequestsPage from "@/pages/mechanic/MechanicServiceRequestsPage";
 import MechanicAcceptedRequestPage from "@/pages/mechanic/MechanicAcceptedRequestPage";
@@ -18,7 +17,8 @@ import MechanicProfilePage from "@/pages/mechanic/MechanicProfilePage";
 import MechanicBankDetailsPage from "@/pages/mechanic/MechanicBankDetailsPage";
 import MechanicWalletPage from "@/pages/mechanic/MechanicWalletPage";
 import MechanicReviewsPage from "@/pages/mechanic/MechanicReviewsPage";
-
+import MechanicComplaintsPage from "@/pages/mechanic/MechanicComplaintsPage";
+import { MechanicOnboardingRoute } from "./MechanicOnboardingRoute";
 
 export const mechanicRoutes: RouteObject[] = [
     {
@@ -29,7 +29,7 @@ export const mechanicRoutes: RouteObject[] = [
                 children: [
                     {
                         path: "/mechanic/onboarding",
-                        element: <MechanicOnboardingPage />,
+                        element: <MechanicOnboardingRoute />,
                     },
                 ],
             },
@@ -91,6 +91,10 @@ export const mechanicRoutes: RouteObject[] = [
                             {
                                 path: "/mechanic/reviews",
                                 element: <MechanicReviewsPage />
+                            },
+                            {
+                                path: "/mechanic/complaints",
+                                element: <MechanicComplaintsPage />
                             }
                         ],
                     },

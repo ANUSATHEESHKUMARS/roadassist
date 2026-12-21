@@ -24,7 +24,8 @@ import EmergencyServiceReportPage from "@/pages/common/EmergencyServiceReportPag
 import VehicleAssistantPage from "@/pages/user/VehicleAssistantPage";
 import UserReviewReportsPage from "@/pages/user/UserReviewReportsPage";
 import UserSubscriptionPage from "@/pages/user/UserSubscriptionPage";
-
+import UserComplaintsPage from "@/pages/user/UserComplaintsPage";
+import MechanicOnboardingPage from "@/pages/mechanic/mechanicOnboardingPage";
 export const userRoutes: RouteObject[] = [
     {
         element: <ProtectedRoute />,
@@ -63,6 +64,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "mechanic-application",
                                 element: <MechanicApplicationStatusPage />,
+                            },
+                            {
+                                path:"mechanic-onboarding",
+                                element:<MechanicOnboardingPage/>
                             },
                             {
                                 path: "admin-application",
@@ -107,6 +112,10 @@ export const userRoutes: RouteObject[] = [
                             {
                                 path: "subscription",
                                 element: <UserSubscriptionPage />,
+                            },
+                            {
+                                path: "complaints",
+                                element: <UserComplaintsPage />,
                             },
                         ],
                     },

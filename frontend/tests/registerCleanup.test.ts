@@ -189,7 +189,11 @@ test("authService.register sends no role property and preserves OTP, Google logi
         });
         assert.equal(capturedCalls[3]?.url, "/auth/login");
 
-        const childPaths = publicRoutes[0]?.children?.map((r) => r.path) ?? [];
+        const hasPublicRoot = publicRoutes.some((r) => r.path === "/");
+        assert.equal(hasPublicRoot, true);
+
+        const guestRouteGroup = publicRoutes.find((r) => Array.isArray(r.children));
+        const childPaths = guestRouteGroup?.children?.map((r) => r.path) ?? [];
         assert.deepEqual(childPaths, [
             "/login",
             "/register",
@@ -197,7 +201,6 @@ test("authService.register sends no role property and preserves OTP, Google logi
             "/forget-password",
             "/verify-reset-otp",
             "/reset-password",
-            "/",
         ]);
     } finally {
         apiClient.defaults.adapter = origAdapter;

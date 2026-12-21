@@ -1,8 +1,7 @@
 
-import { Navigate, Outlet } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
-import { useAuthStore } from "@/store/authStore";
+import PublicRoute from "./PublicRoute";
 
 import Login from "@/pages/auth/Login";
 import Register from "@/pages/auth/Register";
@@ -11,8 +10,9 @@ import LandingPage from "@/pages/user/LandingPage";
 import ForgotPassword from "@/pages/auth/ForgetPassword";
 import VerifyResetOtp from "@/pages/auth/VerifyResetOtp";
 import ResetPassword from "@/pages/auth/ResetPassword";
+import type { UserRole } from "@/types/admin/auth";
 
-const getDefaultPathForRole = (role: UserRole): string => {
+export const getDefaultPathForRole = (role: UserRole): string => {
     switch (role) {
         case "superadmin":
             return "/superadmin/admins";
@@ -29,26 +29,8 @@ const getDefaultPathForRole = (role: UserRole): string => {
     }
 };
 
-import type { UserRole } from "@/types/admin/auth";
-
-const PublicRoute = () => {
-    const user = useAuthStore((state) => state.user);
-
-    if (user) {
-        return (
-            <Navigate
-                to={getDefaultPathForRole(user.activeRole)}
-                replace
-            />
-        );
-    }
-
-    return <Outlet />;
-};
-
-export default PublicRoute;
-
 export const publicRoutes: RouteObject[] = [
+    { path: "/", element: <LandingPage /> },
     {
         element: <PublicRoute />,
         children: [
@@ -58,7 +40,6 @@ export const publicRoutes: RouteObject[] = [
             { path: "/forget-password", element: <ForgotPassword /> },
             { path: "/verify-reset-otp", element: <VerifyResetOtp /> },
             { path: "/reset-password", element: <ResetPassword /> },
-            { path: "/", element: <LandingPage /> },
         ],
     },
 ];

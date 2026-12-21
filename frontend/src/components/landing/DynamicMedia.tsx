@@ -15,6 +15,7 @@ interface DynamicMediaProps {
     muted?: boolean;
     controls?: boolean;
     showMotionToggle?: boolean;
+    loading?: "lazy" | "eager";
     onMediaError?: () => void;
     fallback?: React.ReactNode;
 }
@@ -42,40 +43,51 @@ export const DynamicMedia: React.FC<DynamicMediaProps> = ({
     muted = true,
     controls = false,
     showMotionToggle = false,
+    loading = "lazy",
     onMediaError,
     fallback = null,
 }) => {
     const videoRef = useRef<HTMLVideoElement>(null);
+    const imgRef = useRef<HTMLImageElement>(null);
     const previousSrcRef = useRef<string | undefined>(src);
     const savedTimeRef = useRef<number>(0);
     const shouldResumeRef = useRef<boolean>(false);
 
-    const [isLoaded, setIsLoaded] = useState(false);
-    const [hasBrokenSrc, setHasBrokenSrc] = useState(false);
+    const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+    const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
     const [isPaused, setIsPaused] = useState<boolean>(() =>
         autoPlay ? getPrefersReducedMotion() : true
     );
 
-    // Sync pause state cleanly on src reset or reduced-motion toggle
+    const isLoaded = Boolean(src) && loadedSrc === src;
+    const hasBrokenSrc = Boolean(src) && brokenSrc === src;
+
+    // Sync load/broken state cleanly on src change and cached images
     useEffect(() => {
         if (!src) {
-            setHasBrokenSrc(false);
-            setIsLoaded(false);
+            previousSrcRef.current = src;
             return;
         }
 
-        if (type === "video" && previousSrcRef.current && previousSrcRef.current !== src) {
+        if (type === "image") {
+            const frameId = requestAnimationFrame(() => {
+                if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+                    setLoadedSrc(src);
+                }
+            });
+            previousSrcRef.current = src;
+            return () => cancelAnimationFrame(frameId);
+        }
+
+        if (previousSrcRef.current && previousSrcRef.current !== src) {
             const video = videoRef.current;
             if (video) {
                 savedTimeRef.current = Number.isFinite(video.currentTime)
                     ? video.currentTime
                     : 0;
                 shouldResumeRef.current = !video.paused;
-                setHasBrokenSrc(false);
                 video.load();
             }
-        } else {
-            setHasBrokenSrc(false);
         }
 
         previousSrcRef.current = src;
@@ -104,7 +116,9 @@ export const DynamicMedia: React.FC<DynamicMediaProps> = ({
     }
 
     const handleError = () => {
-        setHasBrokenSrc(true);
+        if (src) {
+            setBrokenSrc(src);
+        }
         onMediaError?.();
     };
 
@@ -124,7 +138,15 @@ export const DynamicMedia: React.FC<DynamicMediaProps> = ({
                 playPromise.catch(() => undefined);
             }
         }
-        setIsLoaded(true);
+        if (src) {
+            setLoadedSrc(src);
+        }
+    };
+
+    const markLoaded = () => {
+        if (src) {
+            setLoadedSrc(src);
+        }
     };
 
     return (
@@ -150,11 +172,16 @@ export const DynamicMedia: React.FC<DynamicMediaProps> = ({
                         aria-label={alt || undefined}
                         aria-hidden={alt === "" ? true : undefined}
                         onLoadedMetadata={handleVideoLoadedMetadata}
-                        onLoadedData={() => setIsLoaded(true)}
+                        onLoadedData={markLoaded}
+                        onCanPlay={markLoaded}
                         onError={handleError}
                         className={className}
                     >
-                        <source src={src} type={mimeType || "video/mp4"} />
+                        <source
+                            src={src}
+                            type={mimeType || "video/mp4"}
+                            onError={handleError}
+                        />
                     </video>
 
                     {showMotionToggle && (
@@ -184,10 +211,11 @@ export const DynamicMedia: React.FC<DynamicMediaProps> = ({
                 </>
             ) : (
                 <img
+                    ref={imgRef}
                     src={src}
                     alt={alt}
-                    loading="lazy"
-                    onLoad={() => setIsLoaded(true)}
+                    loading={loading}
+                    onLoad={markLoaded}
                     onError={handleError}
                     className={className}
                 />

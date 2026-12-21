@@ -19,6 +19,7 @@ import { RepairProgressSection } from "@/components/emergency/RepairProgressSect
 import { EmergencyServiceReportCard } from "@/components/emergency/EmergencyServiceReportCard";
 import { EmergencyIssuePhotoGallery } from "@/components/emergency/EmergencyIssuePhotoGallery";
 import { ServiceReviewSection } from "@/components/review/ServiceReviewSection";
+import { ReportProblemModal } from "@/components/complaint/ReportProblemModal";
 import {
     calculateGeoDistanceKm,
     estimateTravelEtaMinutes,
@@ -60,6 +61,7 @@ import {
     XCircle,
     FileText,
     RefreshCw,
+    ShieldAlert,
 } from "lucide-react";
 
 const STATUS_CONFIG: Record<
@@ -162,6 +164,7 @@ export default function EmergencyRequestStatusPage() {
     const [reportError, setReportError] = useState("");
     const [cancelling, setCancelling] = useState(false);
     const [cancelReason, setCancelReason] = useState("");
+    const [reportModalOpen, setReportModalOpen] = useState(false);
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
 
     const routeState = routeLocation.state as
@@ -503,6 +506,22 @@ export default function EmergencyRequestStatusPage() {
                         </AlertDialogContent>
                     </AlertDialog>
                 )}
+
+                {Boolean(request.assignedMechanicId) &&
+                    ["assigned", "on_the_way", "arrived", "completed", "cancelled"].includes(
+                        request.status
+                    ) && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setReportModalOpen(true)}
+                            className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10"
+                        >
+                            <ShieldAlert className="size-4" />
+                            Report a Problem
+                        </Button>
+                    )}
             </div>
 
             {/* Status Header */}
@@ -871,6 +890,28 @@ export default function EmergencyRequestStatusPage() {
                     )}
                 </CardContent>
             </Card>
+
+            {Boolean(request.assignedMechanicId) && (
+                <ReportProblemModal
+                    open={reportModalOpen}
+                    onClose={() => setReportModalOpen(false)}
+                    serviceId={request.id ?? request._id ?? requestId ?? ""}
+                    serviceType="emergency"
+                    serviceReferenceLabel={`EM-${(
+                        request.id ??
+                        request._id ??
+                        requestId ??
+                        ""
+                    )
+                        .slice(-6)
+                        .toUpperCase()}`}
+                    mechanicName={
+                        serviceReport?.mechanic.fullName ??
+                        mechanicDetails?.fullName ??
+                        "Assigned Mechanic"
+                    }
+                />
+            )}
         </div>
     );
 }
