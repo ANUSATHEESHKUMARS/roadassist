@@ -14,6 +14,7 @@ import {
 } from "../../constants/emergencyConfig.js";
 import { IGetNearbyEmergencyRequestsUseCase } from "../../interfaces/IMechanicEmergencyUseCases.js";
 import { EmergencyEligibilityService } from "../../services/EmergencyEligibilityService.js";
+import { MechanicOperationalEligibilityService } from "../../services/MechanicOperationalEligibilityService.js";
 import { MechanicServiceCompatibility } from "../../services/MechanicServiceCompatibility.js";
 
 export type NearbyEmergencyRequestItem = EmergencyRequest & {
@@ -97,6 +98,16 @@ export class GetNearbyEmergencyRequestsUseCase
                 throw new ForbiddenError(
                     "Mechanic application must be approved before receiving emergency requests",
                     "MECHANIC_NOT_APPROVED"
+                );
+            }
+
+            const operationalState =
+                MechanicOperationalEligibilityService.evaluate(application, now);
+            if (!operationalState.eligibleForNewWork) {
+                throw new ForbiddenError(
+                    operationalState.reasonMessage ??
+                        "Your mechanic service access is currently restricted from receiving new emergency requests",
+                    operationalState.reasonCode ?? "MECHANIC_OPERATIONALLY_RESTRICTED"
                 );
             }
         }

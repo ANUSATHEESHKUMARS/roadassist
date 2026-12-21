@@ -23,6 +23,7 @@ import {
 import { ICreateBookingReservationUseCase } from "../../interfaces/booking/IScheduledBookingUseCases.js";
 import { MechanicAvailabilityResolver } from "../../services/MechanicAvailabilityResolver.js";
 import { MechanicLocationResolver } from "../../services/MechanicLocationResolver.js";
+import { MechanicOperationalEligibilityService } from "../../services/MechanicOperationalEligibilityService.js";
 import { MechanicServiceCompatibility } from "../../services/MechanicServiceCompatibility.js";
 import { ScheduledBookingEligibilityService } from "../../services/ScheduledBookingEligibilityService.js";
 import { BookingValidator } from "../../validators/BookingValidator.js";
@@ -105,6 +106,17 @@ export class CreateBookingReservationUseCase
             throw new ForbiddenError(
                 "Mechanic application is not approved",
                 "MECHANIC_NOT_APPROVED"
+            );
+        }
+
+        const initialOperationalState =
+            MechanicOperationalEligibilityService.evaluate(application);
+        if (!initialOperationalState.eligibleForNewWork) {
+            throw new ForbiddenError(
+                initialOperationalState.reasonMessage ??
+                    "Selected mechanic is currently restricted from accepting new bookings",
+                initialOperationalState.reasonCode ??
+                    "MECHANIC_OPERATIONALLY_RESTRICTED"
             );
         }
 
@@ -219,6 +231,32 @@ export class CreateBookingReservationUseCase
 
         const createdBooking = await this._transactionManager.execute(
             async (transaction) => {
+                // Re-verify inside transaction to protect against concurrent disciplinary actions
+                const freshApplication =
+                    await this._mechanicApplicationRepository.findByUserId(
+                        mechanicId,
+                        transaction
+                    );
+                if (!freshApplication || freshApplication.status !== "approved") {
+                    throw new ForbiddenError(
+                        "Mechanic application is not approved",
+                        "MECHANIC_NOT_APPROVED"
+                    );
+                }
+                const txOperationalState =
+                    MechanicOperationalEligibilityService.evaluate(
+                        freshApplication,
+                        now
+                    );
+                if (!txOperationalState.eligibleForNewWork) {
+                    throw new ForbiddenError(
+                        txOperationalState.reasonMessage ??
+                            "Selected mechanic is currently restricted from accepting new bookings",
+                        txOperationalState.reasonCode ??
+                            "MECHANIC_OPERATIONALLY_RESTRICTED"
+                    );
+                }
+
                 await this._eligibilityService.assertEligible(userId, {
                     now,
                     transaction,

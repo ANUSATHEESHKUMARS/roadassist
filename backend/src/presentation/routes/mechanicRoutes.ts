@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   auth,
+  complaintController,
   mechanicApplicationController,
   uploadMediaController,
   mechanicEmergencyController,
@@ -9,6 +10,7 @@ import {
   walletDashboardController,
 } from "../../di/container.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
+import { uploadComplaintEvidenceMiddleware } from "../middlewares/uploadComplaintEvidence.js";
 import { uploadMedia } from "../middlewares/uploadMedia.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 
@@ -203,6 +205,42 @@ mechanicRouter.get(
     auth,
     authorizeRoles("mechanic"),
     asyncHandler(walletDashboardController.getMechanicTransactions)
+)
+
+mechanicRouter.get(
+    "/disciplinary-status",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(complaintController.getMechanicDisciplinaryStatus)
+)
+
+mechanicRouter.post(
+    "/complaints/evidence",
+    auth,
+    authorizeRoles("mechanic"),
+    uploadComplaintEvidenceMiddleware,
+    asyncHandler(complaintController.uploadMechanicEvidence)
+)
+
+mechanicRouter.get(
+    "/complaints",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(complaintController.getMechanicComplaints)
+)
+
+mechanicRouter.get(
+    "/complaints/:id",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(complaintController.getMechanicComplaintDetails)
+)
+
+mechanicRouter.post(
+    "/complaints/:id/respond",
+    auth,
+    authorizeRoles("mechanic"),
+    asyncHandler(complaintController.submitMechanicResponse)
 );
 
 export default mechanicRouter;

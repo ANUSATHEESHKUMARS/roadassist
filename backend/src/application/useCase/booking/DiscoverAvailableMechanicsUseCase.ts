@@ -32,6 +32,7 @@ import {
 } from "../../mappers/MechanicReviewMapper.js";
 import { MechanicAvailabilityResolver } from "../../services/MechanicAvailabilityResolver.js";
 import { MechanicLocationResolver } from "../../services/MechanicLocationResolver.js";
+import { MechanicOperationalEligibilityService } from "../../services/MechanicOperationalEligibilityService.js";
 import { MechanicServiceCompatibility } from "../../services/MechanicServiceCompatibility.js";
 import {
     RatingSummaryService,
@@ -205,6 +206,8 @@ export class DiscoverAvailableMechanicsUseCase
             const hasMechanicRole = Boolean(
                 mechanicUser && mechanicUser.roles.includes("mechanic")
             );
+            const operationalEligible =
+                MechanicOperationalEligibilityService.isEligible(app, now);
             const schedule = scheduleMap.get(app.userId);
             const scheduleActive = Boolean(schedule && schedule.isActive);
 
@@ -248,6 +251,7 @@ export class DiscoverAvailableMechanicsUseCase
             const isEligible =
                 accountActive &&
                 hasMechanicRole &&
+                operationalEligible &&
                 scheduleActive &&
                 slotAvailable &&
                 !shiftPassed &&

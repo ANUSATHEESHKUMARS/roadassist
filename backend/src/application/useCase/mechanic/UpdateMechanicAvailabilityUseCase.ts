@@ -1,16 +1,20 @@
+import type { IMechanicApplicationRepository } from "../../../domain/repositories/IMechanicApplicationRepository.js";
 import type { IMechanicAvailabilityRepository } from "../../../domain/repositories/IMechanicAvailabilityRepository.js";
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
+import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import {
     type MechanicAvailabilityStateDto,
     toMechanicAvailabilityStateDto,
 } from "../../dtos/mechanic/MechanicAvailabilityDto.js";
 import type { IUpdateMechanicAvailabilityUseCase } from "../../interfaces/IMechanicEmergencyUseCases.js";
+import { MechanicOperationalEligibilityService } from "../../services/MechanicOperationalEligibilityService.js";
 
 export class UpdateMechanicAvailabilityUseCase
     implements IUpdateMechanicAvailabilityUseCase
 {
     constructor(
-        private readonly mechanicAvailabilityRepository: IMechanicAvailabilityRepository
+        private readonly mechanicAvailabilityRepository: IMechanicAvailabilityRepository,
+        private readonly mechanicApplicationRepository?: IMechanicApplicationRepository
     ) {}
 
     async execute(
@@ -71,6 +75,29 @@ export class UpdateMechanicAvailabilityUseCase
                 "Zero coordinates (0, 0) are not valid for mechanic discovery",
                 "INVALID_LOCATION_COORDINATES"
             );
+        }
+
+        if (this.mechanicApplicationRepository) {
+            const application =
+                await this.mechanicApplicationRepository.findByUserId(
+                    mechanicId
+                );
+            if (!application || application.status !== "approved") {
+                throw new ForbiddenError(
+                    "Mechanic application must be approved before going online",
+                    "MECHANIC_NOT_APPROVED"
+                );
+            }
+            const operationalState =
+                MechanicOperationalEligibilityService.evaluate(application);
+            if (!operationalState.eligibleForNewWork) {
+                throw new ForbiddenError(
+                    operationalState.reasonMessage ??
+                        "Suspended or banned mechanics cannot go online for new jobs",
+                    operationalState.reasonCode ??
+                        "MECHANIC_OPERATIONALLY_RESTRICTED"
+                );
+            }
         }
 
         const saved = await this.mechanicAvailabilityRepository.upsert(

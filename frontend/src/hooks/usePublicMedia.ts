@@ -88,9 +88,16 @@ export function usePublicMedia(page?: MediaPage): UsePublicMediaResult {
 
     useEffect(() => {
         mountedRef.current = true;
-        fetchMedia(false);
+        let cancelled = false;
+
+        void Promise.resolve().then(() => {
+            if (!cancelled && mountedRef.current) {
+                void fetchMedia(false);
+            }
+        });
 
         return () => {
+            cancelled = true;
             mountedRef.current = false;
             abortControllerRef.current?.abort();
         };

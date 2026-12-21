@@ -1,4 +1,4 @@
-import type{ LandingPageData } from "@/types/landing";
+import type { LandingPageData } from "@/types/landing";
 
 export const mockLandingData: LandingPageData = {
   nav: {
@@ -8,246 +8,268 @@ export const mockLandingData: LandingPageData = {
       { label: "How It Works", href: "#how-it-works" },
       { label: "Vehicles", href: "#vehicles" },
       { label: "Why Us", href: "#why-roadassist" },
-      { label: "Membership", href: "#membership" },
+      { label: "Accounts", href: "#membership" },
     ],
     loginButton: { label: "Sign In", href: "/login" },
     ctaButton: { label: "Get Assistance", href: "/register", isPrimary: true },
   },
   hero: {
-    mediaType: "video",
-    mediaUrl: "https://assets.mixkit.co/videos/preview/mixkit-car-driving-through-a-futuristic-tunnel-at-night-42284-large.mp4",
-    posterUrl: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=80",
-    headlineBadge: "Next-Gen Telemetry Dispatch",
+    headlineBadge: "Roadside & Scheduled Mechanic Platform",
     title: "When the road stops,",
     titleAccent: "help keeps moving.",
-    description: "The enterprise bridge between breakdown distress and instant recovery. Real-time telemetry, automated mechanic matching, and digital dispatch in under 15 minutes.",
-    primaryButton: { label: "Request Emergency Assist", href: "/emergency-requests", isPrimary: true },
-    secondaryButton: { label: "Explore Services", href: "#services", isPrimary: false },
+    description:
+      "Request roadside assistance, discover available mechanics, schedule vehicle services, and track every repair step with transparent digital estimates.",
+    primaryButton: {
+      label: "Request Emergency Assist",
+      href: "/user/emergency",
+      isPrimary: true,
+    },
+    secondaryButton: {
+      label: "Explore Services",
+      href: "#services",
+      isPrimary: false,
+    },
   },
-  trustHighlights: [
-    { id: "1", title: "Sub-15m ETA", subtitle: "Average regional response", iconName: "Clock" },
-    { id: "2", title: "Live GPS Radar", subtitle: "Real-time dispatch tracking", iconName: "MapPin" },
-    { id: "3", title: "Certified Fleet", subtitle: "Vetted industrial mechanics", iconName: "Wrench" },
-    { id: "4", title: "Encrypted Billing", subtitle: "Transparent pre-approvals", iconName: "CreditCard" },
-  ],
   services: {
     heading: "Engineered Recovery Systems",
-    subheading: "Complete roadside coverage designed to solve complex vehicle failures without friction.",
+    subheading:
+      "Roadside emergency assistance and scheduled mechanic services designed for clarity from request to completion.",
     items: [
       {
         id: "srv-1",
-        title: "High-Priority Emergency Assist",
-        description: "On-demand critical recovery. Engine stalls, brake failures, and hazardous highway stoppages with priority beacon routing.",
-        imageUrl: "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1000&q=80",
+        slotKey: "landing-service-emergency-assist",
+        title: "Emergency Roadside Assist",
+        description:
+          "Request immediate roadside help, broadcast your service location, and connect with nearby mechanics.",
         iconName: "ShieldAlert",
-        link: "/register",
+        link: "/user/emergency",
         isFeatured: true,
       },
       {
         id: "srv-2",
-        title: "Rapid Mobile EV Recharge",
-        description: "Mobile Level-3 DC fast-charging units dispatched directly to your depleted electric vehicle.",
-        imageUrl: "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=800&q=80",
+        slotKey: "landing-service-ev-support",
+        title: "Electric Vehicle Support",
+        description:
+          "Connect with mechanics approved for electric vehicle diagnostics, battery checks, and troubleshooting.",
         iconName: "Wrench",
-        link: "/register",
+        link: "/user/book-service",
       },
       {
         id: "srv-3",
-        title: "Flatbed Precision Towing",
-        description: "Hydraulic low-clearance flatbed recovery for sports cars, low-profile sedans, and high-tonnage SUVs.",
-        imageUrl: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+        slotKey: "landing-service-towing",
+        title: "Vehicle Recovery & Transport",
+        description:
+          "Coordinate safe roadside recovery and workshop transport when on-site repairs are not practical.",
         iconName: "Wrench",
-        link: "/register",
+        link: "/user/emergency",
       },
       {
         id: "srv-4",
-        title: "On-Site Mechanical Triage",
-        description: "Alternator diagnostics, battery jump-starts, fuel deliveries, and pneumatic tire patch repairs.",
-        imageUrl: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80",
+        slotKey: "landing-service-mechanical-triage",
+        title: "On-Site Mechanical Help",
+        description:
+          "Schedule mechanics for routine inspections, brake checks, battery replacements, and tire issues.",
         iconName: "Wrench",
-        link: "/register",
+        link: "/user/book-service",
       },
     ],
   },
   howItWorks: {
-    heading: "Algorithmic Rapid Dispatch",
-    subheading: "Four frictionless steps to bridge physical breakdowns with verified mechanical recovery.",
+    heading: "Structured Assistance Workflow",
+    subheading:
+      "Four clear steps connecting vehicle owners with approved mechanics.",
     steps: [
       {
         step: "01",
+        slotKey: "landing-how-step-01",
         title: "Select Enrolled Vehicle",
-        description: "Choose your automobile, motorcycle, or commercial unit from your encrypted digital garage.",
-        imageUrl: "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=800&q=80",
+        description:
+          "Choose your car, motorcycle, EV, or commercial vehicle from your registered RoadAssist garage.",
         iconName: "Car",
       },
       {
         step: "02",
-        title: "Broadcast Live Telemetry",
-        description: "One-click pinpoint location broadcast shares your exact coordinates and issue diagnostics.",
-        imageUrl: "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=800&q=80",
+        slotKey: "landing-how-step-02",
+        title: "Share Location & Issue",
+        description:
+          "Pin your service location, describe the issue, and attach photos so mechanics arrive prepared.",
         iconName: "MapPin",
       },
       {
         step: "03",
-        title: "Autonomous Fleet Assignment",
-        description: "Our geo-routing engine alerts and assigns the closest specialized patrol technician within seconds.",
-        imageUrl: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80",
+        slotKey: "landing-how-step-03",
+        title: "Connect With Mechanics",
+        description:
+          "Discover available mechanics matched by vehicle category, location, and schedule availability.",
         iconName: "Cpu",
       },
       {
         step: "04",
-        title: "Resolution & Digital Sign-off",
-        description: "Track the incoming unit live, review the itemized digital estimate, and resume your drive safely.",
-        imageUrl: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=800&q=80",
+        slotKey: "landing-how-step-04",
+        title: "Track & Complete Service",
+        description:
+          "Review digital inspection estimates, approve repairs, track progress, and view your service report.",
         iconName: "CheckCircle",
       },
     ],
   },
   vehicles: {
-    heading: "Universal Fleet Telemetry",
-    subheading: "Tailored rescue protocols engineered for four distinct classes of mobility.",
+    heading: "Multi-Vehicle Platform Support",
+    subheading:
+      "Manage automobiles, motorcycles, EVs, and commercial units in one garage.",
     categories: [
       {
         id: "cat-car",
+        slotKey: "landing-vehicle-automobile",
         name: "Automobiles & SUVs",
-        tagline: "Sedans, Coupes & Luxury Fleets",
-        description: "Equipped with low-profile jacks, synthetic winches, and computerized diagnostic modules.",
-        imageUrl: "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1200&q=80",
-        specs: ["Tire Bead Reseating", "ECU Reset Protocol", "Flatbed Hauling"],
+        tagline: "Daily Commuters & Family Cars",
+        description:
+          "Emergency assistance and scheduled slot bookings for cars, sedans, hatchbacks, and SUVs.",
+        specs: ["Vehicle Profile Storage", "Scheduled Bookings", "Digital Service Reports"],
       },
       {
         id: "cat-bike",
-        name: "Motorcycles & Superbikes",
-        tagline: "Performance & Touring Cruisers",
-        description: "Specialized hydraulic cradle trailers that protect fairings, rims, and balance systems.",
-        imageUrl: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1200&q=80",
-        specs: ["Wheel Strapping Cradle", "Chain Drive Repair", "Mobile Diagnostics"],
+        slotKey: "landing-vehicle-motorcycle",
+        name: "Motorcycles & Two-Wheelers",
+        tagline: "Commuter & Touring Bikes",
+        description:
+          "Connect with two-wheeler mechanics for emergency breakdowns or planned maintenance.",
+        specs: ["Location Broadcast", "Category Matching", "Verified Repairs"],
       },
       {
         id: "cat-ev",
+        slotKey: "landing-vehicle-ev",
         name: "Electric Vehicles (EV)",
-        tagline: "Next-Gen Battery Architecture",
-        description: "High-voltage certified technicians armed with emergency mobile Level-3 DC fast chargers.",
-        imageUrl: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1200&q=80",
-        specs: ["150kW Mobile Boost", "HV Isolation Check", "Zero-Tow Recovery"],
+        tagline: "Electric Mobility Support",
+        description:
+          "Enroll EV profiles and match with mechanics specialized in EV diagnostics and maintenance.",
+        specs: ["EV Profile Support", "AI Issue Guidance", "Estimate Pre-Approval"],
       },
       {
         id: "cat-auto",
-        name: "Commercial & Auto-Fleet",
-        tagline: "Urban Logistics & Commuters",
-        description: "Heavy-duty tow rigs and fleet-wide dispatch for continuous municipal mobility.",
-        imageUrl: "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=1200&q=80",
-        specs: ["Commercial Jump-Start", "Pneumatic Repair", "Fleet Integration"],
+        slotKey: "landing-vehicle-commercial",
+        name: "Commercial & Fleet Vehicles",
+        tagline: "Utility & Delivery Transport",
+        description:
+          "Manage multiple commercial vehicles, track active requests, and review historical invoices.",
+        specs: ["Multi-Vehicle Garage", "Service History Logs", "Secure Online Payments"],
       },
     ],
   },
   emergency: {
-    mediaType: "image",
-    mediaUrl: "https://images.unsplash.com/photo-1508974239320-0a029497e820?auto=format&fit=crop&w=1920&q=80",
-    badge: "24/7 Red Alert Protocol",
-    heading: "Stranded on a dark freeway? Assistance is already mobilizing.",
-    description: "Breakdowns don't adhere to business hours. One tap alerts our 24/7 high-priority command center, transmitting your live position and vehicle parameters.",
+    badge: "Emergency Dispatch",
+    heading: "Need help on the road? Request emergency assistance.",
+    description:
+      "Submit your location and issue details in one flow to notify nearby available mechanics and track your assigned technician live.",
     bullets: [
-      "Real-time GPS coordinate lock without typing an address",
-      "Direct technician voice & telemetric tracking link",
-      "Guaranteed price locks before any bolt is turned",
+      "Pinpoint map location sharing for faster arrival",
+      "Live technician tracking, chat, and status updates",
+      "Itemized inspection estimates before repairs start",
     ],
-    button: { label: "Trigger SOS Beacon", href: "/user/emergency", isPrimary: true },
+    button: {
+      label: "Request Emergency Assist",
+      href: "/user/emergency",
+      isPrimary: true,
+    },
   },
   whyRoadAssist: {
-    badge: "The Enterprise Difference",
-    heading: "Built for zero tolerance on delays.",
-    description: "Traditional motor clubs rely on call centers and pen-and-paper dispatch. RoadAssist uses algorithmic assignment and real-time telemetry.",
+    badge: "Platform Highlights",
+    heading: "Built for transparent roadside and scheduled service.",
+    description:
+      "RoadAssist connects drivers and mechanics with live status updates, digital estimates, and verified service records.",
     stats: [
-      { metric: "<15m", label: "Average Dispatch" },
-      { metric: "99.4%", label: "First-Call Resolution" },
-      { metric: "100%", label: "Digital Invoice Audits" },
-      { metric: "24/7", label: "Active Command Center" },
+      { metric: "GPS", label: "Live Location Tracking" },
+      { metric: "Digital", label: "Itemized Estimates" },
+      { metric: "Verified", label: "Mechanic Reviews" },
+      { metric: "Unified", label: "Service History" },
     ],
     features: [
       {
         id: "f1",
-        title: "Vetted & Certified Mechanics",
-        description: "Background-checked, ASE-certified professionals trained on modern electronic systems.",
+        title: "Approved Mechanics",
+        description:
+          "Mechanics submit documentation and specialization details for review before accepting requests.",
         iconName: "ShieldCheck",
       },
       {
         id: "f2",
         title: "Live GPS Patrol Radar",
-        description: "Track the technician's actual vehicle approaching on an interactive street-level map.",
+        description:
+          "Track your assigned mechanic approaching on the live map during active emergency requests.",
         iconName: "Navigation",
       },
       {
         id: "f3",
-        title: "Pre-Approval Digital Estimates",
-        description: "No surprise roadside bills. You approve line-item quotes securely via the web portal.",
+        title: "Estimate Pre-Approval",
+        description:
+          "Inspect itemized labour and parts estimates and approve or reject work directly in the app.",
         iconName: "FileCheck",
       },
       {
         id: "f4",
-        title: "Multi-Vehicle Digital Vault",
-        description: "Maintain your family or enterprise cars under a unified account with centralized billing.",
+        title: "Multi-Vehicle Digital Garage",
+        description:
+          "Store vehicle details, view past service reports, and manage scheduled or emergency bookings.",
         iconName: "Layers",
       },
     ],
   },
   premium: {
-    badge: "Executive Concierge",
-    heading: "RoadAssist Enterprise Membership",
-    tagline: "Zero deductible roadside recovery combined with scheduled preventive maintenance.",
-    priceDescriptor: "Configured on corporate tier billing",
+    badge: "Accounts & Access",
+    heading: "Get started with RoadAssist",
+    tagline:
+      "Create your driver account to store vehicles, schedule mechanics, or request emergency roadside assistance.",
+    priceDescriptor: "Transparent per-service charges with digital receipts",
     benefits: [
-      "Unlimited scheduled routine inspections & fluid analysis",
-      "Zero-cost priority flatbed towing within 100km radii",
-      "Complimentary mobile EV booster charging sessions",
-      "Executive concierge support line with guaranteed 5-minute SLAs",
-      "Multi-vehicle coverage for all family or fleet drivers",
+      "Request emergency roadside assistance whenever needed",
+      "Discover available mechanics and book scheduled service slots",
+      "Approve itemized digital inspection estimates online",
+      "Track active requests and inspect service completion reports",
+      "Use the AI Vehicle Assistant for quick troubleshooting context",
     ],
-    ctaButton: { label: "Upgrade to Enterprise Tier", href: "/register", isPrimary: true },
-    imageUrl: "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+    ctaButton: {
+      label: "Create Account",
+      href: "/register",
+      isPrimary: true,
+    },
   },
   finalCta: {
-    mediaType: "image",
-    mediaUrl: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1920&q=80",
-    heading: "Your journey shouldn't stop at the shoulder.",
-    description: "Join thousands of drivers who navigate with total peace of mind. Register your vehicle today and activate full telemetric protection.",
-primaryButton: {
-    label: "Request Emergency Assist",
-    href: "/user/emergency",
-    isPrimary: true
-},    secondaryButton: { label: "Sign In to Fleet", href: "/login", isPrimary: false },
+    heading: "Ready when you need mechanical assistance.",
+    description:
+      "Register your vehicles today to request emergency assistance or schedule a mechanic visit with transparent digital billing.",
+    primaryButton: {
+      label: "Request Emergency Assist",
+      href: "/user/emergency",
+      isPrimary: true,
+    },
+    secondaryButton: {
+      label: "Sign In",
+      href: "/login",
+      isPrimary: false,
+    },
   },
   footer: {
-    brandDescription: "The sovereign infrastructure for digital roadside assistance and mobile mechanics. Precision diagnostics, rapid dispatch, and total driver confidence.",
+    brandDescription:
+      "Digital roadside assistance and scheduled vehicle service platform connecting drivers with approved mechanics.",
     linkGroups: [
       {
         title: "Platform",
         links: [
           { label: "Emergency Assist", href: "#emergency" },
-          { label: "EV Mobile Boost", href: "#services" },
+          { label: "Services", href: "#services" },
           { label: "Supported Vehicles", href: "#vehicles" },
-          { label: "Enterprise Fleet", href: "#membership" },
+          { label: "Why RoadAssist", href: "#why-roadassist" },
         ],
       },
       {
-        title: "Corporate",
+        title: "Access",
         links: [
-          { label: "About RoadAssist", href: "#why-roadassist" },
-          { label: "Mechanic Network", href: "/register" },
-          { label: "Compliance & Safety", href: "#" },
-          { label: "Incident Dispatch Desk", href: "#" },
-        ],
-      },
-      {
-        title: "Legal & Trust",
-        links: [
-          { label: "Privacy Policy", href: "#" },
-          { label: "Terms of Service", href: "#" },
-          { label: "Security & Encryption", href: "#" },
-          { label: "Insurance Affiliation", href: "#" },
+          { label: "Create User Account", href: "/register" },
+          { label: "Sign In", href: "/login" },
+          { label: "How It Works", href: "#how-it-works" },
         ],
       },
     ],
-    legalText: "© 2026 RoadAssist Enterprise Inc. All rights reserved. Precision vehicle telemetry and assistance network.",
+    legalText: "© 2026 RoadAssist Enterprise Inc. All rights reserved.",
   },
 };

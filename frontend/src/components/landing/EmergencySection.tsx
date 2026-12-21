@@ -3,26 +3,39 @@ import { Link } from "react-router-dom";
 import { AlertCircle, ShieldAlert, ArrowRight } from "lucide-react";
 import type { EmergencySectionData } from "@/types/landing";
 import { DynamicMedia } from "./DynamicMedia";
-import type { MediaResponseData } from "@/types/media";
+import type { PublicMediaResponseData } from "@/types/media";
 
 interface EmergencySectionProps {
   data: EmergencySectionData;
-  media?: MediaResponseData
+  media?: PublicMediaResponseData;
+  onMediaError?: () => void;
 }
 
-export const EmergencySection: React.FC<EmergencySectionProps> = ({ data , media: _media}) => {
+export const EmergencySection: React.FC<EmergencySectionProps> = ({
+  data,
+  media,
+  onMediaError,
+}) => {
   return (
     <section id="emergency" className="relative py-24 overflow-hidden border-y border-border">
       {/* Background Dynamic Media */}
       <div className="absolute inset-0 z-0">
-        <DynamicMedia
-          type={data.mediaType}
-          src={data.mediaUrl}
-          poster={data.posterUrl}
-          alt="Emergency assistance backdrop"
-          className="w-full h-full object-cover brightness-[0.25]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent" />
+        {media ? (
+          <DynamicMedia
+            type={media.mediaType}
+            src={media.url}
+            mimeType={media.mimeType}
+            alt={media.altText ?? ""}
+            onMediaError={onMediaError}
+            className="w-full h-full object-cover brightness-[0.28]"
+            fallback={
+              <div className="w-full h-full bg-[radial-gradient(circle_at_75%_40%,rgba(255,59,48,0.12),transparent_55%),linear-gradient(135deg,#0d0e12_0%,#060709_100%)]" />
+            }
+          />
+        ) : (
+          <div className="w-full h-full bg-[radial-gradient(circle_at_75%_40%,rgba(255,59,48,0.12),transparent_55%),linear-gradient(135deg,#0d0e12_0%,#060709_100%)]" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent pointer-events-none" />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

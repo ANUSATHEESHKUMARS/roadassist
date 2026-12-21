@@ -15,12 +15,12 @@ import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import { ConflictError } from "../../../shared/errors/ConflitError.js";
 import { isShiftWindowPassedForDate } from "../../../shared/utils/timezone.js";
 import { MechanicAvailabilityResolver } from "../../services/MechanicAvailabilityResolver.js";
+import { MechanicOperationalEligibilityService } from "../../services/MechanicOperationalEligibilityService.js";
 import { MechanicServiceCompatibility } from "../../services/MechanicServiceCompatibility.js";
 import { ScheduledBookingEligibilityService } from "../../services/ScheduledBookingEligibilityService.js";
 import { BookingValidator } from "../../validators/BookingValidator.js";
 import type { ITransactionManager } from "../../../infrastructure/databases/interface/IMongoTransactionManger.js";
-
-const BOOKING_AMOUNT = 800;
+import { getBookingAmountInr } from "../../constants/bookingConfig.ts";
 
 export class CreateSlotBookingUseCase {
 
@@ -99,6 +99,18 @@ export class CreateSlotBookingUseCase {
         if (!application || application.status !== "approved") {
             throw new ForbiddenError(
                 "Mechanic application is not approved"
+            );
+        }
+
+        const now = new Date();
+        const initialOperationalState =
+            MechanicOperationalEligibilityService.evaluate(application, now);
+        if (!initialOperationalState.eligibleForNewWork) {
+            throw new ForbiddenError(
+                initialOperationalState.reasonMessage ??
+                    "Selected mechanic is currently restricted from accepting new bookings",
+                initialOperationalState.reasonCode ??
+                    "MECHANIC_OPERATIONALLY_RESTRICTED"
             );
         }
 
@@ -185,6 +197,30 @@ export class CreateSlotBookingUseCase {
         );
 
         return await this.transactionManager.execute(async (transaction) => {
+            const freshApplication =
+                await this.mechanicApplicationRepository.findByUserId(
+                    dto.mechanicId,
+                    transaction
+                );
+            if (!freshApplication || freshApplication.status !== "approved") {
+                throw new ForbiddenError(
+                    "Mechanic application is not approved"
+                );
+            }
+            const txOperationalState =
+                MechanicOperationalEligibilityService.evaluate(
+                    freshApplication,
+                    now
+                );
+            if (!txOperationalState.eligibleForNewWork) {
+                throw new ForbiddenError(
+                    txOperationalState.reasonMessage ??
+                        "Selected mechanic is currently restricted from accepting new bookings",
+                    txOperationalState.reasonCode ??
+                        "MECHANIC_OPERATIONALLY_RESTRICTED"
+                );
+            }
+
             await this.eligibilityService.assertEligible(userId, {
                 transaction,
             });
@@ -222,7 +258,7 @@ export class CreateSlotBookingUseCase {
                 scheduledDate,
                 slot: dto.slot,
 
-                bookingAmount: BOOKING_AMOUNT,
+                bookingAmount: getBookingAmountInr(),
                 status: "pending",
             });
 

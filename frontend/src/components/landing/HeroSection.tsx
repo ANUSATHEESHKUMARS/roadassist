@@ -3,31 +3,48 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Activity } from "lucide-react";
 import type { HeroData } from "@/types/landing";
 import { DynamicMedia } from "./DynamicMedia";
-import type { MediaResponseData } from "@/types/media";
+import type { PublicMediaResponseData } from "@/types/media";
 
 interface HeroSectionProps {
   data: HeroData;
-  media?:MediaResponseData
+  media?: PublicMediaResponseData;
+  posterMedia?: PublicMediaResponseData;
+  onMediaError?: () => void;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ data , media}) => {
+export const HeroSection: React.FC<HeroSectionProps> = ({
+  data,
+  media,
+  posterMedia,
+  onMediaError,
+}) => {
   return (
     <section className="relative min-h-[92vh] lg:min-h-screen w-full flex items-center justify-center overflow-hidden bg-background pt-20">
-     
       <div className="absolute inset-0 z-0">
-        <DynamicMedia
-          type={media?.mediaType || data.mediaType}
-          src={media?.url || data.mediaUrl}
-          poster={data.posterUrl}
-          alt="RoadAssist dynamic background"
-          className="w-full h-full object-cover brightness-[0.35] scale-105 transform motion-safe:animate-subtle-zoom"
-        />
+        {media ? (
+          <DynamicMedia
+            type={media.mediaType}
+            src={media.url}
+            mimeType={media.mimeType}
+            poster={posterMedia?.url}
+            alt={media.altText ?? ""}
+            loading="eager"
+            showMotionToggle={media.mediaType === "video"}
+            onMediaError={onMediaError}
+            className="w-full h-full object-cover brightness-[0.42] scale-105"
+            fallback={
+              <div className="w-full h-full bg-[radial-gradient(circle_at_25%_30%,rgba(255,59,48,0.16),transparent_55%),linear-gradient(135deg,#0d0e12_0%,#060709_100%)]" />
+            }
+          />
+        ) : (
+          <div className="w-full h-full bg-[radial-gradient(circle_at_25%_30%,rgba(255,59,48,0.16),transparent_55%),linear-gradient(135deg,#0d0e12_0%,#060709_100%)]" />
+        )}
 
         {/* Ambient Darkened Gradient Masks */}
-       <div className="absolute inset-0 bg-gradient-to-t from-background/50 via-background/10 to-transparent" />
-<div className="absolute inset-0 bg-gradient-to-r from-background/20 via-transparent to-background/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-background/20 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/30 via-transparent to-background/30 pointer-events-none" />
         {/* Subtle Tech Grid Pattern */}
-        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:24px_24px]" />
+        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
       </div>
 
       {/* Hero Foreground Content */}

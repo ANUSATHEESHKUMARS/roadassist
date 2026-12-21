@@ -21,10 +21,8 @@ import { login, getCurrentUser, googleLogin } from "@/services/authService";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import type { CredentialResponse } from "@react-oauth/google";
-import type { MediaResponseData } from "@/types/media";
-
-
-import { getPublicMedia } from "@/services/mediaService";
+import { AuthPromotionalBackground } from "@/components/auth/AuthPromotionalBackground";
+import { usePublicMedia } from "@/hooks/usePublicMedia";
 
 
 import type { UserRole } from "@/types/admin/auth";
@@ -60,38 +58,40 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
 
-  const [loginMedia, setLoginMedia] = useState<MediaResponseData | undefined>();
+  const { getSlotMedia, handleMediaLoadError } = usePublicMedia("login");
+  const loginMedia = getSlotMedia("login-hero-background");
   const setUser = useAuthStore((state) => state.setUser);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
+  const isBlockedReason = searchParams.get("reason") === "blocked";
+
   // Show a message when redirected here because the account was blocked
   useEffect(() => {
-    if (searchParams.get("reason") === "blocked") {
+    if (isBlockedReason) {
       showToast(
         "Your account has been blocked. Please contact support.",
         "error"
       );
     }
-  }, []);
+  }, [isBlockedReason, showToast]);
 
-  useEffect(() => {
-    const loadLoginMedia = async () => {
-      try {
-        const response = await getPublicMedia();
-
-        const media = response.data.find(
-          (item: MediaResponseData) => item.section === "login"
-        );
-
-        setLoginMedia(media);
-      } catch (error) {
-        console.error("Failed to load login media:", error);
-      }
+  const getErrorDetails = (error: unknown): { code?: string; message?: string } => {
+    if (typeof error !== "object" || error === null) {
+      return {};
+    }
+    const maybeAxios = error as {
+      message?: unknown;
+      response?: { data?: { code?: unknown } };
     };
-
-    loadLoginMedia();
-  }, []);
+    return {
+      code:
+        typeof maybeAxios.response?.data?.code === "string"
+          ? maybeAxios.response.data.code
+          : undefined,
+      message: typeof maybeAxios.message === "string" ? maybeAxios.message : undefined,
+    };
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
   e.preventDefault();
@@ -145,17 +145,17 @@ export default function Login() {
       replace: true,
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Login failed:", error);
 
-    const errorCode = error.response?.data?.code;
+    const { code: errorCode, message: errorMessage } = getErrorDetails(error);
 
     if (errorCode === "ACCOUNT_BLOCKED") {
       showToast(
         "Your account has been blocked. Please contact support.",
         "error"
       );
-    } else if (error.message === "Invalid user role information") {
+    } else if (errorMessage === "Invalid user role information") {
       showToast(
         "Unable to load your account permissions. Please contact support.",
         "error"
@@ -210,17 +210,17 @@ export default function Login() {
         replace: true,
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Google login failed:", error);
 
-      const errorCode = error.response?.data?.code;
+      const { code: errorCode, message: errorMessage } = getErrorDetails(error);
 
       if (errorCode === "ACCOUNT_BLOCKED") {
         showToast(
           "Your account has been blocked. Please contact support.",
           "error"
         );
-      } else if (error.message === "Invalid user role information") {
+      } else if (errorMessage === "Invalid user role information") {
         showToast(
           "Unable to load your account permissions. Please contact support.",
           "error"
@@ -236,16 +236,13 @@ export default function Login() {
   return (
     <div className="relative min-h-screen flex flex-col justify-between bg-[#060709] text-white selection:bg-[#ff3b30] selection:text-white font-sans overflow-x-hidden">
       {/* ================= FULL-PAGE AUTOMOTIVE BACKGROUND & OVERLAYS ================= */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat pointer-events-none z-0"
-        style={{
-          backgroundImage: `url(${loginMedia?.url ?? "/asset/loginpage.jpg"
-            })`,
+      <AuthPromotionalBackground
+        media={loginMedia}
+        onMediaError={() => {
+          void handleMediaLoadError("login-hero-background");
         }}
+        overlayVariant="login"
       />
-      {/* Layered cinematic overlays: dark scrim + vignette + radial spotlight */}
-      <div className="fixed inset-0 bg-gradient-to-r from-[#060709]/95 via-[#060709]/85 to-[#060709]/95 lg:from-[#060709]/90 lg:via-[#060709]/70 lg:to-[#060709]/95 pointer-events-none z-0" />
-      <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_35%,rgba(255,59,48,0.12),transparent_50%)] pointer-events-none z-0" />
 
       {/* ================= TOP NAVIGATION / BRAND HEADER ================= */}
       <header className="relative z-10 w-full px-6 sm:px-10 lg:px-16 pt-8 pb-4">

@@ -8,6 +8,7 @@ import { MechanicCategory } from "../../domain/User/entities/MechanicCategory.js
 import { User } from "../../domain/User/entities/User.js";
 import { calculateDistanceKm } from "../../shared/utils/haversine.js";
 import { getEmergencyLocationFreshnessMinutes } from "../constants/emergencyConfig.js";
+import { MechanicOperationalEligibilityService } from "./MechanicOperationalEligibilityService.js";
 import { MechanicServiceCompatibility } from "./MechanicServiceCompatibility.js";
 
 const CATEGORY_KEYWORDS: Record<EmergencyIssueCategory, string[]> = {
@@ -158,6 +159,19 @@ export class EmergencyEligibilityService {
 
         if (!application || application.status !== "approved") {
             return { eligible: false, reason: "Mechanic application is not approved" };
+        }
+
+        const operationalState = MechanicOperationalEligibilityService.evaluate(
+            application,
+            now
+        );
+        if (!operationalState.eligibleForNewWork) {
+            return {
+                eligible: false,
+                reason:
+                    operationalState.reasonMessage ??
+                    "Mechanic is operationally restricted from receiving new emergency jobs",
+            };
         }
 
         if (hasIncompatibleActiveJob) {

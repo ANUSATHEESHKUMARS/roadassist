@@ -3,26 +3,39 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import type { FinalCTAData } from "@/types/landing";
 import { DynamicMedia } from "./DynamicMedia";
-import type { MediaResponseData } from "@/types/media";
+import type { PublicMediaResponseData } from "@/types/media";
 
 interface FinalCTAProps {
-  data: FinalCTAData
-  media?:MediaResponseData
+  data: FinalCTAData;
+  media?: PublicMediaResponseData;
+  onMediaError?: () => void;
 }
 
-export const FinalCTASection: React.FC<FinalCTAProps> = ({ data, media: _media }) => {
+export const FinalCTASection: React.FC<FinalCTAProps> = ({
+  data,
+  media,
+  onMediaError,
+}) => {
   return (
     <section className="relative py-28 overflow-hidden border-t border-border">
       {/* Background Media */}
       <div className="absolute inset-0 z-0">
-        <DynamicMedia
-          type={data.mediaType}
-          src={data.mediaUrl}
-          poster={data.posterUrl}
-          alt="Final CTA background"
-          className="w-full h-full object-cover brightness-[0.25]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background" />
+        {media ? (
+          <DynamicMedia
+            type={media.mediaType}
+            src={media.url}
+            mimeType={media.mimeType}
+            alt={media.altText ?? ""}
+            onMediaError={onMediaError}
+            className="w-full h-full object-cover brightness-[0.28]"
+            fallback={
+              <div className="w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(255,59,48,0.12),transparent_60%),linear-gradient(180deg,#0d0e12_0%,#060709_100%)]" />
+            }
+          />
+        ) : (
+          <div className="w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(255,59,48,0.12),transparent_60%),linear-gradient(180deg,#0d0e12_0%,#060709_100%)]" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-transparent to-background pointer-events-none" />
       </div>
 
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">

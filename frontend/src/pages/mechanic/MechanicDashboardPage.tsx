@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ElementType } from "react";
 import type { EmergencyRequestDetail } from "@/types/emergencyRequest";
 import { mechanicEmergencyService } from "@/services/mechanic/mechanicEmergencyService";
+import { complaintService } from "@/services/complaint/complaintService";
+import type { MechanicDisciplinaryStatus } from "@/types/complaint";
+import { MechanicDisciplinaryBanner } from "@/components/mechanic/MechanicDisciplinaryBanner";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 
 import {socket} from "@/services/socket/socket"
@@ -64,6 +67,12 @@ export default function MechanicDashboardPage() {
     const [isOnline, setIsOnline] = useState(false);
     const [locationFresh, setLocationFresh] = useState(false);
     const [availabilityLoading, setAvailabilityLoading] = useState(false);
+    const [disciplinaryStatus, setDisciplinaryStatus] =
+        useState<MechanicDisciplinaryStatus | null>(null);
+
+    const isOperationallyRestricted =
+        disciplinaryStatus?.effectiveOperationalStatus === "suspended" ||
+        disciplinaryStatus?.effectiveOperationalStatus === "banned";
 
     // ── Location ──────────────────────────────────────────────────
     const [locationEnabled, setLocationEnabled] = useState(false);
@@ -176,8 +185,27 @@ export default function MechanicDashboardPage() {
 
         void restoreAvailability();
 
+        const loadDisciplinaryStatus = async () => {
+            try {
+                const status =
+                    await complaintService.getMechanicDisciplinaryStatus();
+                if (active) {
+                    setDisciplinaryStatus(status);
+                }
+            } catch {
+                // Non-fatal on initial load
+            }
+        };
+        void loadDisciplinaryStatus();
+
+        const handleComplaintSocket = () => {
+            void loadDisciplinaryStatus();
+        };
+        socket.on("mechanic_complaint_updated", handleComplaintSocket);
+
         return () => {
             active = false;
+            socket.off("mechanic_complaint_updated", handleComplaintSocket);
         };
     }, []);
 
@@ -265,6 +293,14 @@ export default function MechanicDashboardPage() {
             } finally {
                 setAvailabilityLoading(false);
             }
+            return;
+        }
+
+        if (isOperationallyRestricted) {
+            showToast(
+                "You cannot activate availability while your mechanic services are suspended or banned.",
+                "error"
+            );
             return;
         }
 
@@ -469,6 +505,10 @@ export default function MechanicDashboardPage() {
                             </div>
                         </div>
 
+                        <MechanicDisciplinaryBanner
+                            status={disciplinaryStatus}
+                        />
+
                         {/* Availability and Location */}
                         <Card className="border-primary/20">
                             <CardContent className="p-4 sm:p-5">
@@ -523,7 +563,11 @@ export default function MechanicDashboardPage() {
                                             isOnline ? "outline" : "default"
                                         }
                                         className="w-full sm:w-auto"
-                                        disabled={availabilityLoading}
+                                        disabled={
+                                            availabilityLoading ||
+                                            (!isOnline &&
+                                                isOperationallyRestricted)
+                                        }
                                     >
                                         {availabilityLoading ? (
                                             <Loader2 className="mr-2 size-4 animate-spin" />
