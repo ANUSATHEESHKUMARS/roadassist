@@ -186,13 +186,15 @@ export const MechanicServiceLocationPage = () => {
                     workshopLatitude:
                         application.workshopLatitude !== undefined
                             ? String(application.workshopLatitude)
-                            : application.latitude !== undefined
+                            : application.serviceModel === "workshop" &&
+                                application.latitude !== undefined
                               ? String(application.latitude)
                               : "",
                     workshopLongitude:
                         application.workshopLongitude !== undefined
                             ? String(application.workshopLongitude)
-                            : application.longitude !== undefined
+                            : application.serviceModel === "workshop" &&
+                                application.longitude !== undefined
                               ? String(application.longitude)
                               : "",
                     workshopLocationSource: application.workshopLocationSource,
@@ -529,13 +531,15 @@ export const MechanicServiceLocationPage = () => {
                 workshopLatitude:
                     updatedApplication.workshopLatitude !== undefined
                         ? String(updatedApplication.workshopLatitude)
-                        : updatedApplication.latitude !== undefined
+                        : updatedApplication.serviceModel === "workshop" &&
+                            updatedApplication.latitude !== undefined
                           ? String(updatedApplication.latitude)
                           : "",
                 workshopLongitude:
                     updatedApplication.workshopLongitude !== undefined
                         ? String(updatedApplication.workshopLongitude)
-                        : updatedApplication.longitude !== undefined
+                        : updatedApplication.serviceModel === "workshop" &&
+                            updatedApplication.longitude !== undefined
                           ? String(updatedApplication.longitude)
                           : "",
                 workshopLocationSource:

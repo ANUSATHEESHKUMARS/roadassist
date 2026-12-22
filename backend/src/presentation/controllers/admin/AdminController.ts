@@ -35,13 +35,31 @@ export class AdminController implements IAdminUserController {
       const search = typeof req.query.search === "string" ? req.query.search : undefined
       const page = typeof req.query.page === "string" ? Number(req.query.page) : 1
       const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : 10
-      const result = await this.getUserUseCase.execute(search,
+      const rawStatus = typeof req.query.status === "string" ? req.query.status.trim() : undefined
+      const rawProvider = typeof req.query.authProvider === "string" ? req.query.authProvider.trim() : undefined
+
+      const status =
+         rawStatus === "active" || rawStatus === "blocked"
+            ? rawStatus
+            : undefined
+      const authProvider =
+         rawProvider === "LOCAL" || rawProvider === "GOOGLE"
+            ? rawProvider
+            : undefined
+
+      const result = await this.getUserUseCase.execute(
+         search,
          page,
-         limit
+         limit,
+         {
+            ...(status ? { status } : {}),
+            ...(authProvider ? { authProvider } : {}),
+         }
       );
       res.status(HttpStatusCode.OK).json({
          success: true,
          data: result.users,
+         stats: result.stats,
          pagination: result.pagination
       })
    }

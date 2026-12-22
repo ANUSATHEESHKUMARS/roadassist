@@ -1,163 +1,297 @@
-import React, { useEffect, useState } from "react";
-import type { AdminUser, UserStats } from "@/types/admin/user";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  AdminUser,
+  AuthProvider,
+  UserStats,
+  UserStatus,
+} from "@/types/admin/user";
+import { getApiErrorMessage } from "@/api/apiError";
+import ConfirmActionModal from "@/components/admin/layout/ConfirmActionModal";
 import { UserManagementHeader } from "@/components/admin/user/UserMangementHeader";
 import { UserStatsCards } from "@/components/admin/user/UserStatsCards";
 import { UserSearchAndFilters } from "@/components/admin/user/UserSearchAndFilters";
 import { UserTable } from "@/components/admin/user/UserTable";
 import { UserPagination } from "@/components/admin/user/UserPagination";
-import { getAdminUser } from "@/services/admin/adminUserService";
-import { blockAdminUser, unblockAdminuser } from "@/services/admin/adminUserService";
+import { Button } from "@/components/ui/button";
+import {
+  blockAdminUser,
+  getAdminUser,
+  unblockAdminuser,
+} from "@/services/admin/adminUserService";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 
+interface PendingStatusAction {
+  user: AdminUser;
+  action: "block" | "unblock";
+}
+
+const DEFAULT_STATS: UserStats = {
+  totalUsers: 0,
+  activeUsers: 0,
+  blockedUsers: 0,
+};
 
 export default function AdminUserPage() {
-  const [users, setUsers] = useState<AdminUser[]>([])
-  const [isloading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
-  const [totalpage, setTotalPage] = useState(1)
-  const [totalRecords, setTotalRecords] = useState(0)
-  const [pageSize, setPageSize] = useState(10)
-  const {showToast} = useToast()
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [stats, setStats] = useState<UserStats>(DEFAULT_STATS);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | UserStatus>("all");
+  const [providerFilter, setProviderFilter] = useState<"all" | AuthProvider>(
+    "all"
+  );
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPage, setTotalPage] = useState(0);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [pendingAction, setPendingAction] =
+    useState<PendingStatusAction | null>(null);
+  const [isMutatingStatus, setIsMutatingStatus] = useState(false);
 
-  const fetchUsers = async (
-    searchValue: string = search,
-    page: number = currentPage,
-    limit: number = pageSize
-  ) => {
+  const latestRequestIdRef = useRef(0);
+  const { showToast } = useToast();
+
+  const fetchUsers = useCallback(
+    async (
+      searchValue: string,
+      page: number,
+      limit: number,
+      statusValue: "all" | UserStatus,
+      providerValue: "all" | AuthProvider
+    ) => {
+      const requestId = ++latestRequestIdRef.current;
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const response = await getAdminUser({
+          search: searchValue,
+          page,
+          limit,
+          ...(statusValue !== "all" ? { status: statusValue } : {}),
+          ...(providerValue !== "all"
+            ? { authProvider: providerValue }
+            : {}),
+        });
+
+        if (requestId !== latestRequestIdRef.current) return;
+
+        setUsers(response.data);
+        setStats(response.stats ?? DEFAULT_STATS);
+        setCurrentPage(response.pagination.currentPage);
+        setTotalPage(response.pagination.totalPage);
+        setTotalRecords(response.pagination.totalRecords);
+        setPageSize(response.pagination.pageSize);
+      } catch (err) {
+        if (requestId !== latestRequestIdRef.current) return;
+        setError(getApiErrorMessage(err) || "Failed to load customers");
+      } finally {
+        if (requestId === latestRequestIdRef.current) {
+          setIsLoading(false);
+        }
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const requestId = ++latestRequestIdRef.current;
+
+    const loadInitialUsers = async () => {
+      try {
+        const response = await getAdminUser({ page: 1, limit: 10 });
+        if (!cancelled && requestId === latestRequestIdRef.current) {
+          setUsers(response.data);
+          setStats(response.stats ?? DEFAULT_STATS);
+          setCurrentPage(response.pagination.currentPage);
+          setTotalPage(response.pagination.totalPage);
+          setTotalRecords(response.pagination.totalRecords);
+          setPageSize(response.pagination.pageSize);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled && requestId === latestRequestIdRef.current) {
+          setError(getApiErrorMessage(err) || "Failed to load customers");
+        }
+      } finally {
+        if (!cancelled && requestId === latestRequestIdRef.current) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadInitialUsers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleConfirmStatusAction = async () => {
+    if (!pendingAction || isMutatingStatus) return;
+
+    const { user, action } = pendingAction;
     try {
-      setIsLoading(true);
-      setError(null);
+      setIsMutatingStatus(true);
+      const response =
+        action === "block"
+          ? await blockAdminUser(user.userId)
+          : await unblockAdminuser(user.userId);
 
-      const response = await getAdminUser(
-        searchValue,
-        page,
-        limit
+      showToast(
+        response.message ||
+          (action === "block"
+            ? "Customer blocked successfully"
+            : "Customer unblocked successfully"),
+        "success"
       );
+      setPendingAction(null);
 
-      setUsers(response.data);
-
-      setCurrentPage(response.pagination.currentPage);
-      setTotalPage(response.pagination.totalPage);
-      setTotalRecords(response.pagination.totalRecords);
-      setPageSize(response.pagination.pageSize);
-
-    } catch (error) {
-      console.log("failed to fetch admin users:", error);
-      setError("Failed to load users");
+      await fetchUsers(
+        search,
+        currentPage,
+        pageSize,
+        statusFilter,
+        providerFilter
+      );
+    } catch (err) {
+      showToast(
+        getApiErrorMessage(err) ||
+          (action === "block"
+            ? "Failed to block customer"
+            : "Failed to unblock customer"),
+        "error"
+      );
     } finally {
-      setIsLoading(false);
+      setIsMutatingStatus(false);
     }
   };
-const handleBlock = async (userId: string) => {
-  try {
-    const response = await blockAdminUser(userId);
-
-    showToast(
-      response.message || "User blocked successfully",
-      "success"
-    );
-
-    await fetchUsers(search, currentPage, pageSize);
-  } catch (error) {
-    console.error("Failed to block user:", error);
-
-    showToast("Failed to block user", "error");
-  }
-};
-
-
-const handleUnblock = async (userId: string) => {
-  try {
-    const response = await unblockAdminuser(userId);
-
-    showToast(
-      response.message || "User unblocked successfully",
-      "success"
-    );
-
-    await fetchUsers(search, currentPage, pageSize);
-  } catch (error) {
-    console.error("Failed to unblock user:", error);
-
-    showToast("Failed to unblock user", "error");
-  }
-};
 
   const handlePageChange = (page: number) => {
-  fetchUsers(search, page, pageSize);
-};
+    void fetchUsers(search, page, pageSize, statusFilter, providerFilter);
+  };
 
-const handleSearch = (value: string) => {
-  setSearch(value);
-  setCurrentPage(1);
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+    void fetchUsers(value, 1, pageSize, statusFilter, providerFilter);
+  };
 
-  fetchUsers(value, 1, pageSize);
-};
+  const handleStatusChange = (status: "all" | UserStatus) => {
+    setStatusFilter(status);
+    setCurrentPage(1);
+    void fetchUsers(search, 1, pageSize, status, providerFilter);
+  };
 
-const handlePageSizeChange = (size: number) => {
-  setPageSize(size);
-  setCurrentPage(1);
+  const handleProviderChange = (provider: "all" | AuthProvider) => {
+    setProviderFilter(provider);
+    setCurrentPage(1);
+    void fetchUsers(search, 1, pageSize, statusFilter, provider);
+  };
 
-  fetchUsers(search, 1, size);
-};
-  useEffect(() => {
+  const handleResetFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setProviderFilter("all");
+    setCurrentPage(1);
+    void fetchUsers("", 1, pageSize, "all", "all");
+  };
 
-    fetchUsers()
-  }, [])
+  const handleRefresh = () => {
+    void fetchUsers(search, currentPage, pageSize, statusFilter, providerFilter);
+  };
 
-  const stats: UserStats = {
-    totalUsers: users.length,
-    activeUsers: users.filter(user => user.status == "active").length,
-    blockedUsers: users.filter(user => user.status == "blocked").length,
-    adminUsers: users.filter(user => user.role == "admin").length
-  }
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1);
+    void fetchUsers(search, 1, size, statusFilter, providerFilter);
+  };
 
   if (error) {
     return (
       <div className="space-y-6">
-
         <UserManagementHeader />
 
-        <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-6">
-          <p className="text-sm text-destructive">
-            {error}
-          </p>
+        <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm text-destructive">{error}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+          >
+            Try Again
+          </Button>
         </div>
-
       </div>
     );
   }
 
-
   return (
     <div className="space-y-6">
-
-      {/* Header */}
       <UserManagementHeader />
 
-      {/* Real Statistics */}
       <UserStatsCards stats={stats} />
 
-      {/* Search / Filters */}
-     <UserSearchAndFilters onSearch={handleSearch} />
+      <UserSearchAndFilters
+        searchQuery={search}
+        statusFilter={statusFilter}
+        providerFilter={providerFilter}
+        isLoading={isLoading}
+        onSearch={handleSearch}
+        onStatusChange={handleStatusChange}
+        onProviderChange={handleProviderChange}
+        onReset={handleResetFilters}
+        onRefresh={handleRefresh}
+      />
 
-<UserTable
-  users={users}
-  isLoading={isloading}
-  onBlock={handleBlock}
-  onUnblock={handleUnblock}
-/>
+      <UserTable
+        users={users}
+        isLoading={isLoading}
+        mutatingUserId={isMutatingStatus ? pendingAction?.user.userId : null}
+        onBlock={(user) => setPendingAction({ user, action: "block" })}
+        onUnblock={(user) => setPendingAction({ user, action: "unblock" })}
+      />
 
-<UserPagination
-  currentPage={currentPage}
-  totalPages={totalpage}
-  totalRecords={totalRecords}
-  pageSize={pageSize}
-  onPageChange={handlePageChange}
-  onPageSizeChange={handlePageSizeChange}
-/>
+      <UserPagination
+        currentPage={currentPage}
+        totalPages={totalPage}
+        totalRecords={totalRecords}
+        pageSize={pageSize}
+        disabled={isLoading}
+        itemLabel="customers"
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+      />
+
+      {pendingAction && (
+        <ConfirmActionModal
+          title={
+            pendingAction.action === "block"
+              ? "Block Customer Account"
+              : "Unblock Customer Account"
+          }
+          message={
+            pendingAction.action === "block"
+              ? `Are you sure you want to block ${pendingAction.user.fullName} (${pendingAction.user.email})? They will be prevented from accessing customer services.`
+              : `Are you sure you want to unblock ${pendingAction.user.fullName} (${pendingAction.user.email}) and restore platform access?`
+          }
+          confirmLabel={
+            pendingAction.action === "block"
+              ? "Block Account"
+              : "Unblock Account"
+          }
+          loading={isMutatingStatus}
+          onConfirm={() => void handleConfirmStatusAction()}
+          onCancel={() => {
+            if (!isMutatingStatus) {
+              setPendingAction(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

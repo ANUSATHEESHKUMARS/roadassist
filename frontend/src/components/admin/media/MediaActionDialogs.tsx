@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2, UploadCloud } from "lucide-react";
 import {
     Dialog,
@@ -112,27 +112,46 @@ export const MediaEditDialog: React.FC<EditMediaDialogProps> = ({
     onClose,
     onSave,
 }) => {
-    const [slotKey, setSlotKey] = useState<MediaSlotKey | "">("");
-    const [altText, setAltText] = useState("");
+    return (
+        <Dialog open={Boolean(media)} onOpenChange={(open) => !open && !isSaving && onClose()}>
+            {media && (
+                <MediaEditDialogContent
+                    key={media.id}
+                    media={media}
+                    isSaving={isSaving}
+                    onClose={onClose}
+                    onSave={onSave}
+                />
+            )}
+        </Dialog>
+    );
+};
+
+interface MediaEditDialogContentProps {
+    media: MediaResponseData;
+    isSaving: boolean;
+    onClose: () => void;
+    onSave: (id: string, payload: UpdateMediaMetadataPayload) => Promise<void>;
+}
+
+const MediaEditDialogContent: React.FC<MediaEditDialogContentProps> = ({
+    media,
+    isSaving,
+    onClose,
+    onSave,
+}) => {
+    const [slotKey, setSlotKey] = useState<MediaSlotKey | "">(
+        media.slotKey ?? ""
+    );
+    const [altText, setAltText] = useState(media.altText ?? "");
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (media) {
-            setSlotKey(media.slotKey ?? "");
-            setAltText(media.altText ?? "");
-            setError(null);
-        }
-    }, [media]);
-
-    const compatiblePlacements = media
-        ? MEDIA_PLACEMENTS.filter((placement) =>
-              placement.allowedMediaTypes.includes(media.mediaType)
-          )
-        : MEDIA_PLACEMENTS;
+    const compatiblePlacements = MEDIA_PLACEMENTS.filter((placement) =>
+        placement.allowedMediaTypes.includes(media.mediaType)
+    );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!media) return;
 
         if (!slotKey) {
             setError("Please select a valid placement for this media item.");
@@ -152,17 +171,16 @@ export const MediaEditDialog: React.FC<EditMediaDialogProps> = ({
     };
 
     return (
-        <Dialog open={Boolean(media)} onOpenChange={(open) => !open && !isSaving && onClose()}>
-            <DialogContent className="sm:max-w-lg bg-card border-border text-foreground">
+        <DialogContent className="sm:max-w-lg bg-card border-border text-foreground">
                 <DialogHeader>
                     <DialogTitle className="text-base font-semibold">
-                        {media?.legacyUnassigned
+                        {media.legacyUnassigned
                             ? "Assign Placement & Edit Metadata"
                             : "Edit Media Metadata"}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-muted-foreground">
                         Update the placement or accessible alternative text for{" "}
-                        {media?.originalName}.
+                        {media.originalName}.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -233,7 +251,6 @@ export const MediaEditDialog: React.FC<EditMediaDialogProps> = ({
                     </DialogFooter>
                 </form>
             </DialogContent>
-        </Dialog>
     );
 };
 
@@ -257,53 +274,97 @@ export const MediaReplaceDialog: React.FC<ReplaceMediaDialogProps> = ({
     onClose,
     onReplace,
 }) => {
+    return (
+        <Dialog
+            open={Boolean(media)}
+            onOpenChange={(open) => !open && !isReplacing && onClose()}
+        >
+            {media && (
+                <MediaReplaceDialogContent
+                    key={media.id}
+                    media={media}
+                    isReplacing={isReplacing}
+                    uploadProgress={uploadProgress}
+                    onClose={onClose}
+                    onReplace={onReplace}
+                />
+            )}
+        </Dialog>
+    );
+};
+
+interface MediaReplaceDialogContentProps {
+    media: MediaResponseData;
+    isReplacing: boolean;
+    uploadProgress: number;
+    onClose: () => void;
+    onReplace: (
+        id: string,
+        file: File,
+        altText: string,
+        slotKey?: MediaSlotKey
+    ) => Promise<void>;
+}
+
+const MediaReplaceDialogContent: React.FC<MediaReplaceDialogContentProps> = ({
+    media,
+    isReplacing,
+    uploadProgress,
+    onClose,
+    onReplace,
+}) => {
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [altText, setAltText] = useState("");
-    const [slotKey, setSlotKey] = useState<MediaSlotKey | "">("");
+    const [altText, setAltText] = useState(media.altText ?? "");
+    const [slotKey, setSlotKey] = useState<MediaSlotKey | "">(
+        media.slotKey ?? ""
+    );
     const [error, setError] = useState<string | null>(null);
+    const previewUrlRef = useRef<string | null>(null);
 
     useEffect(() => {
-        if (media) {
-            setSelectedFile(null);
-            setAltText(media.altText ?? "");
-            setSlotKey(media.slotKey ?? "");
-            setError(null);
-        }
-    }, [media]);
-
-    useEffect(() => {
-        if (!selectedFile) {
-            setPreviewUrl(null);
-            return;
-        }
-        const url = URL.createObjectURL(selectedFile);
-        setPreviewUrl(url);
         return () => {
-            URL.revokeObjectURL(url);
+            if (previewUrlRef.current) {
+                URL.revokeObjectURL(previewUrlRef.current);
+                previewUrlRef.current = null;
+            }
         };
-    }, [selectedFile]);
+    }, []);
 
-    const placement = getMediaPlacement(slotKey || media?.slotKey);
+    const updateSelectedFile = (nextFile: File | null) => {
+        if (previewUrlRef.current) {
+            URL.revokeObjectURL(previewUrlRef.current);
+            previewUrlRef.current = null;
+        }
+        if (nextFile) {
+            const nextUrl = URL.createObjectURL(nextFile);
+            previewUrlRef.current = nextUrl;
+            setPreviewUrl(nextUrl);
+        } else {
+            setPreviewUrl(null);
+        }
+        setSelectedFile(nextFile);
+    };
+
+    const placement = getMediaPlacement(slotKey || media.slotKey);
 
     const handleFileSelect = (file: File | null) => {
         setError(null);
         if (!file) {
-            setSelectedFile(null);
+            updateSelectedFile(null);
             return;
         }
         const validationMessage = validatePublicMediaClientFile(file, placement);
         if (validationMessage) {
             setError(validationMessage);
-            setSelectedFile(null);
+            updateSelectedFile(null);
             return;
         }
-        setSelectedFile(file);
+        updateSelectedFile(file);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!media) return;
 
         if (!slotKey) {
             setError("Assign a valid placement before replacing this media file.");
@@ -329,11 +390,7 @@ export const MediaReplaceDialog: React.FC<ReplaceMediaDialogProps> = ({
     };
 
     return (
-        <Dialog
-            open={Boolean(media)}
-            onOpenChange={(open) => !open && !isReplacing && onClose()}
-        >
-            <DialogContent className="sm:max-w-lg bg-card border-border text-foreground">
+        <DialogContent className="sm:max-w-lg bg-card border-border text-foreground">
                 <DialogHeader>
                     <DialogTitle className="text-base font-semibold">
                         Replace Media File
@@ -346,7 +403,7 @@ export const MediaReplaceDialog: React.FC<ReplaceMediaDialogProps> = ({
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    {!media?.slotKey && (
+                    {!media.slotKey && (
                         <div className="space-y-1.5">
                             <Label htmlFor="replace-slot-select" className="text-xs">
                                 Target Placement
@@ -357,7 +414,7 @@ export const MediaReplaceDialog: React.FC<ReplaceMediaDialogProps> = ({
                                 disabled={isReplacing}
                                 onChange={(e) => {
                                     setSlotKey(e.target.value as MediaSlotKey);
-                                    setSelectedFile(null);
+                                    updateSelectedFile(null);
                                     setError(null);
                                 }}
                                 className="h-10 w-full rounded-lg border border-border bg-input px-3 text-xs text-foreground"
@@ -472,7 +529,6 @@ export const MediaReplaceDialog: React.FC<ReplaceMediaDialogProps> = ({
                     </DialogFooter>
                 </form>
             </DialogContent>
-        </Dialog>
     );
 };
 

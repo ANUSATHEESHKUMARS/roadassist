@@ -112,6 +112,7 @@ export class SaveMechanicDraftUseCase
                 }));
 
 
+            const now = new Date();
             const application = new MechanicApplication({
 
                 userId,
@@ -125,9 +126,12 @@ export class SaveMechanicDraftUseCase
                 serviceOffered: dto.serviceOffered ?? [],
 
                 documents: (dto.documents ?? []).map((doc) => ({
-                    ...doc,
-                    verificationStatus: doc.verificationStatus ?? "pending",
-                    uploadedAt: doc.uploadedAt ?? new Date(),
+                    documentType: doc.documentType.trim(),
+                    fileKey: doc.fileKey.trim(),
+                    originalName: doc.originalName.trim(),
+                    mimeType: doc.mimeType.trim(),
+                    verificationStatus: "pending",
+                    uploadedAt: now,
                 })),
 
                 ...(normalizedProfilePhotoKey !== undefined && {
@@ -399,12 +403,20 @@ export class SaveMechanicDraftUseCase
     ): MechanicApplication["documents"] {
         const now = new Date();
         return incomingDocs.map((doc) => {
+            const documentType = doc.documentType.trim();
+            const fileKey = doc.fileKey.trim();
+            const originalName = doc.originalName.trim();
+            const mimeType = doc.mimeType.trim();
+
             const existing = existingDocs.find(
-                (item) => item.documentType === doc.documentType
+                (item) => item.documentType === documentType
             );
-            if (existing && existing.fileKey === doc.fileKey) {
+            if (existing && existing.fileKey === fileKey) {
                 return {
-                    ...doc,
+                    documentType: existing.documentType,
+                    fileKey: existing.fileKey,
+                    originalName,
+                    mimeType,
                     verificationStatus: existing.verificationStatus,
                     ...(existing.rejectionReason !== undefined && {
                         rejectionReason: existing.rejectionReason,
@@ -419,9 +431,12 @@ export class SaveMechanicDraftUseCase
                 };
             }
             return {
-                ...doc,
+                documentType,
+                fileKey,
+                originalName,
+                mimeType,
                 verificationStatus: "pending",
-                uploadedAt: doc.uploadedAt ?? now,
+                uploadedAt: now,
             };
         });
     }

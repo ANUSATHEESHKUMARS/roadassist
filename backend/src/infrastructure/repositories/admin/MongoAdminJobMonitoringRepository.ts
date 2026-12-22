@@ -203,8 +203,8 @@ export class MongoAdminJobMonitoringRepository
             scheduledPaymentFilter
         );
 
-        let pagedEntries: UnifiedPagedEntry[] = [];
-        let total = 0;
+        let pagedEntries: UnifiedPagedEntry[];
+        let total: number;
 
         if (criteria.jobType === "emergency") {
             const sortSpec: Record<string, 1 | -1> =

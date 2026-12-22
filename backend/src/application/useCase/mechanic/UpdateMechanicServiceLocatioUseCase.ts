@@ -7,14 +7,15 @@ import { IUpdateMechanicServiceLocationUseCase } from "../../../domain/repositor
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
+import {
+    isValidLatitude,
+    isValidLongitude,
+    parseStrictCoordinate,
+} from "../../../shared/utils/coordinates.js";
 import { UpdateMechanicServiceLocationDto } from "../../dtos/mechanic/UpdateMechanicservicelocationDto.js";
 
 function parseFiniteNumber(value: unknown): number | undefined {
-    if (value === undefined || value === null || value === "") {
-        return undefined;
-    }
-    const parsed = typeof value === "number" ? value : Number(value);
-    return Number.isFinite(parsed) ? parsed : NaN;
+    return parseStrictCoordinate(value, { allowNumericString: true });
 }
 
 export class UpdateMechanicServiceLocationUseCase
@@ -99,14 +100,7 @@ export class UpdateMechanicServiceLocationUseCase
                 );
             }
 
-            if (
-                !Number.isFinite(parsedLatitude) ||
-                parsedLatitude < -90 ||
-                parsedLatitude > 90 ||
-                !Number.isFinite(parsedLongitude) ||
-                parsedLongitude < -180 ||
-                parsedLongitude > 180
-            ) {
+            if (!isValidLatitude(parsedLatitude) || !isValidLongitude(parsedLongitude)) {
                 throw new BadRequest(
                     "Invalid service coordinates",
                     "INVALID_SERVICE_COORDINATES"
@@ -127,16 +121,7 @@ export class UpdateMechanicServiceLocationUseCase
         } else {
             // Workshop-only mechanics: validate optional coordinates/radius if provided
             if (parsedLatitude !== undefined || parsedLongitude !== undefined) {
-                if (
-                    parsedLatitude === undefined ||
-                    parsedLongitude === undefined ||
-                    !Number.isFinite(parsedLatitude) ||
-                    parsedLatitude < -90 ||
-                    parsedLatitude > 90 ||
-                    !Number.isFinite(parsedLongitude) ||
-                    parsedLongitude < -180 ||
-                    parsedLongitude > 180
-                ) {
+                if (!isValidLatitude(parsedLatitude) || !isValidLongitude(parsedLongitude)) {
                     throw new BadRequest(
                         "Invalid workshop coordinates",
                         "INVALID_SERVICE_COORDINATES"
@@ -177,14 +162,8 @@ export class UpdateMechanicServiceLocationUseCase
                 parsedWorkshopLongitude !== undefined
             ) {
                 if (
-                    parsedWorkshopLatitude === undefined ||
-                    parsedWorkshopLongitude === undefined ||
-                    !Number.isFinite(parsedWorkshopLatitude) ||
-                    parsedWorkshopLatitude < -90 ||
-                    parsedWorkshopLatitude > 90 ||
-                    !Number.isFinite(parsedWorkshopLongitude) ||
-                    parsedWorkshopLongitude < -180 ||
-                    parsedWorkshopLongitude > 180
+                    !isValidLatitude(parsedWorkshopLatitude) ||
+                    !isValidLongitude(parsedWorkshopLongitude)
                 ) {
                     throw new BadRequest(
                         "Invalid workshop coordinates",

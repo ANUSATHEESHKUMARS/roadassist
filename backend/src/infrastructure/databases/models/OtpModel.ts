@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Types } from "mongoose";
+import mongoose, { Schema, Document } from "mongoose";
 
 //mongoose ur using to crate the model 
 //Schema is used tocreate the struture and rule of mongodb document

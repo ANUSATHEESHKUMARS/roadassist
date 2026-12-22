@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { UploadCloud, FileText, CheckCircle2, Trash2 } from "lucide-react";
+import { validateVehicleDocumentFile } from "@/utils/vehicleValidation";
 
 interface VehicleDocumentUploadProps {
   label: string;
@@ -15,17 +16,29 @@ export const VehicleDocumentUpload: React.FC<VehicleDocumentUploadProps> = ({
   disabled = false,
 }) => {
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0] || null;
-    if (selected) {
-      setFile(selected);
-      onChange(selected);
+    e.target.value = "";
+    if (!selected) {
+      return;
     }
+
+    const validationError = validateVehicleDocumentFile(selected, label);
+    if (validationError) {
+      setFileError(validationError);
+      return;
+    }
+
+    setFileError(null);
+    setFile(selected);
+    onChange(selected);
   };
 
   const handleClear = () => {
+    setFileError(null);
     setFile(null);
     onChange(null);
     if (inputRef.current) inputRef.current.value = "";
@@ -88,6 +101,12 @@ export const VehicleDocumentUpload: React.FC<VehicleDocumentUploadProps> = ({
         disabled={disabled}
         onChange={handleFile}
       />
+
+      {fileError && (
+        <p className="text-xs text-destructive" role="alert">
+          {fileError}
+        </p>
+      )}
     </div>
   );
 };

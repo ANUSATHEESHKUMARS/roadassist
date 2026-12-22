@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
     Calendar as CalendarIcon,
     CheckCircle2,
@@ -126,24 +126,47 @@ export const ScheduleCalendar: React.FC<ScheduleCalendarProps> = ({
         afternoonEndTime: resolvedSelected.afternoonEndTime,
     });
 
-    const [editor, setEditor] = useState<DateEditorState>(
-        createEditorStateFromResolved
-    );
-
-    useEffect(() => {
-        setEditor(createEditorStateFromResolved());
-        // Sync editor whenever selected date or saved overrides/weekly timings change
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
+    const resolvedEditor = createEditorStateFromResolved();
+    const editorSyncKey = JSON.stringify({
         selectedDateKey,
         dateAvailability,
-        schedule.morningStartTime,
-        schedule.morningEndTime,
-        schedule.afternoonStartTime,
-        schedule.afternoonEndTime,
-        schedule.isActive,
-        schedule.weeklyAvailability,
-    ]);
+        morningStartTime: schedule.morningStartTime,
+        morningEndTime: schedule.morningEndTime,
+        afternoonStartTime: schedule.afternoonStartTime,
+        afternoonEndTime: schedule.afternoonEndTime,
+        isActive: schedule.isActive,
+        weeklyAvailability: schedule.weeklyAvailability,
+    });
+
+    const [editorState, setEditorState] = useState<{
+        syncKey: string;
+        value: DateEditorState;
+    }>(() => ({
+        syncKey: editorSyncKey,
+        value: resolvedEditor,
+    }));
+
+    const editor =
+        editorState.syncKey === editorSyncKey
+            ? editorState.value
+            : resolvedEditor;
+
+    const setEditor = (
+        updater:
+            | DateEditorState
+            | ((prev: DateEditorState) => DateEditorState)
+    ) => {
+        setEditorState((prev) => {
+            const current =
+                prev.syncKey === editorSyncKey ? prev.value : resolvedEditor;
+            const nextValue =
+                typeof updater === "function" ? updater(current) : updater;
+            return {
+                syncKey: editorSyncKey,
+                value: nextValue,
+            };
+        });
+    };
 
     const navigateMonth = (delta: number) => {
         const nextUtc = new Date(Date.UTC(viewYear, viewMonthIndex0 + delta, 1));

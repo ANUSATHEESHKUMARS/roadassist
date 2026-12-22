@@ -10,21 +10,16 @@ import { useToast } from "@/components/ui/toast/ToastProvider";
 import {socket} from "@/services/socket/socket"
 import {
     Activity,
-    Bell,
     CalendarDays,
     CheckCircle2,
     Clock3,
     MapPin,
     MapPinned,
     Navigation,
-    Settings,
     ShieldCheck,
-    UserRound,
-    Wrench,
     XCircle,
     BriefcaseBusiness,
     Power,
-    ArrowLeftRight,
     Loader2,
 } from "lucide-react";
 
@@ -35,33 +30,21 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useNavigate, useLocation } from "react-router-dom";
+import {
+    acquireAccurateCurrentLocation,
+    formatApproximateAccuracy,
+    GeolocationAcquisitionError,
+    isValidCoordinatePair,
+    type GeolocationAccuracyQuality,
+} from "@/utils/geolocation";
+import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
-
-type ActivePage = "dashboard" | "service-requests";
 
 export default function MechanicDashboardPage() {
     const navigate = useNavigate();
-    const location = useLocation();
     const { showToast } = useToast();
 
     const user = useAuthStore((state) => state.user);
-    const switchRole = useAuthStore((state) => state.switchRole);
-
-    const canSwitchToUser = user?.roles?.includes("user") ?? false;
-
-    const handleRoleSwitch = () => {
-        if (!canSwitchToUser) return;
-        void switchRole("user");
-        navigate("/user", { replace: true });
-    };
-
-    // Determine active page from URL
-    const activePage: ActivePage = location.pathname.includes(
-        "service-requests"
-    )
-        ? "service-requests"
-        : "dashboard";
 
     // ── Availability ──────────────────────────────────────────────
     const [isOnline, setIsOnline] = useState(false);
@@ -81,21 +64,52 @@ export default function MechanicDashboardPage() {
         longitude: number;
     } | null>(null);
     const [locationLabel, setLocationLabel] = useState("Location not enabled");
+    const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
+    const [locationQuality, setLocationQuality] =
+        useState<GeolocationAccuracyQuality | null>(null);
+    const [locationStatusMessage, setLocationStatusMessage] = useState("");
+    const [locationWarning, setLocationWarning] = useState("");
+    const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
     const [locationLoading, setLocationLoading] = useState(false);
     const [locationError, setLocationError] = useState("");
     const isOnlineRef = useRef(isOnline);
     const locationFreshRef = useRef(locationFresh);
+    const mountedRef = useRef(true);
+    const locationRequestSeqRef = useRef(0);
+    const locationAbortRef = useRef<AbortController | null>(null);
     const confirmedLocationRef = useRef<{
         locationEnabled: boolean;
         locationCoords: { latitude: number; longitude: number } | null;
         locationLabel: string;
         locationFresh: boolean;
+        lastSyncedAt: string | null;
+        locationAccuracy: number | null;
+        locationQuality: GeolocationAccuracyQuality | null;
+        locationWarning: string;
     }>({
         locationEnabled: false,
         locationCoords: null,
         locationLabel: "Location not enabled",
         locationFresh: false,
+        lastSyncedAt: null,
+        locationAccuracy: null,
+        locationQuality: null,
+        locationWarning: "",
     });
+
+    const cancelActiveLocationAcquisition = useCallback(() => {
+        locationRequestSeqRef.current += 1;
+        locationAbortRef.current?.abort();
+        locationAbortRef.current = null;
+    }, []);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            cancelActiveLocationAcquisition();
+        };
+    }, [cancelActiveLocationAcquisition]);
 
     const isLocationExpired = isOnline && !locationFresh;
     const isDiscoverableOnline =
@@ -138,36 +152,47 @@ export default function MechanicDashboardPage() {
                 setIsOnline(state.isAvailable);
                 setLocationFresh(state.locationFresh);
 
+                const restoredLat = state.latitude;
+                const restoredLng = state.longitude;
                 if (
-                    typeof state.latitude === "number" &&
-                    typeof state.longitude === "number" &&
-                    Number.isFinite(state.latitude) &&
-                    Number.isFinite(state.longitude) &&
-                    !(state.latitude === 0 && state.longitude === 0)
+                    typeof restoredLat === "number" &&
+                    typeof restoredLng === "number" &&
+                    isValidCoordinatePair(restoredLat, restoredLng) &&
+                    !(restoredLat === 0 && restoredLng === 0)
                 ) {
                     const coords = {
-                        latitude: state.latitude,
-                        longitude: state.longitude,
+                        latitude: restoredLat,
+                        longitude: restoredLng,
                     };
-                    const label = `${state.latitude.toFixed(4)}, ${state.longitude.toFixed(4)}`;
+                    const label = `${restoredLat.toFixed(4)}, ${restoredLng.toFixed(4)}`;
                     setLocationEnabled(true);
                     setLocationCoords(coords);
                     setLocationLabel(label);
+                    setLastSyncedAt(state.updatedAt ?? null);
                     confirmedLocationRef.current = {
                         locationEnabled: true,
                         locationCoords: coords,
                         locationLabel: label,
                         locationFresh: state.locationFresh,
+                        lastSyncedAt: state.updatedAt ?? null,
+                        locationAccuracy: null,
+                        locationQuality: null,
+                        locationWarning: "",
                     };
                 } else {
                     setLocationEnabled(false);
                     setLocationCoords(null);
                     setLocationLabel("Location not enabled");
+                    setLastSyncedAt(null);
                     confirmedLocationRef.current = {
                         locationEnabled: false,
                         locationCoords: null,
                         locationLabel: "Location not enabled",
                         locationFresh: false,
+                        lastSyncedAt: null,
+                        locationAccuracy: null,
+                        locationQuality: null,
+                        locationWarning: "",
                     };
                 }
 
@@ -273,12 +298,33 @@ export default function MechanicDashboardPage() {
         };
     }, [isDiscoverableOnline, fetchNearby]);
 
+    const restoreConfirmedLocationState = () => {
+        const prev = confirmedLocationRef.current;
+        setLocationEnabled(prev.locationEnabled);
+        setLocationCoords(prev.locationCoords);
+        setLocationLabel(prev.locationLabel);
+        setLocationFresh(prev.locationFresh);
+        setLastSyncedAt(prev.lastSyncedAt);
+        setLocationAccuracy(prev.locationAccuracy);
+        setLocationQuality(prev.locationQuality);
+        setLocationWarning(prev.locationWarning);
+    };
+
     const handleAvailabilityChange = async () => {
+        if (availabilityLoading) {
+            return;
+        }
+
         if (isOnline) {
+            // Cancel any in-flight GPS location acquisition so delayed callbacks cannot re-activate online state
+            cancelActiveLocationAcquisition();
+            setLocationLoading(false);
+            setLocationStatusMessage("");
             setAvailabilityLoading(true);
             try {
                 const updated =
                     await mechanicEmergencyService.updateAvailability(false);
+                if (!mountedRef.current) return;
                 setIsOnline(updated.isAvailable);
                 setLocationFresh(updated.locationFresh);
                 confirmedLocationRef.current = {
@@ -289,9 +335,13 @@ export default function MechanicDashboardPage() {
                 setLocationError("");
                 showToast("You are now offline.", "info");
             } catch {
-                showToast("Failed to go offline.", "error");
+                if (mountedRef.current) {
+                    showToast("Failed to go offline.", "error");
+                }
             } finally {
-                setAvailabilityLoading(false);
+                if (mountedRef.current) {
+                    setAvailabilityLoading(false);
+                }
             }
             return;
         }
@@ -304,174 +354,302 @@ export default function MechanicDashboardPage() {
             return;
         }
 
-        if (!locationEnabled || !locationCoords) {
-            setLocationError(
-                "Enable your location before going online."
-            );
-            return;
-        }
+        // Turning availability ON: always acquire fresh verified current GPS before backend activation
+        cancelActiveLocationAcquisition();
+        const seq = locationRequestSeqRef.current;
+        const controller = new AbortController();
+        locationAbortRef.current = controller;
 
         setAvailabilityLoading(true);
+        setLocationLoading(true);
+        setLocationError("");
+        setLocationWarning("");
+        setLocationStatusMessage("Fetching current location…");
+
         try {
+            const acquired = await acquireAccurateCurrentLocation({
+                signal: controller.signal,
+                onStatusChange: (phase, bestAcc) => {
+                    if (
+                        !mountedRef.current ||
+                        locationRequestSeqRef.current !== seq
+                    ) {
+                        return;
+                    }
+                    setLocationStatusMessage(
+                        phase === "refining" && bestAcc !== undefined
+                            ? `Improving location accuracy (±${Math.round(bestAcc)} m)…`
+                            : "Fetching current location…"
+                    );
+                },
+            });
+
+            if (
+                !mountedRef.current ||
+                locationRequestSeqRef.current !== seq ||
+                controller.signal.aborted
+            ) {
+                return;
+            }
+
+            if (acquired.latitude === 0 && acquired.longitude === 0) {
+                throw new GeolocationAcquisitionError(
+                    "INVALID_COORDINATES",
+                    "Invalid GPS coordinates received (0, 0). Please retry with live GPS enabled."
+                );
+            }
+
             const updated = await mechanicEmergencyService.updateAvailability(
                 true,
-                locationCoords.latitude,
-                locationCoords.longitude
+                acquired.latitude,
+                acquired.longitude
             );
-            setIsOnline(updated.isAvailable);
-            setLocationFresh(updated.locationFresh);
+
             if (
-                typeof updated.latitude === "number" &&
-                typeof updated.longitude === "number" &&
-                Number.isFinite(updated.latitude) &&
-                Number.isFinite(updated.longitude)
+                !mountedRef.current ||
+                locationRequestSeqRef.current !== seq ||
+                controller.signal.aborted
             ) {
-                const confirmedCoords = {
-                    latitude: updated.latitude,
-                    longitude: updated.longitude,
-                };
-                const confirmedLabel = `${updated.latitude.toFixed(4)}, ${updated.longitude.toFixed(4)}`;
-                setLocationEnabled(true);
-                setLocationCoords(confirmedCoords);
-                setLocationLabel(confirmedLabel);
-                confirmedLocationRef.current = {
-                    locationEnabled: true,
-                    locationCoords: confirmedCoords,
-                    locationLabel: confirmedLabel,
-                    locationFresh: updated.locationFresh,
-                };
+                return;
             }
+
+            const confirmedLat = updated.latitude;
+            const confirmedLng = updated.longitude;
+            if (
+                typeof confirmedLat !== "number" ||
+                typeof confirmedLng !== "number" ||
+                !isValidCoordinatePair(confirmedLat, confirmedLng) ||
+                !updated.isAvailable
+            ) {
+                throw new Error(
+                    "Server did not confirm active availability with valid coordinates."
+                );
+            }
+
+            const confirmedCoords = {
+                latitude: confirmedLat,
+                longitude: confirmedLng,
+            };
+            const confirmedLabel = `${confirmedLat.toFixed(4)}, ${confirmedLng.toFixed(4)}`;
+            const warningText =
+                acquired.quality === "low"
+                    ? `GPS accuracy is limited (${formatApproximateAccuracy(acquired.accuracy)}) Emergency requests will use this position; retry outdoors for a tighter fix.`
+                    : "";
+
+            setIsOnline(true);
+            setLocationFresh(updated.locationFresh);
+            setLocationEnabled(true);
+            setLocationCoords(confirmedCoords);
+            setLocationLabel(confirmedLabel);
+            setLastSyncedAt(updated.updatedAt ?? new Date(acquired.timestamp).toISOString());
+            setLocationAccuracy(acquired.accuracy);
+            setLocationQuality(acquired.quality);
+            setLocationWarning(warningText);
             setLocationError("");
+            confirmedLocationRef.current = {
+                locationEnabled: true,
+                locationCoords: confirmedCoords,
+                locationLabel: confirmedLabel,
+                locationFresh: updated.locationFresh,
+                lastSyncedAt: updated.updatedAt ?? new Date(acquired.timestamp).toISOString(),
+                locationAccuracy: acquired.accuracy,
+                locationQuality: acquired.quality,
+                locationWarning: warningText,
+            };
+
             showToast(
                 "You are now online! Nearby requests will appear.",
                 "success"
             );
-        } catch {
-            showToast("Failed to go online.", "error");
+        } catch (err) {
+            if (!mountedRef.current || locationRequestSeqRef.current !== seq) {
+                return;
+            }
+            if (
+                err instanceof GeolocationAcquisitionError &&
+                err.code === "CANCELLED"
+            ) {
+                return;
+            }
+
+            // Fail closed: keep mechanic offline and restore previous confirmed baseline
+            setIsOnline(false);
+            restoreConfirmedLocationState();
+            const message =
+                err instanceof GeolocationAcquisitionError
+                    ? err.message
+                    : "Unable to activate availability right now. Ensure GPS is enabled and backend sync succeeds, then retry.";
+            setLocationError(message);
+            showToast(message, "error");
         } finally {
-            setAvailabilityLoading(false);
+            if (locationAbortRef.current === controller) {
+                locationAbortRef.current = null;
+            }
+            if (mountedRef.current && locationRequestSeqRef.current === seq) {
+                setAvailabilityLoading(false);
+                setLocationLoading(false);
+                setLocationStatusMessage("");
+            }
         }
     };
 
-    const handleEnableLocation = () => {
-        if (!navigator.geolocation) {
-            setLocationError(
-                "Geolocation is not supported by this browser."
-            );
+    const handleEnableLocation = async () => {
+        if (locationLoading || availabilityLoading) {
             return;
         }
 
+        cancelActiveLocationAcquisition();
+        const seq = locationRequestSeqRef.current;
+        const controller = new AbortController();
+        locationAbortRef.current = controller;
+
         setLocationLoading(true);
         setLocationError("");
+        setLocationStatusMessage("Fetching current location…");
 
-        navigator.geolocation.getCurrentPosition(
-            async (position) => {
-                const { latitude, longitude } = position.coords;
-                if (
-                    !Number.isFinite(latitude) ||
-                    !Number.isFinite(longitude) ||
-                    (latitude === 0 && longitude === 0)
-                ) {
-                    setLocationLoading(false);
-                    setLocationError(
-                        "Invalid GPS coordinates received. Please try again."
-                    );
-                    return;
-                }
-
-                if (isOnlineRef.current) {
-                    const previousConfirmed = confirmedLocationRef.current;
-                    try {
-                        const updated =
-                            await mechanicEmergencyService.updateAvailability(
-                                true,
-                                latitude,
-                                longitude
-                            );
-                        if (
-                            typeof updated.latitude !== "number" ||
-                            typeof updated.longitude !== "number" ||
-                            !Number.isFinite(updated.latitude) ||
-                            !Number.isFinite(updated.longitude)
-                        ) {
-                            throw new Error("Invalid location returned from backend");
-                        }
-
-                        const syncedCoords = {
-                            latitude: updated.latitude,
-                            longitude: updated.longitude,
-                        };
-                        const syncedLabel = `${updated.latitude.toFixed(4)}, ${updated.longitude.toFixed(4)}`;
-
-                        setIsOnline(updated.isAvailable);
-                        setLocationEnabled(true);
-                        setLocationCoords(syncedCoords);
-                        setLocationLabel(syncedLabel);
-                        setLocationFresh(updated.locationFresh);
-                        confirmedLocationRef.current = {
-                            locationEnabled: true,
-                            locationCoords: syncedCoords,
-                            locationLabel: syncedLabel,
-                            locationFresh: updated.locationFresh,
-                        };
-                        setLocationError("");
-                        showToast("Location refreshed and synced.", "success");
-                    } catch {
-                        setLocationEnabled(previousConfirmed.locationEnabled);
-                        setLocationCoords(previousConfirmed.locationCoords);
-                        setLocationLabel(previousConfirmed.locationLabel);
-                        setLocationFresh(previousConfirmed.locationFresh);
-                        setLocationError(
-                            "Failed to sync refreshed location with server. Your active location was not updated — please check your connection and try again."
-                        );
-                        showToast("Failed to sync refreshed location.", "error");
-                    } finally {
-                        setLocationLoading(false);
+        try {
+            const acquired = await acquireAccurateCurrentLocation({
+                signal: controller.signal,
+                onStatusChange: (phase, bestAcc) => {
+                    if (
+                        !mountedRef.current ||
+                        locationRequestSeqRef.current !== seq
+                    ) {
+                        return;
                     }
-                    return;
-                }
+                    setLocationStatusMessage(
+                        phase === "refining" && bestAcc !== undefined
+                            ? `Improving location accuracy (±${Math.round(bestAcc)} m)…`
+                            : "Fetching current location…"
+                    );
+                },
+            });
 
-                setLocationEnabled(true);
-                setLocationCoords({ latitude, longitude });
-                setLocationLabel(
-                    `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`
-                );
-                setLocationLoading(false);
-            },
-            (err) => {
-                setLocationLoading(false);
-                if (err.code === err.PERMISSION_DENIED) {
-                    setLocationError(
-                        "Location permission was denied. Allow location access in your browser settings."
-                    );
-                } else if (err.code === err.POSITION_UNAVAILABLE) {
-                    setLocationError(
-                        "Device GPS location is unavailable. Ensure location services are turned on."
-                    );
-                } else if (err.code === err.TIMEOUT) {
-                    setLocationError(
-                        "Location request timed out. Please try again."
-                    );
-                } else {
-                    setLocationError(
-                        "Unable to get your location. Please try again."
-                    );
-                }
-            },
-            {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0,
+            if (
+                !mountedRef.current ||
+                locationRequestSeqRef.current !== seq ||
+                controller.signal.aborted
+            ) {
+                return;
             }
-        );
-    };
 
-    // Navigate sidebar
-    const handleSidebarClick = (page: ActivePage) => {
-        if (page === "service-requests") {
-            navigate("/mechanic/service-requests");
-        } else {
-            navigate("/mechanic/dashboard");
+            if (acquired.latitude === 0 && acquired.longitude === 0) {
+                throw new GeolocationAcquisitionError(
+                    "INVALID_COORDINATES",
+                    "Invalid GPS coordinates received (0, 0). Please try again."
+                );
+            }
+
+            const warningText =
+                acquired.quality === "low"
+                    ? `GPS accuracy is limited (${formatApproximateAccuracy(acquired.accuracy)}) Consider retrying outdoors.`
+                    : "";
+
+            if (isOnlineRef.current) {
+                try {
+                    const updated =
+                        await mechanicEmergencyService.updateAvailability(
+                            true,
+                            acquired.latitude,
+                            acquired.longitude
+                        );
+
+                    if (
+                        !mountedRef.current ||
+                        locationRequestSeqRef.current !== seq ||
+                        controller.signal.aborted
+                    ) {
+                        return;
+                    }
+
+                    const syncedLat = updated.latitude;
+                    const syncedLng = updated.longitude;
+                    if (
+                        typeof syncedLat !== "number" ||
+                        typeof syncedLng !== "number" ||
+                        !isValidCoordinatePair(syncedLat, syncedLng)
+                    ) {
+                        throw new Error("Invalid location returned from backend");
+                    }
+
+                    const syncedCoords = {
+                        latitude: syncedLat,
+                        longitude: syncedLng,
+                    };
+                    const syncedLabel = `${syncedLat.toFixed(4)}, ${syncedLng.toFixed(4)}`;
+                    const syncedTime =
+                        updated.updatedAt ??
+                        new Date(acquired.timestamp).toISOString();
+
+                    setIsOnline(updated.isAvailable);
+                    setLocationEnabled(true);
+                    setLocationCoords(syncedCoords);
+                    setLocationLabel(syncedLabel);
+                    setLocationFresh(updated.locationFresh);
+                    setLastSyncedAt(syncedTime);
+                    setLocationAccuracy(acquired.accuracy);
+                    setLocationQuality(acquired.quality);
+                    setLocationWarning(warningText);
+                    confirmedLocationRef.current = {
+                        locationEnabled: true,
+                        locationCoords: syncedCoords,
+                        locationLabel: syncedLabel,
+                        locationFresh: updated.locationFresh,
+                        lastSyncedAt: syncedTime,
+                        locationAccuracy: acquired.accuracy,
+                        locationQuality: acquired.quality,
+                        locationWarning: warningText,
+                    };
+                    setLocationError("");
+                    showToast("Location refreshed and synced.", "success");
+                } catch {
+                    if (!mountedRef.current || locationRequestSeqRef.current !== seq) {
+                        return;
+                    }
+                    restoreConfirmedLocationState();
+                    setLocationError(
+                        "Failed to sync refreshed location with server. Your active location was not updated — please check your connection and try again."
+                    );
+                    showToast("Failed to sync refreshed location.", "error");
+                }
+                return;
+            }
+
+            // Offline GPS preview (clicking Go Online still re-verifies fresh GPS at activation time)
+            setLocationEnabled(true);
+            setLocationCoords({
+                latitude: acquired.latitude,
+                longitude: acquired.longitude,
+            });
+            setLocationLabel(
+                `${acquired.latitude.toFixed(4)}, ${acquired.longitude.toFixed(4)}`
+            );
+            setLocationAccuracy(acquired.accuracy);
+            setLocationQuality(acquired.quality);
+            setLocationWarning(warningText);
+        } catch (err) {
+            if (!mountedRef.current || locationRequestSeqRef.current !== seq) {
+                return;
+            }
+            if (
+                err instanceof GeolocationAcquisitionError &&
+                err.code === "CANCELLED"
+            ) {
+                return;
+            }
+            setLocationError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to get your location. Please try again."
+            );
+        } finally {
+            if (locationAbortRef.current === controller) {
+                locationAbortRef.current = null;
+            }
+            if (mountedRef.current && locationRequestSeqRef.current === seq) {
+                setLocationLoading(false);
+                setLocationStatusMessage("");
+            }
         }
     };
 
@@ -591,6 +769,27 @@ export default function MechanicDashboardPage() {
                                             <p className="mt-1 break-all text-xs text-muted-foreground">
                                                 {locationLabel}
                                             </p>
+                                            {locationAccuracy !== null && (
+                                                <p
+                                                    className={`mt-1 text-xs ${
+                                                        locationQuality === "low"
+                                                            ? "text-amber-400"
+                                                            : "text-emerald-400"
+                                                    }`}
+                                                >
+                                                    {formatApproximateAccuracy(
+                                                        locationAccuracy
+                                                    )}
+                                                </p>
+                                            )}
+                                            {lastSyncedAt && (
+                                                <p className="mt-1 text-[11px] text-muted-foreground">
+                                                    Last synced:{" "}
+                                                    {new Date(
+                                                        lastSyncedAt
+                                                    ).toLocaleTimeString()}
+                                                </p>
+                                            )}
                                             <p className="mt-1 text-xs text-muted-foreground">
                                                 Service radius: 5 km
                                             </p>
@@ -600,21 +799,36 @@ export default function MechanicDashboardPage() {
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={handleEnableLocation}
-                                        disabled={locationLoading}
+                                        onClick={() => void handleEnableLocation()}
+                                        disabled={
+                                            locationLoading || availabilityLoading
+                                        }
                                         className="w-full sm:w-auto"
                                     >
                                         <MapPin className="mr-2 size-4" />
                                         {locationLoading
-                                            ? "Getting Location..."
-                                            : locationEnabled
-                                                ? "Refresh Location"
-                                                : "Enable Location"}
+                                            ? locationStatusMessage ||
+                                              "Getting Location..."
+                                            : isOnline || locationEnabled
+                                              ? "Refresh Location"
+                                              : "Fetch Location"}
                                     </Button>
                                 </div>
 
+                                {locationWarning && !locationError && (
+                                    <p
+                                        role="status"
+                                        className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300"
+                                    >
+                                        {locationWarning}
+                                    </p>
+                                )}
+
                                 {locationError && (
-                                    <p className="mt-3 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                                    <p
+                                        role="alert"
+                                        className="mt-3 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive"
+                                    >
                                         {locationError}
                                     </p>
                                 )}
@@ -888,39 +1102,6 @@ export default function MechanicDashboardPage() {
 }
 
 // ─── Sub-components ─────────────────────────────────────────────────────────
-
-function SidebarItem({
-    icon: Icon,
-    label,
-    active = false,
-    onClick,
-    badge,
-}: {
-    icon: ElementType;
-    label: string;
-    active?: boolean;
-    onClick?: () => void;
-    badge?: number;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-        >
-            <Icon className="size-4 shrink-0" />
-            <span className="flex-1">{label}</span>
-            {badge !== undefined && badge > 0 && (
-                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-                    {badge}
-                </span>
-            )}
-        </button>
-    );
-}
 
 function StatCard({
     label,

@@ -1,6 +1,10 @@
 
 import { useEffect, useRef, useState } from "react";
-import { socket } from "@/services/socket/socket"
+import { socket } from "@/services/socket/socket";
+import {
+    DEFAULT_GEOLOCATION_TIMEOUT_MS,
+    isValidCoordinatePair,
+} from "@/utils/geolocation";
 
 export interface MechanicLiveLocation {
     latitude: number;
@@ -38,17 +42,22 @@ const useMechanicLocation = (
     useEffect(() => {
 
         if (!enabled || !requestId) {
-            setIsTracking(false);
             return;
         }
 
         if (!navigator.geolocation) {
-            setError("Geolocation is not supported by this browser.");
-            return;
+            const unsupportedTimer = setTimeout(() => {
+                setError("Geolocation is not supported by this browser.");
+            }, 0);
+            return () => {
+                clearTimeout(unsupportedTimer);
+            };
         }
 
-        setError(null);
-        setIsTracking(true);
+        const startTimer = setTimeout(() => {
+            setError(null);
+            setIsTracking(true);
+        }, 0);
 
         const sendLocation = () => {
             if (!latestLocation.current || !socket.connected) return;
@@ -95,12 +104,27 @@ const useMechanicLocation = (
                 const { latitude, longitude, accuracy, heading, speed } =
                     position.coords;
 
+                if (
+                    !isValidCoordinatePair(latitude, longitude) ||
+                    typeof accuracy !== "number" ||
+                    !Number.isFinite(accuracy) ||
+                    accuracy < 0
+                ) {
+                    return;
+                }
+
                 const currentLocation: MechanicLiveLocation = {
                     latitude,
                     longitude,
                     accuracy,
-                    heading,
-                    speed
+                    heading:
+                        typeof heading === "number" && Number.isFinite(heading)
+                            ? heading
+                            : null,
+                    speed:
+                        typeof speed === "number" && Number.isFinite(speed)
+                            ? speed
+                            : null,
                 };
 
                 setLocation(currentLocation);
@@ -133,11 +157,12 @@ const useMechanicLocation = (
             {
                 enableHighAccuracy: true,
                 maximumAge: 5000,
-                timeout: 15000
+                timeout: DEFAULT_GEOLOCATION_TIMEOUT_MS,
             }
         );
 
         return () => {
+            clearTimeout(startTimer);
             navigator.geolocation.clearWatch(watchId);
 
             socket.off("connect", handleConnect);

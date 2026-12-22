@@ -98,10 +98,17 @@ export class MechanicCategoryRepository
         const categoryData =
             MechanicCategoryMapper.toPersistence(category);
 
+        const updateQuery: Record<string, unknown> = {
+            $set: categoryData,
+            ...(category.description === undefined
+                ? { $unset: { description: "" } }
+                : {}),
+        };
+
         const updatedCategory =
             await MechanicCategoryModel.findByIdAndUpdate(
                 category.id,
-                { $set: categoryData },
+                updateQuery,
                 {
                     new: true,
                     runValidators: true

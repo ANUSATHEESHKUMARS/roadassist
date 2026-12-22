@@ -1,20 +1,42 @@
-import { IAdminUserRepository } from "../../../domain/repositories/admin/IAdminUserRepository.js";
-import { GetUsersResponseDto } from "../../dtos/admin.js";
+import {
+    AdminCustomerFilterOptions,
+    IAdminUserRepository,
+} from "../../../domain/repositories/admin/IAdminUserRepository.js";
+import { AdminUserStatsDto, GetUsersResponseDto } from "../../dtos/admin.js";
 import { IGetUserUseCase } from "../../interfaces/admin/IGetUserUseCase.js";
 
 export class GetUserUseCase implements IGetUserUseCase {
   constructor(
     private adminUserRepository: IAdminUserRepository
   ) { }
-  async execute(search: string | undefined, page: number, limit: number): Promise<{ users: GetUsersResponseDto[]; pagination: {currentPage: number, totalPage: number, totalRecords: number, pageSize: number}; }> {
+  async execute(
+    search: string | undefined,
+    page: number,
+    limit: number,
+    filters?: AdminCustomerFilterOptions
+  ): Promise<{
+    users: GetUsersResponseDto[];
+    stats: AdminUserStatsDto;
+    pagination: {
+      currentPage: number;
+      totalPage: number;
+      totalRecords: number;
+      pageSize: number;
+    };
+  }> {
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+    const safeLimit =
+      Number.isFinite(limit) && limit >= 1
+        ? Math.min(100, Math.floor(limit))
+        : 10;
+
     const result = await this.adminUserRepository.findAllUser(
       search,
-      page,
-      limit
-    )
-    const totalPage = Math.ceil(
-      result.totalRecords / limit
-    )
+      safePage,
+      safeLimit,
+      filters
+    );
+    const totalPage = Math.ceil(result.totalRecords / safeLimit);
 
     const users: GetUsersResponseDto[] = result.users.map((user) => ({
       userId: user.userId,
@@ -22,20 +44,21 @@ export class GetUserUseCase implements IGetUserUseCase {
       email: user.email,
       phoneNumber: user.phoneNumber,
       roles: user.roles,
-      activeRole:user.activeRole,
+      activeRole: user.activeRole,
       authProvider: user.authProvider,
-      status: user.status
-    }))
+      status: user.status,
+    }));
 
     return {
       users,
-      pagination : {
-        currentPage: page,
+      stats: result.stats,
+      pagination: {
+        currentPage: safePage,
         totalPage,
-        totalRecords:result.totalRecords,
-        pageSize : limit
-      }
-    }
+        totalRecords: result.totalRecords,
+        pageSize: safeLimit,
+      },
+    };
   }
 }
 

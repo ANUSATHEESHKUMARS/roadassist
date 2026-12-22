@@ -44,15 +44,21 @@ function TrackingMapUpdater({
     mechanicLocation,
 }: EmergencyTrackingMapProps) {
     const map = useMap();
+    const customerLat = customerLocation?.latitude;
+    const customerLng = customerLocation?.longitude;
+    const mechanicLat = mechanicLocation?.latitude;
+    const mechanicLng = mechanicLocation?.longitude;
 
     useEffect(() => {
-        const customerPosition = customerLocation
-            ? [customerLocation.latitude, customerLocation.longitude] as [number, number]
-            : null;
+        const customerPosition =
+            customerLat !== undefined && customerLng !== undefined
+                ? ([customerLat, customerLng] as [number, number])
+                : null;
 
-        const mechanicPosition = mechanicLocation
-            ? [mechanicLocation.latitude, mechanicLocation.longitude] as [number, number]
-            : null;
+        const mechanicPosition =
+            mechanicLat !== undefined && mechanicLng !== undefined
+                ? ([mechanicLat, mechanicLng] as [number, number])
+                : null;
 
         if (customerPosition && mechanicPosition) {
             map.fitBounds(
@@ -69,10 +75,10 @@ function TrackingMapUpdater({
             map.setView(mechanicPosition, 16, { animate: true });
         }
     }, [
-        customerLocation?.latitude,
-        customerLocation?.longitude,
-        mechanicLocation?.latitude,
-        mechanicLocation?.longitude,
+        customerLat,
+        customerLng,
+        mechanicLat,
+        mechanicLng,
         map,
     ]);
 

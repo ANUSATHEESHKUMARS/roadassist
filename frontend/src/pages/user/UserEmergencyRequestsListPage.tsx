@@ -115,8 +115,32 @@ export default function UserEmergencyRequestsListPage() {
     }, []);
 
     useEffect(() => {
-        void fetchRequests();
-    }, [fetchRequests]);
+        let cancelled = false;
+
+        const initRequests = async () => {
+            try {
+                const data = await emergencyRequestService.getMyRequests();
+                if (!cancelled) {
+                    setRequests(data);
+                    setError("");
+                }
+            } catch {
+                if (!cancelled) {
+                    setError("Failed to load your emergency requests.");
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void initRequests();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     return (
         <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">

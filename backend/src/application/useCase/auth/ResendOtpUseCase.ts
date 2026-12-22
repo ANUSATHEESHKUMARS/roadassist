@@ -1,6 +1,5 @@
 import { IOtpRepository } from "../../../domain/repositories/IOtpRepository.js";
 import { IPendingRegistrationRepository } from "../../../domain/repositories/IPendingRegistration.js";
-import { IUserRepository } from "../../../domain/repositories/IUserRepository.js";
 import { Otp } from "../../../domain/User/entities/Otp.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import { IEmailService } from "../../contracts/IEmailService.js";

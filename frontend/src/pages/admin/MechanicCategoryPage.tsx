@@ -14,7 +14,7 @@ import { CategoryFormDialog } from "@/components/admin/mechanic-category/Categor
 import { CategoryStatusDialog } from "@/components/admin/mechanic-category/CategoryStatusDialog";
 
 import { useMechanicCategories } from "@/hooks/useMechanicCategories";
-import type { MechanicCategory, MechanicSubcategory } from "@/types/admin/mechanicCategory.types";
+import type { MechanicCategory } from "@/types/admin/mechanicCategory.types";
 
 const MechanicCategoryPage = () => {
     const { showToast } = useToast();

@@ -177,7 +177,10 @@ export default function MechanicApplicationsPage() {
     } | null>(null);
     const [previewDoc, setPreviewDoc] = useState<PreviewableDocumentData | null>(null);
 
-    const { categories, fetchCategories } = useMechanicCategories();
+    const { categories, fetchCategories } = useMechanicCategories({
+        initialIncludeInactive: true,
+        autoFetch: false,
+    });
 
     // ─── Fetch Applications ─────────────────────────────────
 

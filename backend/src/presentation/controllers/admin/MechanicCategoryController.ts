@@ -6,6 +6,7 @@ import { HttpStatusCode } from
 import { IGetMechanicCategoriesUseCase } from "../../../application/interfaces/admin/IGetMechanicCategoriesUseCase.js";
 import { IUpdateMechanicCategoryStatusUseCase } from "../../../application/interfaces/admin/IUpdateMechanicCategoryStatusUseCase.js";
 import { IUpdateMechanicCategoryUseCase } from "../../../application/interfaces/admin/IUpdateMechanicCategoryUseCase.js";
+import type { MechanicCategory } from "../../../domain/User/entities/MechanicCategory.js";
 
 export class MechanicCategoryController {
 
@@ -15,6 +16,25 @@ export class MechanicCategoryController {
         private readonly updateMechanicCategoryUseCase : IUpdateMechanicCategoryUseCase,
         private readonly updateMechanicCategoryStatusUseCase: IUpdateMechanicCategoryStatusUseCase,
     ) { }
+
+    private serializeCategory(category: MechanicCategory) {
+        return {
+            id: category.id,
+            name: category.name,
+            slug: category.slug,
+            ...(category.description !== undefined
+                ? { description: category.description }
+                : {}),
+            subcategories: category.subcategories,
+            isActive: category.isActive,
+            ...(category.createdAt !== undefined
+                ? { createdAt: category.createdAt }
+                : {}),
+            ...(category.updatedAt !== undefined
+                ? { updatedAt: category.updatedAt }
+                : {}),
+        };
+    }
 
     execute = async (
         req: Request,
@@ -31,16 +51,7 @@ export class MechanicCategoryController {
             res.status(HttpStatusCode.CREATED).json({
                 success: true,
                 message: "Mechanic category created successfully",
-                data: {
-                    id: category.id,
-                    name: category.name,
-                    slug: category.slug,
-                    description: category.description,
-                    subcategories: category.subcategories,
-                    isActive: category.isActive,
-                    createdAt: category.createdAt,
-                    updatedAt: category.updatedAt
-                }
+                data: this.serializeCategory(category)
             });
 
         } catch (error) {
@@ -89,16 +100,9 @@ export class MechanicCategoryController {
                 success: true,
                 message: "Mechanic categories fetched successfully",
 
-                data: categories.map(category => ({
-                    id: category.id,
-                    name: category.name,
-                    slug: category.slug,
-                    description: category.description,
-                    subcategories: category.subcategories,
-                    isActive: category.isActive,
-                    createdAt: category.createdAt,
-                    updatedAt: category.updatedAt
-                }))
+                data: categories.map((category) =>
+                    this.serializeCategory(category)
+                )
             });
 
         } catch (error) {
@@ -130,7 +134,7 @@ export class MechanicCategoryController {
             res.status(HttpStatusCode.OK).json({
                 success: true,
                 message: "Mechanic category updated successfully",
-                data: result
+                data: this.serializeCategory(result)
             });
         } catch (error) {
             next(error);
@@ -172,12 +176,7 @@ export class MechanicCategoryController {
             res.status(HttpStatusCode.OK).json({
                 success: true,
                 message: `Mechanic category ${isActive ? "activated" : "deactivated"} successfully`,
-                data: {
-                    id: updatedCategory.id,
-                    name: updatedCategory.name,
-                    slug: updatedCategory.slug,
-                    isActive: updatedCategory.isActive
-                }
+                data: this.serializeCategory(updatedCategory)
             });
 
         } catch (error) {

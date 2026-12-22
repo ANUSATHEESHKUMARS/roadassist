@@ -55,15 +55,22 @@ export class MechanicApplicationController {
 
         const dto = req.body as SaveMechanicApplicationDraftDto;
 
-        const application = await this.saveMechanicDraftUseCase.execute(
-            userId,
-            dto
-        );
+        const [application, categoryMap] = await Promise.all([
+            this.saveMechanicDraftUseCase.execute(userId, dto),
+            this.categoryLookupService
+                ? this.categoryLookupService.getLookupMap()
+                : Promise.resolve(undefined),
+        ]);
 
-        const response: CommonResponse<typeof application> = {
+        const mapped = MechanicApplicationMapper.toResponse(application, {
+            categoryMap,
+            includeFileKeys: true,
+        });
+
+        const response: CommonResponse<typeof mapped> = {
             success: true,
             message: "Mechanic application draft saved successfully",
-            data: application
+            data: mapped
         };
 
         res.status(HttpStatusCode.OK).json(response);
@@ -84,12 +91,22 @@ export class MechanicApplicationController {
             return;
         }
 
-        const application = await this.submitMechanicApplicationUseCase.execute(userId);
+        const [application, categoryMap] = await Promise.all([
+            this.submitMechanicApplicationUseCase.execute(userId),
+            this.categoryLookupService
+                ? this.categoryLookupService.getLookupMap()
+                : Promise.resolve(undefined),
+        ]);
 
-        const response: CommonResponse<typeof application> = {
+        const mapped = MechanicApplicationMapper.toResponse(application, {
+            categoryMap,
+            includeFileKeys: true,
+        });
+
+        const response: CommonResponse<typeof mapped> = {
             success: true,
             message: "Mechanic application submitted successfully",
-            data: application
+            data: mapped
         };
 
         res.status(HttpStatusCode.OK).json(response);

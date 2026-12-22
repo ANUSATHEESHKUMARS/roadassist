@@ -3,13 +3,18 @@ import {
     LocationCaptureSource,
     MechanicServiceModel,
     SupportedVehicleType,
-    MechanicDocument,
 } from "../../domain/User/entities/MechanicApplication.js";
 
 import { BadRequest } from "../../shared/errors/BadRequestError.js";
+import {
+    isValidLatitude,
+    isValidLongitude,
+    parseStrictCoordinate,
+} from "../../shared/utils/coordinates.js";
 
 import {
-    SaveMechanicApplicationDraftDto
+    SaveMechanicApplicationDraftDto,
+    type SaveMechanicApplicationDraftDocumentDto,
 } from "../dtos/mechanic/SavemechanicApplicationDraftDto.js";
 
 import {
@@ -43,12 +48,18 @@ export class MechanicApplicationValidator {
         "manual",
     ];
 
+    static readonly requiredDocumentTypes = [
+        "id_proof",
+        "mechanic_certificate",
+        "trade_license",
+    ] as const;
+
+    private readonly allowedDocumentTypes: ReadonlySet<string> = new Set(
+        MechanicApplicationValidator.requiredDocumentTypes
+    );
+
     static normalizeFiniteNumber(value: unknown): number | undefined {
-        if (value === undefined || value === null || value === "") {
-            return undefined;
-        }
-        const parsed = typeof value === "number" ? value : Number(value);
-        return Number.isFinite(parsed) ? parsed : NaN;
+        return parseStrictCoordinate(value, { allowNumericString: true });
     }
 
     static normalizeOptionalString(value: unknown): string | undefined {
@@ -320,8 +331,7 @@ export class MechanicApplicationValidator {
 
         this.validateDocuments(
             data.documents,
-            true,
-            2
+            true
         );
     }
 
@@ -559,32 +569,18 @@ export class MechanicApplicationValidator {
             );
         }
 
-        if (latitude !== undefined) {
-
-            if (
-                !Number.isFinite(latitude) ||
-                latitude < -90 ||
-                latitude > 90
-            ) {
-                throw new BadRequest(
-                    "Latitude must be between -90 and 90",
-                    "INVALID_LATITUDE"
-                );
-            }
+        if (latitude !== undefined && !isValidLatitude(latitude)) {
+            throw new BadRequest(
+                "Latitude must be between -90 and 90",
+                "INVALID_LATITUDE"
+            );
         }
 
-        if (longitude !== undefined) {
-
-            if (
-                !Number.isFinite(longitude) ||
-                longitude < -180 ||
-                longitude > 180
-            ) {
-                throw new BadRequest(
-                    "Longitude must be between -180 and 180",
-                    "INVALID_LONGITUDE"
-                );
-            }
+        if (longitude !== undefined && !isValidLongitude(longitude)) {
+            throw new BadRequest(
+                "Longitude must be between -180 and 180",
+                "INVALID_LONGITUDE"
+            );
         }
     }
 
@@ -594,9 +590,8 @@ export class MechanicApplicationValidator {
     // ==========================================
 
     private validateDocuments(
-        documents: MechanicDocument[],
-        requireMinimum: boolean,
-        minimumCount = 1
+        documents: SaveMechanicApplicationDraftDocumentDto[],
+        requireComplete: boolean
     ): void {
 
         if (!Array.isArray(documents)) {
@@ -606,15 +601,7 @@ export class MechanicApplicationValidator {
             );
         }
 
-        if (
-            requireMinimum &&
-            documents.length < minimumCount
-        ) {
-            throw new BadRequest(
-                `At least ${minimumCount} verification documents are required`,
-                "DOCUMENT_REQUIRED"
-            );
-        }
+        const seenDocumentTypes = new Set<string>();
 
         for (const [index, document] of documents.entries()) {
 
@@ -634,6 +621,22 @@ export class MechanicApplicationValidator {
                 "DOCUMENT_TYPE_REQUIRED"
             );
 
+            const normalizedDocType = document.documentType.trim();
+            if (!this.allowedDocumentTypes.has(normalizedDocType)) {
+                throw new BadRequest(
+                    `Document ${index + 1}: unsupported document type '${normalizedDocType}'`,
+                    "INVALID_DOCUMENT_TYPE"
+                );
+            }
+
+            if (seenDocumentTypes.has(normalizedDocType)) {
+                throw new BadRequest(
+                    `Duplicate verification document type: ${normalizedDocType}`,
+                    "DUPLICATE_DOCUMENT_TYPE"
+                );
+            }
+            seenDocumentTypes.add(normalizedDocType);
+
             this.validateNonEmptyString(
                 document.fileKey,
                 `Document ${index + 1}: file key is required`,
@@ -651,6 +654,20 @@ export class MechanicApplicationValidator {
                 `Document ${index + 1}: MIME type is required`,
                 "DOCUMENT_MIME_TYPE_REQUIRED"
             );
+        }
+
+        if (requireComplete) {
+            const missingTypes =
+                MechanicApplicationValidator.requiredDocumentTypes.filter(
+                    (requiredType) => !seenDocumentTypes.has(requiredType)
+                );
+
+            if (missingTypes.length > 0) {
+                throw new BadRequest(
+                    "Upload your ID proof, mechanic certificate, and trade license.",
+                    "DOCUMENT_REQUIRED"
+                );
+            }
         }
     }
 }

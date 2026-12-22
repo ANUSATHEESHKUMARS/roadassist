@@ -4,7 +4,6 @@ import {
     EmergencyPayment,
     EmergencyRepair,
     EmergencyServiceReport,
-    type EmergencyServiceReportProps,
 } from "../../domain/User/entities/EmergencyWorkflow.js";
 import type { IEmergencyEstimateDocument } from "../../infrastructure/databases/models/EmergencyEstimateModel.js";
 import type { IEmergencyInspectionDocument } from "../../infrastructure/databases/models/EmergencyInspectionModel.js";

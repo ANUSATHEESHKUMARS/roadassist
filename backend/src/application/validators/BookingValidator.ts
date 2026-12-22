@@ -1,5 +1,6 @@
 import { BookingSlot } from "../../domain/User/Types/BookingTypes.js";
 import { BadRequest } from "../../shared/errors/BadRequestError.js";
+import { assertValidCoordinatePair } from "../../shared/utils/coordinates.js";
 import {
     compareIndiaDateWithToday,
     parseIndiaDateKeyToDate,
@@ -43,28 +44,10 @@ export class BookingValidator {
         latitude: number;
         longitude: number;
     } {
-        const lat = Number(latitude);
-        const lon = Number(longitude);
-
-        if (
-            latitude === undefined ||
-            longitude === undefined ||
-            latitude === null ||
-            longitude === null ||
-            Number.isNaN(lat) ||
-            Number.isNaN(lon) ||
-            lat < -90 ||
-            lat > 90 ||
-            lon < -180 ||
-            lon > 180
-        ) {
-            throw new BadRequest(
-                "Valid latitude and longitude are required",
-                "INVALID_COORDINATES"
-            );
-        }
-
-        return { latitude: lat, longitude: lon };
+        return assertValidCoordinatePair(latitude, longitude, {
+            allowNumericString: false,
+            errorCode: "INVALID_COORDINATES",
+        });
     }
 
     static validateNonEmptyString(value: unknown, fieldName: string): string {

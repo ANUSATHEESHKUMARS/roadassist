@@ -66,7 +66,7 @@ export default function VerifyResetOtp() {
       setTimeLeft(300);
       setOtp("");
       setApiError("");
-    } catch (error: unknown) {
+    } catch {
       showToast("Failed to resend OTP", "error");
     } finally {
       setIsSubmitting(false);

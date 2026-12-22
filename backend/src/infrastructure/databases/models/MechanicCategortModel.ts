@@ -2,7 +2,6 @@
 import mongoose, {
     Schema,
     Types,
-    Document,
     Model
 } from "mongoose";
 

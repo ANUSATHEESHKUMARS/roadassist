@@ -1,1 +1,3 @@
-export interface ITransactionContext {}
+export interface ITransactionContext {
+    readonly session?: unknown;
+}

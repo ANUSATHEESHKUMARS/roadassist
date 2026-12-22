@@ -1,7 +1,5 @@
 import React, {
-    createContext,
     useCallback,
-    useContext,
     useEffect,
     useRef,
     useState,
@@ -13,26 +11,7 @@ import {
     VideoCallInterface,
     type VideoCallUiPhase,
 } from "@/components/emergency/VideoCallInterface";
-
-interface EmergencyVideoCallContextValue {
-    phase: VideoCallUiPhase;
-    activeRequestId: string | null;
-    startVideoCall: (requestId: string, customerName?: string) => Promise<void>;
-    endVideoCall: () => void;
-}
-
-const EmergencyVideoCallContext =
-    createContext<EmergencyVideoCallContextValue | null>(null);
-
-export function useEmergencyVideoCall() {
-    const ctx = useContext(EmergencyVideoCallContext);
-    if (!ctx) {
-        throw new Error(
-            "useEmergencyVideoCall must be used inside EmergencyVideoCallProvider"
-        );
-    }
-    return ctx;
-}
+import { EmergencyVideoCallContext } from "@/context/useEmergencyVideoCall";
 
 const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
     {
@@ -107,15 +86,19 @@ export function EmergencyVideoCallProvider({ role, children }: ProviderProps) {
             const name = err instanceof DOMException ? err.name : "";
             if (name === "NotAllowedError" || name === "PermissionDeniedError") {
                 throw new Error(
-                    "Camera or microphone permission was denied. Please enable device permissions and try again."
+                    "Camera or microphone permission was denied. Please enable device permissions and try again.",
+                    { cause: err }
                 );
             }
             if (name === "NotFoundError") {
                 throw new Error(
-                    "No camera or microphone hardware was detected on this device."
+                    "No camera or microphone hardware was detected on this device.",
+                    { cause: err }
                 );
             }
-            throw new Error("Unable to access camera and microphone.");
+            throw new Error("Unable to access camera and microphone.", {
+                cause: err,
+            });
         }
     }, []);
 

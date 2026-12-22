@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
 
 interface IssueImageUploadProps {
@@ -24,22 +24,15 @@ export default function IssueImageUpload({
   disabled = false,
 }: IssueImageUploadProps) {
   const [error, setError] = useState("");
-  const [previews, setPreviews] = useState<
-    { file: File; url: string }[]
-  >([]);
+  const [previews, setPreviews] = useState<{ file: File; url: string }[]>([]);
+  const previewUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
-    const nextPreviews = files.map((file) => ({
-      file,
-      url: URL.createObjectURL(file),
-    }));
-
-    setPreviews(nextPreviews);
-
     return () => {
-      nextPreviews.forEach(({ url }) => URL.revokeObjectURL(url));
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      previewUrlsRef.current = [];
     };
-  }, [files]);
+  }, []);
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>
@@ -68,10 +61,25 @@ export default function IssueImageUpload({
       }
     }
 
+    const addedPreviews = selectedFiles.map((file) => ({
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    const nextPreviews = [...previews, ...addedPreviews];
+    previewUrlsRef.current = nextPreviews.map((item) => item.url);
+    setPreviews(nextPreviews);
+
     onFilesChange([...files, ...selectedFiles]);
   };
 
   const removeFile = (index: number) => {
+    const removed = previews[index];
+    if (removed) {
+      URL.revokeObjectURL(removed.url);
+    }
+    const nextPreviews = previews.filter((_, fileIndex) => fileIndex !== index);
+    previewUrlsRef.current = nextPreviews.map((item) => item.url);
+    setPreviews(nextPreviews);
     onFilesChange(files.filter((_, fileIndex) => fileIndex !== index));
     setError("");
   };

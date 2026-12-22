@@ -116,10 +116,70 @@ export default function MechanicServiceRequestsPage() {
 
 
     useEffect(() => {
+        let cancelled = false;
+
+        const loadNearby = async () => {
+            try {
+                const data = await mechanicEmergencyService.getNearbyRequests();
+                if (!cancelled) {
+                    setRequests(data);
+                    setError("");
+                    setIsAvailabilityError(false);
+                }
+            } catch (err: unknown) {
+                if (cancelled) return;
+                const axiosErr = err as {
+                    response?: {
+                        status?: number;
+                        data?: { message?: string; code?: string };
+                    };
+                };
+                const status = axiosErr?.response?.status;
+                const code = axiosErr?.response?.data?.code;
+                const availabilityIssue =
+                    status === 400 ||
+                    status === 403 ||
+                    code === "STALE_MECHANIC_LOCATION" ||
+                    code === "MECHANIC_INACTIVE" ||
+                    code === "MECHANIC_NOT_APPROVED";
+
+                setIsAvailabilityError(availabilityIssue);
+                const message =
+                    axiosErr?.response?.data?.message ??
+                    (availabilityIssue
+                        ? "Make sure you are online with a fresh location."
+                        : "Unable to load nearby requests due to a server or network error.");
+                setError(message);
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        const loadAccepted = async () => {
+            try {
+                const data = await mechanicEmergencyService.getAssignedRequests();
+                if (!cancelled) {
+                    setAcceptedRequest(data);
+                }
+            } catch (err: unknown) {
+                const message =
+                    (err as { response?: { data?: { message?: string } } })
+                        ?.response?.data?.message ??
+                    "Failed to load accepted requests.";
+
+                console.error(message);
+            } finally {
+                if (!cancelled) {
+                    setAcceptedLoading(false);
+                }
+            }
+        };
 
         // Fetch existing requests when the page loads
-        void fetchRequests();
-        void fetchAcceptedRequests();
+        void loadNearby();
+        void loadAccepted();
 
         const handleNewEmergencyRequest = (
             request: EmergencyRequestDetail
@@ -173,6 +233,7 @@ export default function MechanicServiceRequestsPage() {
         }, 15_000);
 
         return () => {
+            cancelled = true;
             clearInterval(interval);
 
             socket.off("connect", handleConnect);

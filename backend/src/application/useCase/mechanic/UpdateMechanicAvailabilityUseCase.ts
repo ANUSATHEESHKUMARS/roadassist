@@ -3,6 +3,10 @@ import type { IMechanicAvailabilityRepository } from "../../../domain/repositori
 import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import {
+    isValidLatitude,
+    isValidLongitude,
+} from "../../../shared/utils/coordinates.js";
+import {
     type MechanicAvailabilityStateDto,
     toMechanicAvailabilityStateDto,
 } from "../../dtos/mechanic/MechanicAvailabilityDto.js";
@@ -44,28 +48,16 @@ export class UpdateMechanicAvailabilityUseCase
             return toMechanicAvailabilityStateDto(updated);
         }
 
-        if (
-            typeof latitude !== "number" ||
-            !Number.isFinite(latitude) ||
-            typeof longitude !== "number" ||
-            !Number.isFinite(longitude)
-        ) {
+        if (!isValidLatitude(latitude)) {
             throw new BadRequest(
-                "Valid latitude and longitude are required to go online",
+                "Valid latitude value is required",
                 "INVALID_LOCATION_COORDINATES"
             );
         }
 
-        if (latitude < -90 || latitude > 90) {
+        if (!isValidLongitude(longitude)) {
             throw new BadRequest(
-                "Invalid latitude value",
-                "INVALID_LOCATION_COORDINATES"
-            );
-        }
-
-        if (longitude < -180 || longitude > 180) {
-            throw new BadRequest(
-                "Invalid longitude value",
+                "Valid longitude value is required",
                 "INVALID_LOCATION_COORDINATES"
             );
         }

@@ -19,26 +19,35 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getApiErrorMessage } from "@/api/apiError";
+import { useToast } from "@/components/ui/toast/ToastProvider";
 import type { Vehicle, VehicleType, FuelType } from "@/types/user/vehicle";
 import { getVehicleById, updateVehicle } from "@/services/VehicleService";
+import {
+  MIN_VEHICLE_YEAR,
+  normalizeRegistrationNumber,
+  validateVehicleDocumentFile,
+  validateVehicleFields,
+  validateVehicleImageFile,
+  type VehicleFieldErrors,
+} from "@/utils/vehicleValidation";
 
-interface FormErrors {
-  registrationNumber?: string;
-  vehicleType?: string;
-  brand?: string;
-  model?: string;
-  year?: string;
-  fuelType?: string;
-  color?: string;
-}
+type FormErrors = VehicleFieldErrors & {
+  vehicleImage?: string;
+  insuranceCertificateImage?: string;
+  pucCertificateImage?: string;
+};
 
 export default function EditVehiclePage() {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   // Initial Fetch States
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(Boolean(vehicleId));
+  const [error, setError] = useState<string | null>(() =>
+    vehicleId ? null : "No vehicle identifier was supplied in the route."
+  );
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
   // Form Fields State
@@ -69,6 +78,25 @@ export default function EditVehiclePage() {
   const vehicleImageInputRef = useRef<HTMLInputElement>(null);
   const insuranceInputRef = useRef<HTMLInputElement>(null);
   const pucInputRef = useRef<HTMLInputElement>(null);
+
+  const objectUrlsRef = useRef<{
+    vehicleImage: string | null;
+    insurance: string | null;
+    puc: string | null;
+  }>({
+    vehicleImage: null,
+    insurance: null,
+    puc: null,
+  });
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      if (urls.vehicleImage) URL.revokeObjectURL(urls.vehicleImage);
+      if (urls.insurance) URL.revokeObjectURL(urls.insurance);
+      if (urls.puc) URL.revokeObjectURL(urls.puc);
+    };
+  }, []);
 
   // Submission / Validation States
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -112,41 +140,106 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
   }, [vehicleId]);
 
   useEffect(() => {
-    loadVehicleData();
-  }, [loadVehicleData]);
+    if (!vehicleId) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const initVehicleData = async () => {
+      try {
+        const data = await getVehicleById(vehicleId);
+        console.log("Vehicle image URL:", data.vehicleImage);
+        console.log("Insurance certificate URL:", data.insuranceCertificateImage);
+        console.log("PUC certificate URL:", data.pucCertificateImage);
+        if (cancelled) return;
+        setVehicle(data);
+        setError(null);
+
+        // Pre-fill form fields
+        setRegistrationNumber(data.registrationNumber || "");
+        setVehicleType(data.vehicleType || "car");
+        setBrand(data.brand || "");
+        setModel(data.model || "");
+        setYear(data.year || new Date().getFullYear());
+        setFuelType(data.fuelType || "petrol");
+        setColor(data.color || "");
+
+        // Retain existing image URLs
+        setCurrentVehicleImage(data.vehicleImage);
+        setCurrentInsuranceImage(data.insuranceCertificateImage);
+        setCurrentPucImage(data.pucCertificateImage);
+      } catch {
+        if (!cancelled) {
+          setError("Unable to retrieve vehicle information. Please verify your connection and try again.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void initVehicleData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [vehicleId]);
 
   // Handle New File Selections
   const handleFileSelect = (
     e: React.ChangeEvent<HTMLInputElement>,
+    kind: "vehicleImage" | "insurance" | "puc",
     setFile: (file: File | null) => void,
     setPreview: (url: string | null) => void
   ) => {
     const file = e.target.files?.[0] || null;
-    if (file) {
-      setFile(file);
-      setPreview(URL.createObjectURL(file));
+    e.target.value = "";
+    if (!file) return;
+
+    const validationError =
+      kind === "vehicleImage"
+        ? validateVehicleImageFile(file)
+        : validateVehicleDocumentFile(
+            file,
+            kind === "insurance" ? "Insurance certificate" : "PUC certificate"
+          );
+
+    const errorField: keyof FormErrors =
+      kind === "vehicleImage"
+        ? "vehicleImage"
+        : kind === "insurance"
+          ? "insuranceCertificateImage"
+          : "pucCertificateImage";
+
+    if (validationError) {
+      setErrors((prev) => ({ ...prev, [errorField]: validationError }));
+      return;
     }
+
+    setErrors((prev) => ({ ...prev, [errorField]: undefined }));
+    const prevUrl = objectUrlsRef.current[kind];
+    if (prevUrl) {
+      URL.revokeObjectURL(prevUrl);
+    }
+    const nextUrl = URL.createObjectURL(file);
+    objectUrlsRef.current[kind] = nextUrl;
+    setFile(file);
+    setPreview(nextUrl);
   };
 
   // Form Validation
   const validateForm = (): boolean => {
-    const newErrors: FormErrors = {};
-
-    if (!registrationNumber.trim()) {
-      newErrors.registrationNumber = "Registration number is required.";
-    }
-    if (!brand.trim()) {
-      newErrors.brand = "Brand/Make is required.";
-    }
-    if (!model.trim()) {
-      newErrors.model = "Model is required.";
-    }
-    if (!year || year < 1980 || year > new Date().getFullYear() + 1) {
-      newErrors.year = `Enter a valid year between 1980 and ${new Date().getFullYear() + 1}.`;
-    }
-    if (!color.trim()) {
-      newErrors.color = "Color is required.";
-    }
+    const newErrors: FormErrors = validateVehicleFields({
+      registrationNumber,
+      vehicleType,
+      brand,
+      model,
+      year,
+      fuelType,
+      color,
+    });
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -156,13 +249,22 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateForm() || !vehicleId) return;
+    if (isSaving || !vehicleId) return;
+
+    if (!validateForm()) {
+      showToast("Please correct the errors in the form.", "error");
+      return;
+    }
 
     setIsSaving(true);
+    setError(null);
 
     try {
       const formData = new FormData();
-      formData.append("registrationNumber", registrationNumber.trim());
+      formData.append(
+        "registrationNumber",
+        normalizeRegistrationNumber(registrationNumber)
+      );
       formData.append("vehicleType", vehicleType);
       formData.append("brand", brand.trim());
       formData.append("model", model.trim());
@@ -182,9 +284,18 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
       }
 
       await updateVehicle(vehicleId, formData);
+      showToast("Vehicle updated successfully", "success");
       navigate(`/user/vehicles/${vehicleId}`);
-    } catch {
-      setError("An error occurred while saving the updates. Please try again.");
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err);
+      setError(message);
+      if (message.toLowerCase().includes("registration")) {
+        setErrors((prev) => ({
+          ...prev,
+          registrationNumber: message,
+        }));
+      }
+      showToast(message, "error");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setIsSaving(false);
@@ -356,7 +467,12 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
               <select
                 id="vehicleType"
                 value={vehicleType}
-                onChange={(e) => setVehicleType(e.target.value as VehicleType)}
+                onChange={(e) => {
+                  setVehicleType(e.target.value as VehicleType);
+                  if (errors.vehicleType) {
+                    setErrors({ ...errors, vehicleType: undefined });
+                  }
+                }}
                 className="w-full h-10 rounded-lg border border-border bg-input px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="car">Car</option>
@@ -364,6 +480,9 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
                 <option value="auto">Auto</option>
                 <option value="ev">EV</option>
               </select>
+              {errors.vehicleType && (
+                <p className="text-[11px] text-primary">{errors.vehicleType}</p>
+              )}
             </div>
 
             {/* Brand */}
@@ -418,11 +537,13 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
               <Input
                 id="year"
                 type="number"
-                min={1980}
-                max={new Date().getFullYear() + 1}
-                value={year}
+                min={MIN_VEHICLE_YEAR}
+                max={new Date().getFullYear()}
+                step={1}
+                value={year === 0 ? "" : year}
                 onChange={(e) => {
-                  setYear(Number(e.target.value));
+                  const val = e.target.value;
+                  setYear(val === "" ? 0 : Number(val));
                   if (errors.year) setErrors({ ...errors, year: undefined });
                 }}
                 className={`h-10 bg-input border-border text-xs text-foreground focus-visible:ring-1 focus-visible:ring-primary ${errors.year ? "border-primary ring-1 ring-primary" : ""
@@ -443,13 +564,21 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
               <select
                 id="fuelType"
                 value={fuelType}
-                onChange={(e) => setFuelType(e.target.value as FuelType)}
+                onChange={(e) => {
+                  setFuelType(e.target.value as FuelType);
+                  if (errors.fuelType) {
+                    setErrors({ ...errors, fuelType: undefined });
+                  }
+                }}
                 className="w-full h-10 rounded-lg border border-border bg-input px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary capitalize"
               >
                 <option value="petrol">Petrol</option>
                 <option value="diesel">Diesel</option>
                 <option value="electric">Electric</option>
               </select>
+              {errors.fuelType && (
+                <p className="text-[11px] text-primary">{errors.fuelType}</p>
+              )}
             </div>
 
             {/* Color */}
@@ -536,9 +665,19 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
                   accept="image/png, image/jpeg, image/webp"
                   className="hidden"
                   onChange={(e) =>
-                    handleFileSelect(e, setNewVehicleImage, setVehicleImagePreview)
+                    handleFileSelect(
+                      e,
+                      "vehicleImage",
+                      setNewVehicleImage,
+                      setVehicleImagePreview
+                    )
                   }
                 />
+                {errors.vehicleImage && (
+                  <p className="text-[11px] text-primary mt-1.5" role="alert">
+                    {errors.vehicleImage}
+                  </p>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -604,9 +743,19 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
                   accept="image/png, image/jpeg, application/pdf"
                   className="hidden"
                   onChange={(e) =>
-                    handleFileSelect(e, setNewInsuranceCertificate, setInsurancePreview)
+                    handleFileSelect(
+                      e,
+                      "insurance",
+                      setNewInsuranceCertificate,
+                      setInsurancePreview
+                    )
                   }
                 />
+                {errors.insuranceCertificateImage && (
+                  <p className="text-[11px] text-primary mt-1.5" role="alert">
+                    {errors.insuranceCertificateImage}
+                  </p>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -672,9 +821,19 @@ console.log("PUC certificate URL:", data.pucCertificateImage);
                   accept="image/png, image/jpeg, application/pdf"
                   className="hidden"
                   onChange={(e) =>
-                    handleFileSelect(e, setNewPucCertificate, setPucPreview)
+                    handleFileSelect(
+                      e,
+                      "puc",
+                      setNewPucCertificate,
+                      setPucPreview
+                    )
                   }
                 />
+                {errors.pucCertificateImage && (
+                  <p className="text-[11px] text-primary mt-1.5" role="alert">
+                    {errors.pucCertificateImage}
+                  </p>
+                )}
                 <Button
                   type="button"
                   variant="outline"

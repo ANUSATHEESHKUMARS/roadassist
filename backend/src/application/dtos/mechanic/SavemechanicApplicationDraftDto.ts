@@ -3,13 +3,18 @@ import {
     LocationCaptureSource,
     MechanicServiceModel,
     SupportedVehicleType,
-    MechanicDocument,
 } from "../../../domain/User/entities/MechanicApplication.js";
 
 import {
     MechanicSpecializationSelectionDto
 } from "../admin/MechanicSpecializationSelectionDto.js";
 
+export interface SaveMechanicApplicationDraftDocumentDto {
+    documentType: string;
+    fileKey: string;
+    originalName: string;
+    mimeType: string;
+}
 
 export interface SaveMechanicApplicationDraftDto {
 
@@ -49,6 +54,6 @@ export interface SaveMechanicApplicationDraftDto {
 
     workshopLocationSource?: LocationCaptureSource;
 
-    documents?: MechanicDocument[];
+    documents?: SaveMechanicApplicationDraftDocumentDto[];
 }
 

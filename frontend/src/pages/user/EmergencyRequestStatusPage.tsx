@@ -203,8 +203,46 @@ export default function EmergencyRequestStatusPage() {
     }, [requestId]);
 
     useEffect(() => {
-        void fetchStatus();
-    }, [fetchStatus]);
+        if (!requestId) {
+            return;
+        }
+        let cancelled = false;
+
+        const initStatus = async () => {
+            try {
+                const result =
+                    await emergencyRequestService.getRequestStatus(requestId);
+                if (cancelled) return;
+                setData(result);
+                if (
+                    ACTIVE_TRACKING_STATUSES.includes(result.request.status) &&
+                    result.lastKnownLocation
+                ) {
+                    setMechanicLocation(result.lastKnownLocation);
+                } else if (
+                    result.request.status === "completed" ||
+                    result.request.status === "cancelled"
+                ) {
+                    setMechanicLocation(null);
+                }
+                setError("");
+            } catch {
+                if (!cancelled) {
+                    setError("Unable to load request status.");
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void initStatus();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [requestId]);
 
     const retryIssueImages = useCallback(async () => {
         if (!requestId) {

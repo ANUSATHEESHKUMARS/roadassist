@@ -11,6 +11,7 @@ import type {
     StoredMechanicLocation
 } from "../../dtos/mechanic/MechanicLiveLocationDto.js"
 import { IUpdateMechanicLiveLocationUseCase } from "../../interfaces/mechanic/IUpdateMechanicLiveLocationUseCase.js";
+import { isValidLatitude, isValidLongitude } from "../../../shared/utils/coordinates.js";
 
 export class UpdateMechanicLiveLocationUseCase  implements IUpdateMechanicLiveLocationUseCase{
 
@@ -28,14 +29,7 @@ export class UpdateMechanicLiveLocationUseCase  implements IUpdateMechanicLiveLo
             throw new Error("Mechanic ID and request ID are required");
         }
 
-        if (
-            !Number.isFinite(dto.latitude) ||
-            !Number.isFinite(dto.longitude) ||
-            dto.latitude < -90 ||
-            dto.latitude > 90 ||
-            dto.longitude < -180 ||
-            dto.longitude > 180
-        ) {
+        if (!isValidLatitude(dto.latitude) || !isValidLongitude(dto.longitude)) {
             throw new Error("Invalid GPS coordinates");
         }
 

@@ -128,7 +128,10 @@ export default function MechanicApplicationStatusPage() {
 
     const [dashboardLoading, setDashboardLoading] = useState(false);
 
-    const { categories, fetchCategories } = useMechanicCategories();
+    const { categories, fetchCategories } = useMechanicCategories({
+        initialIncludeInactive: true,
+        autoFetch: false,
+    });
 
     const [previewOpen, setPreviewOpen] = useState(false);
     const [previewLoading, setPreviewLoading] = useState(false);

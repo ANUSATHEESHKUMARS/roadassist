@@ -64,16 +64,28 @@ export const getVehicleById = async (
 };
 
 
+interface UpdateVehicleApiResponse {
+  succes?: boolean;
+  success?: boolean;
+  message?: string;
+  data?: Vehicle;
+  getvehiclebyId?: Vehicle;
+}
+
 export const updateVehicle = async (
   vehicleId: string,
   formData: FormData
 ): Promise<Vehicle> => {
-  const response = await apiClient.patch<VehicleApiResponse>(
+  const response = await apiClient.patch<UpdateVehicleApiResponse>(
    API_ROUTES.VEHICLE.BY_ID(vehicleId),
     formData
   );
 
-  return response.data.getvehiclebyId;
+  const updated = response.data.data ?? response.data.getvehiclebyId;
+  if (!updated) {
+    throw new Error("Updated vehicle response was missing vehicle data");
+  }
+  return updated;
 };
 
 

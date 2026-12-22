@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
     AlertTriangle,
     FileText,
@@ -32,47 +32,59 @@ export function MechanicEstimateForm({
     latestEstimate,
     onUpdated,
 }: MechanicEstimateFormProps) {
-    const { showToast } = useToast();
-    const [busy, setBusy] = useState(false);
-    const [inspectionCharge, setInspectionCharge] = useState("250");
-    const [items, setItems] = useState<EmergencyEstimateItem[]>([
-        {
-            description: "",
-            category: "labour",
-            quantity: 1,
-            unitPrice: 0,
-        },
-    ]);
-    const [estimatedMinutes, setEstimatedMinutes] = useState("45");
-    const [notes, setNotes] = useState("");
-
-    useEffect(() => {
-        if (latestEstimate?.status === "rejected") {
-            setInspectionCharge(String(latestEstimate.inspectionCharge));
-            if (latestEstimate.items.length > 0) {
-                setItems(
-                    latestEstimate.items.map((item) => ({
-                        description: item.description,
-                        category: item.category,
-                        quantity: item.quantity,
-                        unitPrice: item.unitPrice,
-                    }))
-                );
-            }
-            if (latestEstimate.estimatedCompletionMinutes) {
-                setEstimatedMinutes(
-                    String(latestEstimate.estimatedCompletionMinutes)
-                );
-            }
-        }
-    }, [latestEstimate?.id, latestEstimate?.status]);
-
     const canSubmitForm =
         !latestEstimate || latestEstimate.status === "rejected";
 
     if (!canSubmitForm) {
         return null;
     }
+
+    return (
+        <MechanicEstimateFormContent
+            key={`${latestEstimate?.id ?? "new"}:${latestEstimate?.status ?? "none"}`}
+            requestId={requestId}
+            latestEstimate={latestEstimate}
+            onUpdated={onUpdated}
+        />
+    );
+}
+
+function MechanicEstimateFormContent({
+    requestId,
+    latestEstimate,
+    onUpdated,
+}: MechanicEstimateFormProps) {
+    const { showToast } = useToast();
+    const [busy, setBusy] = useState(false);
+    const [inspectionCharge, setInspectionCharge] = useState(() =>
+        latestEstimate?.status === "rejected"
+            ? String(latestEstimate.inspectionCharge)
+            : "250"
+    );
+    const [items, setItems] = useState<EmergencyEstimateItem[]>(() =>
+        latestEstimate?.status === "rejected" && latestEstimate.items.length > 0
+            ? latestEstimate.items.map((item) => ({
+                  description: item.description,
+                  category: item.category,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice,
+              }))
+            : [
+                  {
+                      description: "",
+                      category: "labour",
+                      quantity: 1,
+                      unitPrice: 0,
+                  },
+              ]
+    );
+    const [estimatedMinutes, setEstimatedMinutes] = useState(() =>
+        latestEstimate?.status === "rejected" &&
+        latestEstimate.estimatedCompletionMinutes
+            ? String(latestEstimate.estimatedCompletionMinutes)
+            : "45"
+    );
+    const [notes, setNotes] = useState("");
 
     const parsedInspectionCharge = Math.max(0, Number(inspectionCharge) || 0);
     const previewPartsTotal = items

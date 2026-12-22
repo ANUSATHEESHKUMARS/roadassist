@@ -20,9 +20,6 @@ export class CreateVehicleController implements ICreateVehicleController {
       private removeVehicleUseCase: IRemoveVehicleUseCase) { }
 
    createVehilce = async (req: Request, res: Response): Promise<void> => {
-
-      console.log("CONTROLLER REACHED");
-      console.log("FILES:", req.files);
       const vehilceDto: VehicleDto = req.body;
 
       const userId = req.user?.userId;
@@ -30,7 +27,7 @@ export class CreateVehicleController implements ICreateVehicleController {
          throw new UnauthorizedError("Authentication required", "AUTHENTICATION_REQUIRED");
       }
 
-      const files = req.files as {
+      const files = (req.files ?? {}) as {
          vehicleImage?: Express.Multer.File[];
          insuranceCertificateImage?: Express.Multer.File[];
          pucCertificateImage?: Express.Multer.File[];
@@ -48,7 +45,7 @@ export class CreateVehicleController implements ICreateVehicleController {
 
       const response: CommonResponse<typeof vehicle> = {
          success: true,
-         message: "Vehicle create succesfully",
+         message: "Vehicle created successfully",
          data: vehicle
       }
       res.status(HttpStatusCode.CREATED).json(response)
@@ -92,7 +89,7 @@ export class CreateVehicleController implements ICreateVehicleController {
       }
       const dataToUpdate: UpdateVehicleDto = req.body
 
-      const files = req.files as {
+      const files = (req.files ?? {}) as {
          vehicleImage?: Express.Multer.File[];
          insuranceCertificateImage?: Express.Multer.File[];
          pucCertificateImage?: Express.Multer.File[];

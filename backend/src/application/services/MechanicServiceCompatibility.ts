@@ -35,23 +35,7 @@ export class MechanicServiceCompatibility {
         const targetText = normalizeServiceText(requestedServiceType);
         const targetSlug = normalizeServiceSlug(requestedServiceType);
 
-        if (!targetText) {
-            return false;
-        }
-
-        const offeredMatch = app.serviceOffered.some((offered) => {
-            const normalizedOffered = normalizeServiceText(offered);
-            return (
-                normalizedOffered === targetText ||
-                normalizeServiceSlug(offered) === targetSlug
-            );
-        });
-
-        if (offeredMatch) {
-            return true;
-        }
-
-        if (categories.length === 0 || app.specializations.length === 0) {
+        if (!targetText || categories.length === 0 || app.specializations.length === 0) {
             return false;
         }
 
@@ -77,6 +61,17 @@ export class MechanicServiceCompatibility {
                 continue;
             }
 
+            const activeApprovedSubcategories = category.subcategories.filter(
+                (subcategory) =>
+                    subcategory.isActive &&
+                    subcategory.id !== undefined &&
+                    approvedSubIds.has(subcategory.id)
+            );
+
+            if (activeApprovedSubcategories.length === 0) {
+                continue;
+            }
+
             if (
                 normalizeServiceText(category.name) === targetText ||
                 normalizeServiceSlug(category.slug) === targetSlug
@@ -84,15 +79,7 @@ export class MechanicServiceCompatibility {
                 return true;
             }
 
-            for (const subcategory of category.subcategories) {
-                if (
-                    !subcategory.isActive ||
-                    !subcategory.id ||
-                    !approvedSubIds.has(subcategory.id)
-                ) {
-                    continue;
-                }
-
+            for (const subcategory of activeApprovedSubcategories) {
                 if (
                     normalizeServiceText(subcategory.name) === targetText ||
                     normalizeServiceSlug(subcategory.slug) === targetSlug
