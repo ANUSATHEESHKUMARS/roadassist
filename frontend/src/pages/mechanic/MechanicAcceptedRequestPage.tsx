@@ -8,7 +8,7 @@ import type {
     RepairPartUsed,
 } from "@/types/emergencyRequest";
 import useMechanicLocation from "@/hooks/useMechanicLocation";
-import { useEmergencyVideoCall } from "@/context/EmergencyVideoCallContext";
+import { useEmergencyVideoCall } from "@/context/useEmergencyVideoCall";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import { getApiErrorMessage } from "@/api/apiError";
 import { socket } from "@/services/socket/socket";
@@ -161,8 +161,36 @@ export default function MechanicAcceptedRequestPage() {
     }, [requestId]);
 
     useEffect(() => {
-        void fetchRequest();
-    }, [fetchRequest]);
+        if (!requestId) {
+            return;
+        }
+        let cancelled = false;
+
+        const initRequest = async () => {
+            try {
+                const result =
+                    await mechanicEmergencyService.getAssignedRequest(requestId);
+                if (!cancelled) {
+                    setData(result);
+                    setError("");
+                }
+            } catch {
+                if (!cancelled) {
+                    setError("Unable to load request details.");
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void initRequest();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [requestId]);
 
     const retryCustomerPhotos = useCallback(async () => {
         if (!requestId) {
@@ -229,8 +257,33 @@ export default function MechanicAcceptedRequestPage() {
         if (!requestId || data?.request.status !== "completed") {
             return;
         }
-        void loadServiceReport();
-    }, [requestId, data?.request.status, loadServiceReport]);
+        let cancelled = false;
+
+        const initServiceReport = async () => {
+            try {
+                const report =
+                    await mechanicEmergencyService.getServiceReport(requestId);
+                if (!cancelled) {
+                    setServiceReport(report);
+                    setReportError("");
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setReportError(getApiErrorMessage(err));
+                }
+            } finally {
+                if (!cancelled) {
+                    setReportLoading(false);
+                }
+            }
+        };
+
+        void initServiceReport();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [requestId, data?.request.status]);
 
     const handleStartTravel = async () => {
         if (!requestId) return;

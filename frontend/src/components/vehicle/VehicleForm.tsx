@@ -18,57 +18,23 @@ import type {
 
 import { VehicleImageUpload } from "../vehicle/VehicleImageUpload";
 import { VehicleDocumentUpload } from "../vehicle/VehicleDocumentUpload";
-
-
-
-const vehicleTypeOptions: VehicleType[] = [
-  "car",
-  "bike",
-  "auto",
-  "ev",
-];
-
-const fuelOptionsMap: Record<VehicleType, FuelType[]> = {
-  car: ["petrol", "diesel"],
-  bike: ["petrol", "electric"],
-  auto: ["petrol", "electric"],
-  ev: ["electric"],
-};
+import {
+  FUEL_OPTIONS_BY_TYPE,
+  MIN_VEHICLE_YEAR,
+  VEHICLE_TYPE_OPTIONS,
+  normalizeRegistrationNumber,
+  validateVehicleFields,
+  type VehicleFieldErrors,
+} from "@/utils/vehicleValidation";
 
 const CURRENT_YEAR = new Date().getFullYear();
-const MIN_MANUFACTURING_YEAR = 1990;
 
-
-
-type VehicleFormErrors = Partial<
-  Record<
-    | "brand"
-    | "model"
-    | "registrationNumber"
-    | "fuelType"
-    | "year"
-    | "color",
-    string
-  >
->;
+type VehicleFormErrors = VehicleFieldErrors;
 
 
 
 const formatLabel = (value: string): string => {
   return value.charAt(0).toUpperCase() + value.slice(1);
-};
-
-
-const isValidRegistrationNumber = (value: string): boolean => {
-  const normalizedValue = value
-    .trim()
-    .toUpperCase()
-    .replace(/[\s-]/g, "");
-
-  const registrationRegex =
-    /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$/;
-
-  return registrationRegex.test(normalizedValue);
 };
 
 
@@ -113,7 +79,7 @@ export const VehicleForm: React.FC = () => {
 
 
   const handleTypeChange = (type: VehicleType): void => {
-    const availableFuels = fuelOptionsMap[type];
+    const availableFuels = FUEL_OPTIONS_BY_TYPE[type];
 
     setFormData((prev) => ({
       ...prev,
@@ -121,56 +87,16 @@ export const VehicleForm: React.FC = () => {
       fuelType: availableFuels[0],
     }));
 
+    clearFieldError("vehicleType");
     clearFieldError("fuelType");
   };
 
 
 
   const validateForm = (): boolean => {
-    const newErrors: VehicleFormErrors = {};
-
-    // Brand validation
-    if (!formData.brand.trim()) {
-      newErrors.brand = "Please enter the vehicle brand.";
-    }
-
-    // Model validation
-    if (!formData.model.trim()) {
-      newErrors.model = "Please enter the vehicle model.";
-    }
-
-    // Registration number validation
-    if (!formData.registrationNumber.trim()) {
-      newErrors.registrationNumber =
-        "Please enter the registration number.";
-    } else if (
-      !isValidRegistrationNumber(formData.registrationNumber)
-    ) {
-      newErrors.registrationNumber =
-        "Enter a valid registration number, e.g. KL-01-AB-1234.";
-    }
-
-    // Fuel type validation
-    const availableFuels = fuelOptionsMap[formData.vehicleType];
-
-    if (!availableFuels.includes(formData.fuelType)) {
-      newErrors.fuelType =
-        "Please select a valid fuel type for this vehicle.";
-    }
-
-    // Manufacturing year validation
-    if (
-      !Number.isInteger(formData.year) ||
-      formData.year < MIN_MANUFACTURING_YEAR ||
-      formData.year > CURRENT_YEAR
-    ) {
-      newErrors.year = `Enter a year between ${MIN_MANUFACTURING_YEAR} and ${CURRENT_YEAR}.`;
-    }
-
-    // Color validation
-    if (!formData.color.trim()) {
-      newErrors.color = "Please enter the vehicle color.";
-    }
+    const newErrors = validateVehicleFields(formData, {
+      enforceCategoryFuelMatch: true,
+    });
 
     setErrors(newErrors);
 
@@ -206,23 +132,25 @@ export const VehicleForm: React.FC = () => {
         ...formData,
         brand: formData.brand.trim(),
         model: formData.model.trim(),
-        registrationNumber: formData.registrationNumber
-          .trim()
-          .toUpperCase(),
+        registrationNumber: normalizeRegistrationNumber(
+          formData.registrationNumber
+        ),
         color: formData.color.trim(),
       };
 
-      const response = await createVehicle(payload);
-
-      console.log("Vehicle created successfully:", response);
+      await createVehicle(payload);
 
       showToast("Vehicle created successfully", "success");
 
       navigate("/user/vehicles");
     } catch (error: unknown) {
-      console.error("Vehicle creation failed:", error);
-
       const message = getApiErrorMessage(error);
+      if (message.toLowerCase().includes("registration")) {
+        setErrors((prev) => ({
+          ...prev,
+          registrationNumber: message,
+        }));
+      }
 
       showToast(message, "error");
     } finally {
@@ -269,7 +197,7 @@ export const VehicleForm: React.FC = () => {
           </Label>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {vehicleTypeOptions.map((type) => (
+            {VEHICLE_TYPE_OPTIONS.map((type) => (
               <button
                 key={type}
                 type="button"
@@ -442,7 +370,7 @@ export const VehicleForm: React.FC = () => {
               }}
               className="h-10 w-full rounded-xl border border-border bg-input px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              {fuelOptionsMap[formData.vehicleType].map(
+              {FUEL_OPTIONS_BY_TYPE[formData.vehicleType].map(
                 (fuel) => (
                   <option key={fuel} value={fuel}>
                     {formatLabel(fuel)}
@@ -472,7 +400,7 @@ export const VehicleForm: React.FC = () => {
               id="year"
               name="year"
               type="number"
-              min={MIN_MANUFACTURING_YEAR}
+              min={MIN_VEHICLE_YEAR}
               max={CURRENT_YEAR}
               step={1}
               required

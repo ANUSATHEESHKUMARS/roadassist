@@ -1,4 +1,5 @@
 import { ForbiddenError } from "../../shared/errors/ForbiddenError.js";
+import { isValidLatitude, isValidLongitude } from "../../shared/utils/coordinates.js";
 import { CreateEmergencyRequestDto } from "../dtos/CreateEmergencyRequest.js";
 import { ICreateEmergencyRequestValidator } from "./interfaces/ICreateEmergencyRequestValidator.js";
 
@@ -25,10 +26,10 @@ export class CreateEmerencyRequestValidator implements ICreateEmergencyRequestVa
         }
         const { latitude, longitude } = dto.location
 
-        if (typeof latitude !== "number" || !Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        if (!isValidLatitude(latitude)) {
             throw new ForbiddenError("Valid latitude is required", 'LATITUDE_INCORRECT')
         }
-        if (typeof longitude !== "number" || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        if (!isValidLongitude(longitude)) {
             throw new ForbiddenError('Valid longitude is required', 'LONGITUDE_INCORRECT')
         }
         if (typeof dto.emergencyIssueCategory !== 'string' ||

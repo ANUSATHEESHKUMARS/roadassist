@@ -176,7 +176,7 @@ export default function ScheduledBookingPage() {
     setLocation({
       latitude: loc.latitude,
       longitude: loc.longitude,
-      address: loc.address ?? state.location?.address ?? "",
+      address: loc.address ?? "",
     });
   };
 

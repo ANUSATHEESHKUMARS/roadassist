@@ -1,6 +1,5 @@
 import { IVehicleRepository } from "../../../domain/repositories/IVehicleRepository.js";
 import { Vehicle } from "../../../domain/vehilce/Vehilce.js";
-import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import { IGetVehicleUseCase } from "../../interfaces/vehicle/IGetVehicle.js";
 

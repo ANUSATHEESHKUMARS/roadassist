@@ -1,9 +1,11 @@
 import { IVehicleRepository } from "../../../domain/repositories/IVehicleRepository.js";
 import { Vehicle } from "../../../domain/vehilce/Vehilce.js";
+import { BadRequest } from "../../../shared/errors/BadRequestError.js";
 import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.js";
 import { IFileStorageService } from "../../contracts/IFileStorageService.js";
 import { IGetVehicleBYIdUseCase } from "../../interfaces/vehicle/IGetvehicleByid.js";
+import { isValidVehicleObjectId } from "../../validators/VehicleValidator.js";
 
 export class GetVehicleByIdUseCase implements IGetVehicleBYIdUseCase {
   constructor(private _vehicleRepostory: IVehicleRepository,
@@ -11,6 +13,10 @@ export class GetVehicleByIdUseCase implements IGetVehicleBYIdUseCase {
   ) { }
 
   getVehicleById = async (vehicleId: string, userId: string): Promise<Vehicle | null> => {
+    if (!isValidVehicleObjectId(vehicleId)) {
+      throw new BadRequest("Invalid vehicle ID", "INVALID_VEHICLE_ID");
+    }
+
     const vehicle = await this._vehicleRepostory.findById(vehicleId)
 
 

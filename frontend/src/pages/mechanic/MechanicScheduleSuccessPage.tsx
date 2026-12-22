@@ -61,17 +61,15 @@ export const MechanicScheduleSuccessPage: React.FC = () => {
     const routeState =
         (location.state as ScheduleSuccessLocationState | null) ?? null;
 
-    const [schedule, setSchedule] = useState<MechanicSchedule | null>(
-        routeState?.schedule ?? null
-    );
-    const [loadingSummary, setLoadingSummary] = useState(
-        !routeState?.schedule
-    );
+    const routeSchedule = routeState?.schedule ?? null;
+
+    const [fetchedSchedule, setFetchedSchedule] =
+        useState<MechanicSchedule | null>(null);
+    const [loadingSummary, setLoadingSummary] = useState(!routeSchedule);
+    const schedule = routeSchedule ?? fetchedSchedule;
 
     useEffect(() => {
-        if (routeState?.schedule) {
-            setSchedule(routeState.schedule);
-            setLoadingSummary(false);
+        if (routeSchedule) {
             return;
         }
 
@@ -81,12 +79,12 @@ export const MechanicScheduleSuccessPage: React.FC = () => {
             try {
                 const persisted = await mechanicScheduleService.getSchedule();
                 if (!cancelled) {
-                    setSchedule(persisted);
+                    setFetchedSchedule(persisted);
                 }
             } catch {
                 // Optional summary: omit cleanly on direct visit without throwing or mocking data
                 if (!cancelled) {
-                    setSchedule(null);
+                    setFetchedSchedule(null);
                 }
             } finally {
                 if (!cancelled) {
@@ -99,7 +97,7 @@ export const MechanicScheduleSuccessPage: React.FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [routeState?.schedule]);
+    }, [routeSchedule]);
 
     const enabledDays = (schedule?.weeklyAvailability ?? []).filter(
         (day) => day.morning || day.afternoon

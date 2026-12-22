@@ -1,5 +1,5 @@
 import React from "react";
-import { Users, UserCheck, UserX, Shield } from "lucide-react";
+import { Users, UserCheck, UserX } from "lucide-react";
 import type { UserStats } from "@/types/admin/user";
 
 export const UserStatsCards: React.FC<{ stats: UserStats }> = ({ stats }) => {
@@ -7,7 +7,7 @@ export const UserStatsCards: React.FC<{ stats: UserStats }> = ({ stats }) => {
     {
       title: "Total Users",
       value: stats.totalUsers.toLocaleString(),
-      description: "Platform accounts",
+      description: "Customer accounts",
       icon: Users,
       iconColor: "text-foreground",
     },
@@ -25,22 +25,15 @@ export const UserStatsCards: React.FC<{ stats: UserStats }> = ({ stats }) => {
       icon: UserX,
       iconColor: "text-primary",
     },
-    {
-      title: "Administrators",
-      value: stats.adminUsers.toLocaleString(),
-      description: "Root & elevated roles",
-      icon: Shield,
-      iconColor: "text-amber-400",
-    },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {cards.map((card, idx) => {
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {cards.map((card) => {
         const Icon = card.icon;
         return (
           <div
-            key={idx}
+            key={card.title}
             className="bg-card border border-border/80 rounded-xl p-4 flex flex-col justify-between shadow-xs transition-colors hover:border-border"
           >
             <div className="flex items-center justify-between">

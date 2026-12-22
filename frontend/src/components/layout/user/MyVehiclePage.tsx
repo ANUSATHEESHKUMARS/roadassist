@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getApiErrorMessage } from "@/api/apiError";
 import { Breadcrumb } from "@/components/layout/user/Breadcrumb";
 import { VehicleCard } from "@/components/vehicle/VehicleCard";
 import { AddVehicleCard } from "@/components/vehicle/AddVehicleCard";
@@ -19,31 +20,36 @@ export default function MyVehiclesPage() {
     navigate(`/user/vehicles/${id}`)
   };
 
-  const fetchVehicles = async () => {
-    try {
-      setIsLoading(true);
-      setError("");
-
-      const response = await getVehicles();
-
-      console.log("Vehicles response:", response);
-
-      setVehicles(response.vehicles);
-      console.log("FIRST VEHICLE:", response.vehicles[0]);
-
-    } catch (error: any) {
-      console.error("FAILED TO FETCH VEHICLES");
-      console.error("STATUS:", error.response?.status);
-      console.error("DATA:", error.response?.data);
-      console.error("MESSAGE:", error.message);
-      console.error("FULL ERROR:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchVehicles();
+    let cancelled = false;
+
+    const loadVehicles = async () => {
+      try {
+        const response = await getVehicles();
+
+        console.log("Vehicles response:", response);
+
+        if (!cancelled) {
+          setError("");
+          setVehicles(response.vehicles);
+          console.log("FIRST VEHICLE:", response.vehicles[0]);
+        }
+      } catch (error: unknown) {
+        if (!cancelled) {
+          setError(getApiErrorMessage(error) || "Failed to fetch vehicles.");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadVehicles();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

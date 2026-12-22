@@ -26,16 +26,18 @@ function MapUpdater({
     location: EmergencyLocation | null;
 }) {
     const map = useMap();
+    const latitude = location?.latitude;
+    const longitude = location?.longitude;
 
     useEffect(() => {
-        if (location) {
+        if (latitude !== undefined && longitude !== undefined) {
             map.setView(
-                [location.latitude, location.longitude],
+                [latitude, longitude],
                 Math.max(map.getZoom(), 17),
                 { animate: true }
             );
         }
-    }, [location?.latitude, location?.longitude, map]);
+    }, [latitude, longitude, map]);
 
     return null;
 }

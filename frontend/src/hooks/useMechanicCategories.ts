@@ -10,15 +10,26 @@ import type {
     UpdateMechanicCategoryStatusDto,
 } from "@/types/admin/mechanicCategory.types";
 
-export const useMechanicCategories = () => {
+export interface UseMechanicCategoriesOptions {
+    initialIncludeInactive?: boolean;
+    autoFetch?: boolean;
+}
+
+export const useMechanicCategories = (
+    options?: UseMechanicCategoriesOptions
+) => {
+    const initialIncludeInactive = options?.initialIncludeInactive ?? true;
+    const autoFetch = options?.autoFetch ?? true;
 
     const [categories, setCategories] = useState<MechanicCategory[]>([]);
 
-    const [loading, setLoading] = useState<boolean>(false);
+    const [loading, setLoading] = useState<boolean>(autoFetch);
 
     const [error, setError] = useState<string | null>(null);
 
-    const [includeInactive, setIncludeInactive] = useState<boolean>(true);
+    const [includeInactive, setIncludeInactive] = useState<boolean>(
+        initialIncludeInactive
+    );
 
     const fetchCategories = useCallback(async (
         showInactive = true
@@ -153,8 +164,42 @@ export const useMechanicCategories = () => {
 
     // Initial fetch
     useEffect(() => {
-        void fetchCategories(true).catch(() => undefined);
-    }, [fetchCategories]);
+        if (!autoFetch) {
+            return;
+        }
+        let cancelled = false;
+
+        const loadInitialCategories = async () => {
+            try {
+                const data = await mechanicCategoryService.getAll(
+                    initialIncludeInactive
+                );
+                if (!cancelled) {
+                    setCategories(data);
+                    setIncludeInactive(initialIncludeInactive);
+                    setError(null);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    const message =
+                        err instanceof Error
+                            ? err.message
+                            : "Failed to fetch mechanic categories";
+                    setError(message);
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void loadInitialCategories();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [autoFetch, initialIncludeInactive]);
 
     return {
         categories,

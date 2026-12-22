@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { verifyOtp, resendOtp, getCurrentUser } from "@/services/authService";
+import { isAxiosError } from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getApiErrorMessage } from "@/api/apiError";
 import { useToast } from "@/components/ui/toast/ToastProvider";
@@ -82,10 +83,12 @@ export default function VerifyOtp({
       showToast(" otp send", "success")
       setTimeLeft(60);
       setOtp("")
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.log("resend otp failed")
-      console.log(error.response?.status)
-      console.log(error.response?.data)
+      if (isAxiosError(error)) {
+        console.log(error.response?.status)
+        console.log(error.response?.data)
+      }
       showToast("failed to sending otp", "error")
     } finally {
       setIsSubmitting(false)

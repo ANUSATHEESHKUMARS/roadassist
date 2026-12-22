@@ -1,5 +1,5 @@
 
-import React, { useEffect } from "react";
+import React from "react";
 import { Briefcase, Car, Building2 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -60,15 +60,9 @@ export const MechanicProfessionalDetailsForm: React.FC<
     categories,
     loading: categoriesLoading,
     error: categoriesError,
-    fetchCategories,
-  } = useMechanicCategories();
+  } = useMechanicCategories({ initialIncludeInactive: false });
 
   const selectedSpecializations = data.specializations ?? [];
-
-  // Fetch active categories when the component mounts.
-  useEffect(() => {
-    void fetchCategories(false);
-  }, []);
 
   const toggleVehicleType = (vehicle: VehicleSpecialization) => {
     const current = data.supportedVehicleTypes ?? [];

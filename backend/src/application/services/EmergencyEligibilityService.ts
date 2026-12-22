@@ -48,11 +48,43 @@ export class EmergencyEligibilityService {
         issueCategory: EmergencyIssueCategory,
         categories: MechanicCategory[] = []
     ): boolean {
-        if (issueCategory === "other") {
-            const hasApprovedSpec = app.specializations.some((spec) =>
-                spec.subcategories.some((sub) => sub.verificationStatus === "approved")
+        const activeCategoryMap = new Map(
+            categories.filter((c) => c.id && c.isActive).map((c) => [c.id!, c])
+        );
+
+        const activeApprovedEntries: Array<{
+            category: MechanicCategory;
+            subcategories: MechanicCategory["subcategories"];
+        }> = [];
+
+        for (const spec of app.specializations) {
+            const category = activeCategoryMap.get(spec.categoryId);
+            if (!category) continue;
+
+            const approvedSubIds = new Set(
+                spec.subcategories
+                    .filter((s) => s.verificationStatus === "approved")
+                    .map((s) => s.subcategoryId)
             );
-            return app.serviceOffered.length > 0 || hasApprovedSpec;
+            if (approvedSubIds.size === 0) continue;
+
+            const activeApprovedSubs = category.subcategories.filter(
+                (sub) => sub.isActive && sub.id && approvedSubIds.has(sub.id)
+            );
+            if (activeApprovedSubs.length === 0) continue;
+
+            activeApprovedEntries.push({
+                category,
+                subcategories: activeApprovedSubs,
+            });
+        }
+
+        if (activeApprovedEntries.length === 0) {
+            return false;
+        }
+
+        if (issueCategory === "other") {
+            return true;
         }
 
         const keywords = CATEGORY_KEYWORDS[issueCategory] ?? [issueCategory];
@@ -63,35 +95,12 @@ export class EmergencyEligibilityService {
             }
         }
 
-        // Also match keyword substrings inside explicit serviceOffered / approved category names
-        const offeredLower = app.serviceOffered.map((s) => s.toLowerCase());
-        if (
-            offeredLower.some((offered) =>
-                keywords.some((kw) => offered.includes(kw) || kw.includes(offered))
-            )
-        ) {
-            return true;
-        }
-
-        const activeCategoryMap = new Map(
-            categories.filter((c) => c.id && c.isActive).map((c) => [c.id!, c])
-        );
-        for (const spec of app.specializations) {
-            const cat = activeCategoryMap.get(spec.categoryId);
-            if (!cat) continue;
-            const approvedSubs = new Set(
-                spec.subcategories
-                    .filter((s) => s.verificationStatus === "approved")
-                    .map((s) => s.subcategoryId)
-            );
-            if (approvedSubs.size === 0) continue;
-
-            const catText = cat.name.toLowerCase();
+        for (const { category, subcategories } of activeApprovedEntries) {
+            const catText = category.name.toLowerCase();
             if (keywords.some((kw) => catText.includes(kw))) {
                 return true;
             }
-            for (const sub of cat.subcategories) {
-                if (!sub.isActive || !sub.id || !approvedSubs.has(sub.id)) continue;
+            for (const sub of subcategories) {
                 const subText = sub.name.toLowerCase();
                 if (keywords.some((kw) => subText.includes(kw))) {
                     return true;

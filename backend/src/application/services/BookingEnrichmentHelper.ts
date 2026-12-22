@@ -133,7 +133,7 @@ export class BookingEnrichmentHelper {
             try {
                 resolvedImage = await fileStorageService.getUrl(resolvedImage);
             } catch {
-            
+                // Non-blocking fallback: retain original image value if URL resolution fails
             }
         }
 

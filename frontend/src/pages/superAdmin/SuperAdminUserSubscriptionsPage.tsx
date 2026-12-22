@@ -151,16 +151,104 @@ export const SuperAdminUserSubscriptionsPage: React.FC = () => {
     }, [payLimit, payPage, paySearch, payStatus, payType, toast]);
 
     useEffect(() => {
-        void loadPlans();
-    }, [loadPlans]);
+        let cancelled = false;
+
+        const initPlans = async () => {
+            try {
+                const list =
+                    await superAdminUserSubscriptionService.getPlans();
+                if (!cancelled) {
+                    setPlans(list);
+                    setPlansError(null);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setPlansError(getApiErrorMessage(err));
+                }
+            } finally {
+                if (!cancelled) {
+                    setPlansLoading(false);
+                }
+            }
+        };
+
+        void initPlans();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     useEffect(() => {
+        let cancelled = false;
+
         if (activeTab === "subscribers") {
-            void loadSubscribers();
+            const initSubscribers = async () => {
+                try {
+                    const data =
+                        await superAdminUserSubscriptionService.getSubscribers({
+                            page: subPage,
+                            limit: subLimit,
+                            status: subStatus,
+                            search: subSearch.trim() || undefined,
+                        });
+                    if (!cancelled) {
+                        setSubscribers(data);
+                    }
+                } catch (err) {
+                    if (!cancelled) {
+                        toast?.showToast(getApiErrorMessage(err), "error");
+                    }
+                } finally {
+                    if (!cancelled) {
+                        setSubLoading(false);
+                    }
+                }
+            };
+            void initSubscribers();
         } else if (activeTab === "payments") {
-            void loadPayments();
+            const initPayments = async () => {
+                try {
+                    const data =
+                        await superAdminUserSubscriptionService.getPayments({
+                            page: payPage,
+                            limit: payLimit,
+                            status: payStatus,
+                            purchaseType: payType,
+                            search: paySearch.trim() || undefined,
+                        });
+                    if (!cancelled) {
+                        setPayments(data);
+                    }
+                } catch (err) {
+                    if (!cancelled) {
+                        toast?.showToast(getApiErrorMessage(err), "error");
+                    }
+                } finally {
+                    if (!cancelled) {
+                        setPayLoading(false);
+                    }
+                }
+            };
+            void initPayments();
         }
-    }, [activeTab, loadPayments, loadSubscribers]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        activeTab,
+        payLimit,
+        payPage,
+        paySearch,
+        payStatus,
+        payType,
+        subLimit,
+        subPage,
+        subSearch,
+        subStatus,
+        toast,
+    ]);
 
     const openCreateDialog = () => {
         setEditingPlan(null);
@@ -293,7 +381,14 @@ export const SuperAdminUserSubscriptionsPage: React.FC = () => {
                             variant={
                                 activeTab === tab.id ? "default" : "outline"
                             }
-                            onClick={() => setActiveTab(tab.id)}
+                            onClick={() => {
+                                if (tab.id === "subscribers") {
+                                    setSubLoading(true);
+                                } else if (tab.id === "payments") {
+                                    setPayLoading(true);
+                                }
+                                setActiveTab(tab.id);
+                            }}
                         >
                             {tab.label}
                         </Button>

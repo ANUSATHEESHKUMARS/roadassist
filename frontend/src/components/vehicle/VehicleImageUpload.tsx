@@ -1,5 +1,6 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Camera, X, RefreshCw } from "lucide-react";
+import { validateVehicleImageFile } from "@/utils/vehicleValidation";
 
 interface VehicleImageUploadProps {
   value?: File | null;
@@ -14,18 +15,48 @@ export const VehicleImageUpload: React.FC<VehicleImageUploadProps> = ({
   disabled = false,
 }) => {
   const [internalPreview, setInternalPreview] = useState<string | null>(previewUrl || null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setInternalPreview(url);
-      onChange(file);
+    e.target.value = "";
+    if (!file) {
+      return;
     }
+
+    const validationError = validateVehicleImageFile(file);
+    if (validationError) {
+      setFileError(validationError);
+      return;
+    }
+
+    setFileError(null);
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+    }
+    const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
+    setInternalPreview(url);
+    onChange(file);
   };
 
   const handleRemove = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+    setFileError(null);
     setInternalPreview(null);
     onChange(null);
     if (fileInputRef.current) {
@@ -88,6 +119,12 @@ export const VehicleImageUpload: React.FC<VehicleImageUploadProps> = ({
         disabled={disabled}
         onChange={handleFileChange}
       />
+
+      {fileError && (
+        <p className="text-xs text-destructive" role="alert">
+          {fileError}
+        </p>
+      )}
     </div>
   );
 };

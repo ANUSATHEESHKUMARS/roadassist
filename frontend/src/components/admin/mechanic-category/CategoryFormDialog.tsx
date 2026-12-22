@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
     Dialog,
@@ -48,36 +48,50 @@ export const CategoryFormDialog = ({
     onCreate,
     onUpdate,
 }: CategoryFormDialogProps) => {
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            {open && (
+                <CategoryFormDialogContent
+                    key={category?.id ?? "create"}
+                    onOpenChange={onOpenChange}
+                    category={category}
+                    onCreate={onCreate}
+                    onUpdate={onUpdate}
+                />
+            )}
+        </Dialog>
+    );
+};
+
+interface CategoryFormDialogContentProps {
+    onOpenChange: (open: boolean) => void;
+    category?: MechanicCategory | null;
+    onCreate: (data: CreateMechanicCategoryDto) => Promise<void>;
+    onUpdate: (
+        id: string,
+        data: UpdateMechanicCategoryDto
+    ) => Promise<void>;
+}
+
+const CategoryFormDialogContent = ({
+    onOpenChange,
+    category,
+    onCreate,
+    onUpdate,
+}: CategoryFormDialogContentProps) => {
 
     const isEditing = Boolean(category);
 
-    const [name, setName] = useState("");
-    const [slug, setSlug] = useState("");
-    const [description, setDescription] = useState("");
+    const [name, setName] = useState(category?.name ?? "");
+    const [slug, setSlug] = useState(category?.slug ?? "");
+    const [description, setDescription] = useState(category?.description ?? "");
 
     const [subcategories, setSubcategories] =
-        useState<MechanicSubcategory[]>([]);
+        useState<MechanicSubcategory[]>(() =>
+            category ? category.subcategories.map((item) => ({ ...item })) : []
+        );
 
     const [submitting, setSubmitting] = useState(false);
-
-    useEffect(() => {
-        if (!open) return;
-
-        if (category) {
-            setName(category.name);
-            setSlug(category.slug);
-            setDescription(category.description ?? "");
-
-            setSubcategories(
-                category.subcategories.map((item) => ({ ...item }))
-            );
-        } else {
-            setName("");
-            setSlug("");
-            setDescription("");
-            setSubcategories([]);
-        }
-    }, [category, open]);
 
     const handleNameChange = (value: string) => {
         setName(value);
@@ -157,8 +171,7 @@ export const CategoryFormDialog = ({
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
 
                 <DialogHeader>
                     <DialogTitle>
@@ -244,6 +257,5 @@ export const CategoryFormDialog = ({
 
                 </form>
             </DialogContent>
-        </Dialog>
     );
 };

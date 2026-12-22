@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useToast } from "@/components/ui/toast/ToastProvider";
 import {
@@ -28,8 +28,10 @@ export default function VehicleDetailsPage() {
     const navigate = useNavigate();
     
     const [vehicle, setVehicle] = useState<Vehicle | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState<boolean>(Boolean(vehicleId));
+    const [error, setError] = useState<string | null>(() =>
+        vehicleId ? null : "No vehicle identifier provided."
+    );
     
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
@@ -77,8 +79,35 @@ export default function VehicleDetailsPage() {
     }, [vehicleId]);
 
     useEffect(() => {
-        fetchVehicle();
-    }, [fetchVehicle]);
+        if (!vehicleId) {
+            return;
+        }
+        let cancelled = false;
+
+        const initVehicle = async () => {
+            try {
+                const data = await getVehicleById(vehicleId);
+                if (!cancelled) {
+                    setVehicle(data);
+                    setError(null);
+                }
+            } catch {
+                if (!cancelled) {
+                    setError("Unable to load vehicle details. Please try again later.");
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void initVehicle();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [vehicleId]);
 
     if (loading) {
         return (

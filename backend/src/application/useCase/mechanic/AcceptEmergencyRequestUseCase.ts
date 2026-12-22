@@ -102,6 +102,7 @@ export class AcceptEmergencyRequestUseCase implements IAcceptEmergencyRequestUse
                 issueCategory: existing.emergencyIssueCategory,
                 customerLatitude: existing.location.latitude,
                 customerLongitude: existing.location.longitude,
+                customerUserId: existing.userId,
                 categories,
                 hasIncompatibleActiveJob:
                     busyEmergencyIds.has(mechanicId) || busyBookingIds.has(mechanicId),

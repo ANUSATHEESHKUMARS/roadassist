@@ -9,6 +9,7 @@ export const errorHandlingMiddleware = (
     res: Response,
     next: NextFunction
 ): void => {
+    void next;
     if (error instanceof AppError) {
         res.status(error.statusCode).json({
             succes: false,

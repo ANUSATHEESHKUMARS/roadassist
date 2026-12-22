@@ -56,8 +56,10 @@ export default function MechanicBookingDetailsPage() {
     const { showToast } = useToast();
 
     const [details, setDetails] = useState<BookingDetailsResponse | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(Boolean(bookingId));
+    const [error, setError] = useState<string | null>(() =>
+        bookingId ? null : "Invalid booking ID."
+    );
     const [reloadTick, setReloadTick] = useState(0);
     const [vehicleImageFailed, setVehicleImageFailed] = useState(false);
 
@@ -75,19 +77,17 @@ export default function MechanicBookingDetailsPage() {
 
     useEffect(() => {
         if (!bookingId) {
-            setError("Invalid booking ID.");
-            setLoading(false);
             return;
         }
 
         let cancelled = false;
-        setVehicleImageFailed(false);
 
         const fetchDetails = async () => {
             try {
-                setError(null);
                 const data = await loadBookingDetails(bookingId);
                 if (!cancelled) {
+                    setVehicleImageFailed(false);
+                    setError(null);
                     setDetails(data);
                 }
             } catch (err) {
@@ -238,6 +238,8 @@ export default function MechanicBookingDetailsPage() {
                             size="sm"
                             onClick={() => {
                                 setLoading(true);
+                                setError(null);
+                                setVehicleImageFailed(false);
                                 setReloadTick((t) => t + 1);
                             }}
                         >
@@ -279,6 +281,7 @@ export default function MechanicBookingDetailsPage() {
                                 onClick={() => {
                                     setLoading(true);
                                     setError(null);
+                                    setVehicleImageFailed(false);
                                     setReloadTick((t) => t + 1);
                                 }}
                             >

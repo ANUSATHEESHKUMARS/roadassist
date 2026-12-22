@@ -111,12 +111,6 @@ export class UpdateMechanicCategoryUseCase
                     );
                 }
 
-                const existingSubcategory = subcategory.id
-                    ? existingSubcategories.find(
-                        item => item.id === subcategory.id
-                    )
-                    : undefined;
-
                 return {
                     ...(subcategory.id ? { id: subcategory.id } : {}),
                     name: subcategoryName,

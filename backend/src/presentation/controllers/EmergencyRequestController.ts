@@ -38,6 +38,7 @@ export class CreateEmergencyRequestController {
                     event: "emergency_created",
                 });
             } catch {
+                // Non-blocking admin monitoring notification
             }
         }
         const response: CommonResponse<typeof emergencyRequest> = {

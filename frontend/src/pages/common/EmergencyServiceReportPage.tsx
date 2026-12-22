@@ -30,8 +30,10 @@ export default function EmergencyServiceReportPage({
     const [report, setReport] = useState<EmergencyServiceReport | null>(
         initialReport
     );
-    const [loading, setLoading] = useState(!initialReport);
-    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(Boolean(requestId) && !initialReport);
+    const [error, setError] = useState(() =>
+        requestId ? "" : "Emergency request ID is missing."
+    );
 
     const detailsPath =
         portal === "mechanic"
@@ -64,8 +66,38 @@ export default function EmergencyServiceReportPage({
     }, [portal, requestId]);
 
     useEffect(() => {
-        void loadReport();
-    }, [loadReport]);
+        if (!requestId) {
+            return;
+        }
+        let cancelled = false;
+
+        const initReport = async () => {
+            try {
+                const fetched =
+                    portal === "mechanic"
+                        ? await mechanicEmergencyService.getServiceReport(requestId)
+                        : await emergencyRequestService.getServiceReport(requestId);
+                if (!cancelled) {
+                    setReport(fetched);
+                    setError("");
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setError(getApiErrorMessage(err));
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void initReport();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [portal, requestId]);
 
     if (loading && !report) {
         return (

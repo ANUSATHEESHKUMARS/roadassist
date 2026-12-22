@@ -126,11 +126,42 @@ export const UserSubscriptionPage: React.FC = () => {
     );
 
     useEffect(() => {
-        void loadAll(page, limit);
-        return () => {
-            abortRef.current?.abort();
+        abortRef.current?.abort();
+        const controller = new AbortController();
+        abortRef.current = controller;
+
+        const initSubscriptionData = async () => {
+            try {
+                const [statusRes, plansRes, historyRes] = await Promise.all([
+                    userSubscriptionService.getMySubscription(controller.signal),
+                    userSubscriptionService.getActivePlans(controller.signal),
+                    userSubscriptionService.getPaymentHistory(
+                        page,
+                        limit,
+                        controller.signal
+                    ),
+                ]);
+                if (controller.signal.aborted) return;
+                setStatus(statusRes);
+                setPlans(plansRes);
+                setHistory(historyRes);
+                setError(null);
+            } catch (err) {
+                if (controller.signal.aborted) return;
+                setError(getApiErrorMessage(err));
+            } finally {
+                if (!controller.signal.aborted) {
+                    setIsLoading(false);
+                }
+            }
         };
-    }, [loadAll, page, limit]);
+
+        void initSubscriptionData();
+
+        return () => {
+            controller.abort();
+        };
+    }, [limit, page]);
 
     const handleRecoverPayment = async (paymentId?: string) => {
         if (isRecovering) return;
@@ -572,10 +603,14 @@ export const UserSubscriptionPage: React.FC = () => {
                                         totalRecords={history.total}
                                         pageSize={history.limit}
                                         itemLabel="payments"
-                                        onPageChange={(nextPage) =>
-                                            setPage(nextPage)
-                                        }
+                                        onPageChange={(nextPage) => {
+                                            setIsLoading(true);
+                                            setError(null);
+                                            setPage(nextPage);
+                                        }}
                                         onPageSizeChange={(nextLimit) => {
+                                            setIsLoading(true);
+                                            setError(null);
                                             setLimit(nextLimit);
                                             setPage(1);
                                         }}

@@ -73,5 +73,4 @@ export interface UserStats {
     totalUsers: number;
     activeUsers: number;
     blockedUsers: number;
-    adminUsers: number;
 }

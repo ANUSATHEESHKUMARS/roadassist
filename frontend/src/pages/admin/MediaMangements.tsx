@@ -62,7 +62,7 @@ export default function MediaManagementPage() {
     const { showToast } = useToast();
 
     const [mediaList, setMediaList] = useState<MediaResponseData[]>([]);
-    const [isLoadingMedia, setIsLoadingMedia] = useState(false);
+    const [isLoadingMedia, setIsLoadingMedia] = useState(true);
     const [mutatingMediaId, setMutatingMediaId] = useState<string | null>(null);
 
     const [activeBoardPage, setActiveBoardPage] = useState<MediaPage>("landing");
@@ -89,6 +89,7 @@ export default function MediaManagementPage() {
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const uploadSectionRef = useRef<HTMLDivElement>(null);
+    const previewUrlRef = useRef<string | null>(null);
 
     const loadMedia = async () => {
         try {
@@ -103,20 +104,40 @@ export default function MediaManagementPage() {
     };
 
     useEffect(() => {
-        loadMedia();
-    }, []);
+        let cancelled = false;
+
+        const initMedia = async () => {
+            try {
+                const response = await getMedia();
+                if (!cancelled) {
+                    setMediaList(Array.isArray(response.data) ? response.data : []);
+                }
+            } catch (error) {
+                if (!cancelled) {
+                    showToast(getApiErrorMessage(error), "error");
+                }
+            } finally {
+                if (!cancelled) {
+                    setIsLoadingMedia(false);
+                }
+            }
+        };
+
+        void initMedia();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [showToast]);
 
     useEffect(() => {
-        if (!file) {
-            setPreviewUrl(null);
-            return;
-        }
-        const url = URL.createObjectURL(file);
-        setPreviewUrl(url);
         return () => {
-            URL.revokeObjectURL(url);
+            if (previewUrlRef.current) {
+                URL.revokeObjectURL(previewUrlRef.current);
+                previewUrlRef.current = null;
+            }
         };
-    }, [file]);
+    }, []);
 
     const placementsForSelectedPage = useMemo(
         () => getPlacementsByPage(selectedPage),
@@ -152,10 +173,25 @@ export default function MediaManagementPage() {
         ? activeBySlot.get(selectedSlotKey)
         : undefined;
 
+    const setSelectedFileWithPreview = (nextFile: File | null) => {
+        if (previewUrlRef.current) {
+            URL.revokeObjectURL(previewUrlRef.current);
+            previewUrlRef.current = null;
+        }
+        if (nextFile) {
+            const url = URL.createObjectURL(nextFile);
+            previewUrlRef.current = url;
+            setPreviewUrl(url);
+        } else {
+            setPreviewUrl(null);
+        }
+        setFile(nextFile);
+    };
+
     const validateAndSetFile = (candidateFile: File | null) => {
         setValidationError(null);
         if (!candidateFile) {
-            setFile(null);
+            setSelectedFileWithPreview(null);
             return;
         }
         const errorMessage = validatePublicMediaClientFile(
@@ -166,11 +202,11 @@ export default function MediaManagementPage() {
             setValidationError(errorMessage);
             return;
         }
-        setFile(candidateFile);
+        setSelectedFileWithPreview(candidateFile);
     };
 
     const handleClearSelectedFile = () => {
-        setFile(null);
+        setSelectedFileWithPreview(null);
         setValidationError(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";

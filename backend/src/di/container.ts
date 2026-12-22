@@ -444,7 +444,7 @@ const getVehicleUseCase = new GetVehilceUseCase(vehiceRepository, s3StorageServi
 
 const getVehiclebyIdUseCase = new GetVehicleByIdUseCase(vehiceRepository, s3StorageService)
 
-const updateVehicleUseCase = new UpdateVehicleUseCase(vehiceRepository, s3StorageService)
+const updateVehicleUseCase = new UpdateVehicleUseCase(vehiceRepository, s3StorageService, vehicleValidator)
 
 const removeVehicleUseCase = new DeleteVehicleUseCase(vehiceRepository)
 

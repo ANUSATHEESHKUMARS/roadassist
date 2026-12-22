@@ -8,6 +8,7 @@ import type {
 import type {
     MechanicLiveLocationDto
 } from "../../application/dtos/mechanic/MechanicLiveLocationDto.js";
+import { isValidLatitude, isValidLongitude } from "../../shared/utils/coordinates.js";
 
 export class MechanicLocationSocketHandler {
 
@@ -38,12 +39,8 @@ export class MechanicLocationSocketHandler {
                         !data ||
                         typeof data.requestId !== "string" ||
                         !data.requestId.trim() ||
-                        !Number.isFinite(data.latitude) ||
-                        !Number.isFinite(data.longitude) ||
-                        data.latitude < -90 ||
-                        data.latitude > 90 ||
-                        data.longitude < -180 ||
-                        data.longitude > 180
+                        !isValidLatitude(data.latitude) ||
+                        !isValidLongitude(data.longitude)
                     ) {
                         socket.emit("mechanic_location_error", {
                             message: "Invalid location data"

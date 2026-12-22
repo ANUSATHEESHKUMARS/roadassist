@@ -135,14 +135,29 @@ useEffect(() => {
                     ? response.vehicles
                     : [];
 
-            const mapped: EmergencyVehicleOption[] = raw.map((v: any) => ({
-                id: v.id ?? v._id ?? "",
-                brand: v.brand ?? "",
-                model: v.model ?? "",
-                registratioNumber:
-                    v.registrationNumber ?? v.registratioNumber ?? "",
-                vehicleType: v.vehicleType,
-            }));
+            interface RawVehicleItem {
+                id?: string;
+                _id?: string;
+                brand?: string;
+                model?: string;
+                registrationNumber?: string;
+                registratioNumber?: string;
+                vehicleType?: EmergencyVehicleOption["vehicleType"];
+            }
+
+            const mapped: EmergencyVehicleOption[] = raw
+                .filter(
+                    (v): v is RawVehicleItem =>
+                        typeof v === "object" && v !== null
+                )
+                .map((v) => ({
+                    id: v.id ?? v._id ?? "",
+                    brand: v.brand ?? "",
+                    model: v.model ?? "",
+                    registratioNumber:
+                        v.registrationNumber ?? v.registratioNumber ?? "",
+                    vehicleType: v.vehicleType,
+                }));
 
             setVehicles(mapped);
 
