@@ -1,6 +1,6 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { ensureEmergencyGeospatialIndexes } from "../infrastructure/databases/connections.js";
+import { ensureEmergencyGeospatialIndexes } from "../infrastructure/databases/connections.ts";
 
 async function run() {
     const mongoUri = process.env.MONGO_URI;

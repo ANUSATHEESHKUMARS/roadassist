@@ -1,25 +1,25 @@
 
 import { Request, Response } from "express";
 
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
-import { SaveMechanicApplicationDraftDto } from "../../../application/dtos/mechanic/SavemechanicApplicationDraftDto.js";
+import { SaveMechanicApplicationDraftDto } from "../../../application/dtos/mechanic/SavemechanicApplicationDraftDto.ts";
 
-import { ISubmitMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/ISubmitMechanicApplicationUseCase.js";
+import { ISubmitMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/ISubmitMechanicApplicationUseCase.ts";
 
-import { ISaveMechanicApplicationDraftUseCase } from "../../../application/interfaces/mechanic/ISaveMechanicApplicationDraftUseCase.js";
+import { ISaveMechanicApplicationDraftUseCase } from "../../../application/interfaces/mechanic/ISaveMechanicApplicationDraftUseCase.ts";
 
-import { IGetMyMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/IGetMyMechanicApplicationUseCase.js";
-import type { IGetMechanicApplicationDocumentUrlUseCase } from "../../../application/interfaces/mechanic/IGetMechanicApplicationDocumentUrlUseCase.js";
+import { IGetMyMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/IGetMyMechanicApplicationUseCase.ts";
+import type { IGetMechanicApplicationDocumentUrlUseCase } from "../../../application/interfaces/mechanic/IGetMechanicApplicationDocumentUrlUseCase.ts";
 
-import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.js";
-import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.js";
+import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.ts";
+import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.ts";
 
 import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
 
-import { IUpdateMechanicServiceLocationUseCase } from "../../../domain/repositories/mechanic/IUpdateMechanicServiceLoatonUseCase.js";
+import { IUpdateMechanicServiceLocationUseCase } from "../../../domain/repositories/mechanic/IUpdateMechanicServiceLoatonUseCase.ts";
 
-import { UpdateMechanicServiceLocationDto } from "../../../application/dtos/mechanic/UpdateMechanicservicelocationDto.js";
+import { UpdateMechanicServiceLocationDto } from "../../../application/dtos/mechanic/UpdateMechanicservicelocationDto.ts";
 
 
 export class MechanicApplicationController {

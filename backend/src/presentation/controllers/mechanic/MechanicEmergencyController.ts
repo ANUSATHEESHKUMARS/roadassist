@@ -1,8 +1,8 @@
 
 import { Request, Response } from "express";
 
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 
 import {
     IGetMechanicAvailabilityUseCase,
@@ -12,9 +12,9 @@ import {
     IRejectEmergencyRequestUseCase,
     IGetAssignedEmergencyRequestDetailsUseCase,
     IGetMechanicAcceptedRequestsUseCase,
-} from "../../../application/interfaces/IMechanicEmergencyUseCases.js";
-import { IStartEmergencyTravelUseCase } from "../../../application/interfaces/mechanic/IStartEmergencyTravelUseCase.js";
-import { IConfirmArrivalUseCase } from "../../../application/interfaces/mechanic/IConfirmArrivalUseCase.js";
+} from "../../../application/interfaces/IMechanicEmergencyUseCases.ts";
+import { IStartEmergencyTravelUseCase } from "../../../application/interfaces/mechanic/IStartEmergencyTravelUseCase.ts";
+import { IConfirmArrivalUseCase } from "../../../application/interfaces/mechanic/IConfirmArrivalUseCase.ts";
 
 export class MechanicEmergencyController {
     constructor(

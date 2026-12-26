@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 
-import { ICreateMechanicCategoryUseCase } from "../../../application/interfaces/admin/ICreateMechanicCategoryUseCase.js";
+import { ICreateMechanicCategoryUseCase } from "../../../application/interfaces/admin/ICreateMechanicCategoryUseCase.ts";
 import { HttpStatusCode } from
-    "../../../application/enum/httpCodes.js";
-import { IGetMechanicCategoriesUseCase } from "../../../application/interfaces/admin/IGetMechanicCategoriesUseCase.js";
-import { IUpdateMechanicCategoryStatusUseCase } from "../../../application/interfaces/admin/IUpdateMechanicCategoryStatusUseCase.js";
-import { IUpdateMechanicCategoryUseCase } from "../../../application/interfaces/admin/IUpdateMechanicCategoryUseCase.js";
-import type { MechanicCategory } from "../../../domain/User/entities/MechanicCategory.js";
+    "../../../application/enum/httpCodes.ts";
+import { IGetMechanicCategoriesUseCase } from "../../../application/interfaces/admin/IGetMechanicCategoriesUseCase.ts";
+import { IUpdateMechanicCategoryStatusUseCase } from "../../../application/interfaces/admin/IUpdateMechanicCategoryStatusUseCase.ts";
+import { IUpdateMechanicCategoryUseCase } from "../../../application/interfaces/admin/IUpdateMechanicCategoryUseCase.ts";
+import type { MechanicCategory } from "../../../domain/User/entities/MechanicCategory.ts";
 
 export class MechanicCategoryController {
 

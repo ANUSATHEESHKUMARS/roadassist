@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     ICreateUserSubscriptionOrderUseCase,
     IGetActiveUserSubscriptionPlansUseCase,
@@ -7,10 +7,10 @@ import type {
     IGetUserSubscriptionHistoryUseCase,
     IRecoverUserSubscriptionPaymentUseCase,
     IVerifyUserSubscriptionPaymentUseCase,
-} from "../../../application/interfaces/userSubscription/IUserSubscriptionUseCases.js";
-import { BadRequest } from "../../../shared/errors/BadRequestError.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/interfaces/userSubscription/IUserSubscriptionUseCases.ts";
+import { BadRequest } from "../../../shared/errors/BadRequestError.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function setNoStoreHeaders(res: Response): void {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");

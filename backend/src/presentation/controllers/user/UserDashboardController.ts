@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import type { IGetUserDashboardUseCase } from "../../../application/interfaces/user/IGetUserDashboardUseCase.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import type { IGetUserDashboardUseCase } from "../../../application/interfaces/user/IGetUserDashboardUseCase.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
 
 function applyNoStoreHeaders(res: Response): void {
     res.setHeader(

@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { ICreateBookingReservationUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { ICreateBookingReservationUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 export class CreateReservationController {
     constructor(

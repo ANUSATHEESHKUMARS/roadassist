@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import multer from "multer";
-import { MAX_VEHICLE_FILE_BYTES } from "../../application/validators/VehicleFileValidator.js";
-import { AppError } from "../../shared/errors/AppError.js";
-import { BadRequest } from "../../shared/errors/BadRequestError.js";
+import { MAX_VEHICLE_FILE_BYTES } from "../../application/validators/VehicleFileValidator.ts";
+import { AppError } from "../../shared/errors/AppError.ts";
+import { BadRequest } from "../../shared/errors/BadRequestError.ts";
 
 const storage = multer.memoryStorage();
 

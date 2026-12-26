@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     IClaimComplaintInvestigationUseCase,
     ICreateComplaintUseCase,
@@ -14,14 +14,14 @@ import type {
     IResolveComplaintUseCase,
     ISubmitMechanicResponseUseCase,
     IUploadComplaintEvidenceUseCase,
-} from "../../../application/interfaces/complaint/IComplaintUseCases.js";
+} from "../../../application/interfaces/complaint/IComplaintUseCases.ts";
 import type {
     ComplaintCategory,
     ComplaintServiceType,
     ComplaintStatus,
-} from "../../../domain/complaint/ComplaintTypes.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../domain/complaint/ComplaintTypes.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function requireUserId(req: Request): string {
     const userId = req.user?.userId;

@@ -1,27 +1,27 @@
 import type { Request, Response, NextFunction } from "express";
 
-import type { IFileStorageService } from "../../application/contracts/IFileStorageService.js";
-import type { IUploadMediaUseCase } from "../../application/interfaces/IUploadMediaUseCase.js";
-import type { IGetMediaUseCase } from "../../application/interfaces/admin/IGetMediaUseCase.js";
-import type { IDeleteMediaUseCase } from "../../application/interfaces/admin/IDeleteMediauseCase.js";
-import type { IUploadPublicMediaUseCase } from "../../application/interfaces/admin/IUploadPublicMediaUseCase.js";
-import type { IGetPublicMediaUseCase } from "../../application/interfaces/IGetPublicMediaUseCase.js";
-import type { IUpdateMediaUseCase } from "../../application/interfaces/admin/IUpdateMediaUseCase.js";
-import type { IReplaceMediaUseCase } from "../../application/interfaces/admin/IReplaceMediaUseCase.js";
+import type { IFileStorageService } from "../../application/contracts/IFileStorageService.ts";
+import type { IUploadMediaUseCase } from "../../application/interfaces/IUploadMediaUseCase.ts";
+import type { IGetMediaUseCase } from "../../application/interfaces/admin/IGetMediaUseCase.ts";
+import type { IDeleteMediaUseCase } from "../../application/interfaces/admin/IDeleteMediauseCase.ts";
+import type { IUploadPublicMediaUseCase } from "../../application/interfaces/admin/IUploadPublicMediaUseCase.ts";
+import type { IGetPublicMediaUseCase } from "../../application/interfaces/IGetPublicMediaUseCase.ts";
+import type { IUpdateMediaUseCase } from "../../application/interfaces/admin/IUpdateMediaUseCase.ts";
+import type { IReplaceMediaUseCase } from "../../application/interfaces/admin/IReplaceMediaUseCase.ts";
 import {
     MEDIA_PLACEMENTS,
     isValidMediaPage,
     isValidMediaSlotKey,
-} from "../../application/constants/mediaPlacements.js";
-import type { AdminMediaQueryFilter } from "../../domain/repositories/IMediaRepository.js";
-import type { CommonResponse } from "../../shared/types/CommonResponse.js";
-import { HttpStatusCode } from "../../application/enum/httpCodes.js";
+} from "../../application/constants/mediaPlacements.ts";
+import type { AdminMediaQueryFilter } from "../../domain/repositories/IMediaRepository.ts";
+import type { CommonResponse } from "../../shared/types/CommonResponse.ts";
+import { HttpStatusCode } from "../../application/enum/httpCodes.ts";
 import type {
     MediaResponse,
     PublicMediaResponse,
-} from "../../application/types/MediaResponse.js";
-import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.js";
-import { BadRequest } from "../../shared/errors/BadRequestError.js";
+} from "../../application/types/MediaResponse.ts";
+import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.ts";
+import { BadRequest } from "../../shared/errors/BadRequestError.ts";
 
 export class UploadMediaController {
     constructor(

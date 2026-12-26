@@ -1,6 +1,6 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { ensureMediaIndexes } from "../infrastructure/databases/mediaIndexes.js";
+import { ensureMediaIndexes } from "../infrastructure/databases/mediaIndexes.ts";
 
 async function run() {
     const mongoUri = process.env.MONGO_URI;

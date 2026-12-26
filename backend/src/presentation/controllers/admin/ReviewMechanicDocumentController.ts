@@ -1,14 +1,14 @@
 import type { Request, Response } from "express";
-import type { MechanicDocumentReviewDecision } from "../../../application/dtos/admin/ReviewMechanicDocumentDto.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import type { IReviewMechanicDocumentUseCase } from "../../../application/interfaces/admin/IReviewMechanicDocumentUseCase.js";
+import type { MechanicDocumentReviewDecision } from "../../../application/dtos/admin/ReviewMechanicDocumentDto.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import type { IReviewMechanicDocumentUseCase } from "../../../application/interfaces/admin/IReviewMechanicDocumentUseCase.ts";
 import type {
     IGetMechanicApplicationDocumentUrlUseCase,
     MechanicApplicationDocumentViewDto,
-} from "../../../application/interfaces/mechanic/IGetMechanicApplicationDocumentUrlUseCase.js";
-import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.js";
-import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/interfaces/mechanic/IGetMechanicApplicationDocumentUrlUseCase.ts";
+import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.ts";
+import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 export class ReviewMechanicDocumentController {
     constructor(

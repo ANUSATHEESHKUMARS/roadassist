@@ -5,7 +5,7 @@ import {
     extractOriginFromReferer,
     parseStrictOrigin,
 } from "../../application/constants/securityConfig.ts";
-import { ForbiddenError } from "../../shared/errors/ForbiddenError.js";
+import { ForbiddenError } from "../../shared/errors/ForbiddenError.ts";
 
 export const SAFE_HTTP_METHODS: ReadonlySet<string> = new Set([
     "GET",

@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     ICreateAdminSubscriptionPlanUseCase,
     IGetActiveAdminSubscriptionPlansUseCase,
@@ -7,9 +7,9 @@ import type {
     IGetAdminSubscriptionPlansUseCase,
     IUpdateAdminSubscriptionPlanStatusUseCase,
     IUpdateAdminSubscriptionPlanUseCase,
-} from "../../../application/interfaces/adminSubscription/IAdminSubscriptionPlanUseCases.js";
-import { BadRequest } from "../../../shared/errors/BadRequestError.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
+} from "../../../application/interfaces/adminSubscription/IAdminSubscriptionPlanUseCases.ts";
+import { BadRequest } from "../../../shared/errors/BadRequestError.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
 
 function extractSingleRouteParam(value: unknown, fieldLabel: string): string {
     if (typeof value !== "string" || value.trim() === "") {

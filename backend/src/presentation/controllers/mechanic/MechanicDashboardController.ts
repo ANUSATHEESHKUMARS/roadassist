@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
-import type { MechanicRevenueRange } from "../../../application/dtos/mechanic/MechanicDashboardDto.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import type { IGetMechanicDashboardUseCase } from "../../../application/interfaces/mechanic/IGetMechanicDashboardUseCase.js";
-import { BadRequest } from "../../../shared/errors/BadRequestError.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
+import type { MechanicRevenueRange } from "../../../application/dtos/mechanic/MechanicDashboardDto.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import type { IGetMechanicDashboardUseCase } from "../../../application/interfaces/mechanic/IGetMechanicDashboardUseCase.ts";
+import { BadRequest } from "../../../shared/errors/BadRequestError.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
 
 const VALID_REVENUE_RANGES = new Set<MechanicRevenueRange>(["7d", "30d", "6m"]);
 

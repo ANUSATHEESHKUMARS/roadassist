@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express'
-import { AppError } from '../../shared/errors/AppError.js'
+import { AppError } from '../../shared/errors/AppError.ts'
 
 
 

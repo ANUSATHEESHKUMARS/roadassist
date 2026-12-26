@@ -1,19 +1,19 @@
 import { Request, Response } from "express";
-import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.js";
+import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.ts";
 import {
     GetMechanicBookingsQueryDto,
     MechanicBookingFilterTab,
     MechanicBookingSort,
-} from "../../../application/dtos/booking/ScheduledBookingDtos.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+} from "../../../application/dtos/booking/ScheduledBookingDtos.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import {
     ICompleteMechanicBookingUseCase,
     IGetBookingDetailsUseCase,
     IGetMechanicBookingsUseCase,
     IStartMechanicBookingUseCase,
-} from "../../../application/interfaces/booking/IScheduledBookingUseCases.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/interfaces/booking/IScheduledBookingUseCases.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function extractSingleParam(param: string | string[] | undefined): string {
     return (Array.isArray(param) ? param[0] : param) ?? "";

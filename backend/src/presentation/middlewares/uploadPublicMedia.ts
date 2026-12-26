@@ -1,11 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
 import multer from "multer";
-import { AppError } from "../../shared/errors/AppError.js";
-import { BadRequest } from "../../shared/errors/BadRequestError.js";
+import { AppError } from "../../shared/errors/AppError.ts";
+import { BadRequest } from "../../shared/errors/BadRequestError.ts";
 import {
     PUBLIC_MEDIA_ALLOWED_MIME_TYPES,
     PUBLIC_MEDIA_MAX_VIDEO_BYTES,
-} from "../../application/services/PublicMediaValidationService.js";
+} from "../../application/services/PublicMediaValidationService.ts";
 
 const storage = multer.memoryStorage();
 

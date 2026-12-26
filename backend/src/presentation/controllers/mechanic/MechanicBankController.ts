@@ -1,15 +1,15 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     IGetMyMechanicBankDetailsUseCase,
     IUpsertMechanicBankDetailsUseCase,
-} from "../../../application/interfaces/mechanic/IMechanicBankUseCases.js";
+} from "../../../application/interfaces/mechanic/IMechanicBankUseCases.ts";
 import type {
     SafeMechanicBankAccountDto,
     UpsertMechanicBankDetailsDto,
-} from "../../../application/dtos/mechanic/MechanicBankDtos.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/dtos/mechanic/MechanicBankDtos.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 export class MechanicBankController {
     constructor(

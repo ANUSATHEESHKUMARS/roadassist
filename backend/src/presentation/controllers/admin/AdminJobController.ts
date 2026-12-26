@@ -6,18 +6,18 @@ import type {
     AdminJobOverviewStatsDto,
     AdminJobQueryDto,
     PaginatedAdminJobsDto,
-} from "../../../application/dtos/admin/AdminJobDtos.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+} from "../../../application/dtos/admin/AdminJobDtos.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     IGetAdminEmergencyLiveLocationUseCase,
     IGetAdminEmergencyServiceReportUseCase,
     IGetAdminJobDetailsUseCase,
     IGetAdminJobOverviewStatsUseCase,
     IGetAdminJobsUseCase,
-} from "../../../application/interfaces/admin/IAdminJobMonitoringUseCases.js";
-import { AdminJobQueryValidator } from "../../../application/validators/AdminJobQueryValidator.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/interfaces/admin/IAdminJobMonitoringUseCases.ts";
+import { AdminJobQueryValidator } from "../../../application/validators/AdminJobQueryValidator.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function extractQueryRecord(query: Request["query"]): AdminJobQueryDto {
     const raw: Record<string, unknown> = {};

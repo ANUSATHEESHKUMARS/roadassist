@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { IDiscoverAvailableMechanicsUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.js";
-import { ReviewValidator } from "../../../application/validators/ReviewValidator.js";
-import { BookingSlot } from "../../../domain/User/Types/BookingTypes.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { IDiscoverAvailableMechanicsUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.ts";
+import { ReviewValidator } from "../../../application/validators/ReviewValidator.ts";
+import { BookingSlot } from "../../../domain/User/Types/BookingTypes.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function firstValue(value: unknown): unknown {
     return Array.isArray(value) ? value[0] : value;

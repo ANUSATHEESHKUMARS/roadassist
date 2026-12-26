@@ -4,9 +4,9 @@ import {
     COMPLAINT_EVIDENCE_ALLOWED_MIME_TYPES,
     COMPLAINT_EVIDENCE_MAX_FILES,
     COMPLAINT_EVIDENCE_MAX_FILE_SIZE_BYTES,
-} from "../../application/constants/complaintConfig.js";
-import { AppError } from "../../shared/errors/AppError.js";
-import { BadRequest } from "../../shared/errors/BadRequestError.js";
+} from "../../application/constants/complaintConfig.ts";
+import { AppError } from "../../shared/errors/AppError.ts";
+import { BadRequest } from "../../shared/errors/BadRequestError.ts";
 
 const allowedMimeSet = new Set<string>(COMPLAINT_EVIDENCE_ALLOWED_MIME_TYPES);
 

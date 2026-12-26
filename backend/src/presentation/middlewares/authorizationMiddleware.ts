@@ -1,8 +1,8 @@
 
 import { Request, Response, NextFunction } from "express";
-import { ForbiddenError } from "../../shared/errors/ForbiddenError.js";
-import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.js";
-import { UserRole } from "../../domain/User/entities/User.js";
+import { ForbiddenError } from "../../shared/errors/ForbiddenError.ts";
+import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.ts";
+import { UserRole } from "../../domain/User/entities/User.ts";
 
 export const authorizeRoles = (...allowedRoles: UserRole[]) => {
     return (req: Request, res: Response, next: NextFunction): void => {

@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import type { ICookieService } from "../../application/contracts/ICookieService.js";
+import type { ICookieService } from "../../application/contracts/ICookieService.ts";
 import type { ICsrfTokenService } from "../../application/contracts/ICsrfTokenService.ts";
 import {
     buildPreAuthCsrfCookieOptions,

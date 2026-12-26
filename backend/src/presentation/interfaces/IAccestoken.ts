@@ -1,4 +1,4 @@
-import { UserRole } from "../../domain/User/entities/User.js";
+import { UserRole } from "../../domain/User/entities/User.ts";
 
 export interface IAccesstoken {
     userId : string;

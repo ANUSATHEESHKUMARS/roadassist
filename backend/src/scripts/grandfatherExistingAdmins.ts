@@ -1,7 +1,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import { AdminSubscriptionModel } from "../infrastructure/databases/models/AdminSubscriptionModel.ts";
-import { UserModel } from "../infrastructure/databases/models/UserModel.js";
+import { UserModel } from "../infrastructure/databases/models/UserModel.ts";
 
 /**
  * Controlled one-time backfill script to mark pre-existing Admin accounts

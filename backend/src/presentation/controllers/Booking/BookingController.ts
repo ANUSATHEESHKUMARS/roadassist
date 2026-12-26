@@ -1,9 +1,9 @@
 
 import { Request, Response } from "express";
 
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { ICreateSlotBookingUseCase } from "../../../application/interfaces/ICreateSlotBookingUseCase.js";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { ICreateSlotBookingUseCase } from "../../../application/interfaces/ICreateSlotBookingUseCase.ts";
 
 
 export class BookingController {

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import type { IAdminSubscriptionEntitlementService } from "../../application/interfaces/adminSubscription/IAdminSubscriptionEntitlementService.ts";
-import type { ISocketSessionInvalidator } from "../../application/interfaces/ISocketSessionInvalidator.js";
-import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.js";
+import type { ISocketSessionInvalidator } from "../../application/interfaces/ISocketSessionInvalidator.ts";
+import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.ts";
 
 /**
  * Enforces active paid subscription or explicit grandfathering entitlement

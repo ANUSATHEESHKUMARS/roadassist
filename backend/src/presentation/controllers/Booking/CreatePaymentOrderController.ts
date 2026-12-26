@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { ICreatePaymentOrderUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { ICreatePaymentOrderUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 export class CreatePaymentOrderController {
     constructor(

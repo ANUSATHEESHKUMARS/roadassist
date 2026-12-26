@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
-import { IUploadEmergencyRequestUploadUseCase } from "../../application/interfaces/IUploadEmergencyImagesUseCase.js";
-import { CommonResponse } from "../../shared/types/CommonResponse.js";
-import { HttpStatusCode } from "../../application/enum/httpCodes.js";
+import { IUploadEmergencyRequestUploadUseCase } from "../../application/interfaces/IUploadEmergencyImagesUseCase.ts";
+import { CommonResponse } from "../../shared/types/CommonResponse.ts";
+import { HttpStatusCode } from "../../application/enum/httpCodes.ts";
 
 export class UploadEmergencyImagesController {
     constructor(private emergencyImageUploadUseCase: IUploadEmergencyRequestUploadUseCase) { }

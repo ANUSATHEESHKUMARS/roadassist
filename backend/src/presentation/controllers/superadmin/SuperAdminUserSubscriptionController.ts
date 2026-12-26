@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     ICreateUserSubscriptionPlanUseCase,
     IGetSuperAdminUserSubscribersUseCase,
@@ -7,14 +7,14 @@ import type {
     IGetUserSubscriptionPlansUseCase,
     IUpdateUserSubscriptionPlanStatusUseCase,
     IUpdateUserSubscriptionPlanUseCase,
-} from "../../../application/interfaces/userSubscription/IUserSubscriptionUseCases.js";
+} from "../../../application/interfaces/userSubscription/IUserSubscriptionUseCases.ts";
 import type {
     UserSubscriptionPaymentStatus,
     UserSubscriptionPurchaseType,
-} from "../../../domain/userSubscription/UserSubscriptionPayment.js";
-import { BadRequest } from "../../../shared/errors/BadRequestError.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../domain/userSubscription/UserSubscriptionPayment.ts";
+import { BadRequest } from "../../../shared/errors/BadRequestError.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 export class SuperAdminUserSubscriptionController {
     constructor(

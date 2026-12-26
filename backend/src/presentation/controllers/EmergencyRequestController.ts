@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
-import type { IAdminJobMonitorNotifier } from "../../application/interfaces/admin/IAdminJobMonitorNotifier.js";
-import { CommonResponse } from "../../shared/types/CommonResponse.js";
-import { HttpStatusCode } from "../../application/enum/httpCodes.js";
-import { ICreateEmergencyRequestUseCase } from "../../application/interfaces/IEmergencyRequestUseCase.js";
+import type { IAdminJobMonitorNotifier } from "../../application/interfaces/admin/IAdminJobMonitorNotifier.ts";
+import { CommonResponse } from "../../shared/types/CommonResponse.ts";
+import { HttpStatusCode } from "../../application/enum/httpCodes.ts";
+import { ICreateEmergencyRequestUseCase } from "../../application/interfaces/IEmergencyRequestUseCase.ts";
 export class CreateEmergencyRequestController {
     constructor(
         private readonly createEmergencyRequestUseCase: ICreateEmergencyRequestUseCase,

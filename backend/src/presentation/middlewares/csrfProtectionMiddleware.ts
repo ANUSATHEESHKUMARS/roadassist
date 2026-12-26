@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import type { ICsrfTokenService } from "../../application/contracts/ICsrfTokenService.ts";
 import type { CsrfSessionContextResolver } from "../../infrastructure/services/CsrfSessionContextResolver.ts";
-import { ForbiddenError } from "../../shared/errors/ForbiddenError.js";
+import { ForbiddenError } from "../../shared/errors/ForbiddenError.ts";
 import {
     SAFE_HTTP_METHODS,
     getNormalizedRequestPath,

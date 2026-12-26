@@ -1,8 +1,8 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { AdminSubscriptionPlanModel } from "../infrastructure/databases/models/AdminSubscriptionPlanModel.js";
-import { ensureDefaultAdminSubscriptionPlans } from "../infrastructure/databases/seedDefaultAdminSubscriptionPlans.js";
-import { MongoAdminSubscriptionPlanRepository } from "../infrastructure/repositories/MongoAdminSubscriptionPlanRepository.js";
+import { AdminSubscriptionPlanModel } from "../infrastructure/databases/models/AdminSubscriptionPlanModel.ts";
+import { ensureDefaultAdminSubscriptionPlans } from "../infrastructure/databases/seedDefaultAdminSubscriptionPlans.ts";
+import { MongoAdminSubscriptionPlanRepository } from "../infrastructure/repositories/MongoAdminSubscriptionPlanRepository.ts";
 
 async function run(): Promise<void> {
     const mongoUri = process.env.MONGO_URI;

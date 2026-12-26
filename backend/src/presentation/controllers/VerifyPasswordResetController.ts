@@ -1,6 +1,6 @@
 
 import type { Request, Response } from "express";
-import { IVerifyPasswordResetOtpUseCase } from "../../application/interfaces/IVerifyPasswordResetOtpUseCase.js";
+import { IVerifyPasswordResetOtpUseCase } from "../../application/interfaces/IVerifyPasswordResetOtpUseCase.ts";
 
 export class VerifyPasswordResetOtpController {
     constructor(

@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import { BookingHistoryCategory } from "../../../application/dtos/booking/ScheduledBookingDtos.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { IGetMyBookingsUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+import { BookingHistoryCategory } from "../../../application/dtos/booking/ScheduledBookingDtos.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { IGetMyBookingsUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 export class GetMyBookingsController {
     constructor(
