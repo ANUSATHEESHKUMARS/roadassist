@@ -2,9 +2,9 @@
 import { parse } from "cookie";
 import type { Socket } from "socket.io";
 
-import type { ITokenService } from "../../application/contracts/ITokenService.js";
+import type { ITokenService } from "../../application/contracts/ITokenService.ts";
 import type { IAdminSubscriptionEntitlementService } from "../../application/interfaces/adminSubscription/IAdminSubscriptionEntitlementService.ts";
-import type { IUserRepository } from "../../domain/repositories/IUserRepository.js";
+import type { IUserRepository } from "../../domain/repositories/IUserRepository.ts";
 
 export const socketAuthMiddleware = (
     tokenService: ITokenService,

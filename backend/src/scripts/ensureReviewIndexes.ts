@@ -1,6 +1,6 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { ensureReviewIndexes } from "../infrastructure/databases/reviewIndexes.js";
+import { ensureReviewIndexes } from "../infrastructure/databases/reviewIndexes.ts";
 
 async function run() {
     const mongoUri = process.env.MONGO_URI;

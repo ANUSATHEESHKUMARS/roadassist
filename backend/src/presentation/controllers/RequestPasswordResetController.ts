@@ -1,6 +1,6 @@
 
 import type { Request, Response } from "express";
-import { IRequestPasswordResetUseCase } from "../../application/interfaces/IRequestPasswordResetUseCase.js";
+import { IRequestPasswordResetUseCase } from "../../application/interfaces/IRequestPasswordResetUseCase.ts";
 
 export class RequestPasswordResetController {
     constructor(

@@ -1,4 +1,4 @@
-import { HttpStatusCode } from "../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../application/enum/httpCodes.ts";
 import { Request , Response , NextFunction } from "express";
 
 export const superAdminOnly = (

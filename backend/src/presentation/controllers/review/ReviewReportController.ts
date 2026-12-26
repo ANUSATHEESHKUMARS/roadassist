@@ -1,15 +1,15 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     IGetMyReviewReportsUseCase,
     ISubmitReviewReportUseCase,
-} from "../../../application/interfaces/review/IMechanicAndAdminReviewUseCases.js";
-import { ReviewValidator } from "../../../application/validators/ReviewValidator.js";
-import { isReviewReportReporterRole } from "../../../domain/User/Types/ReviewTypes.js";
-import { BadRequest } from "../../../shared/errors/BadRequestError.js";
-import { ForbiddenError } from "../../../shared/errors/ForbiddenError.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/interfaces/review/IMechanicAndAdminReviewUseCases.ts";
+import { ReviewValidator } from "../../../application/validators/ReviewValidator.ts";
+import { isReviewReportReporterRole } from "../../../domain/User/Types/ReviewTypes.ts";
+import { BadRequest } from "../../../shared/errors/BadRequestError.ts";
+import { ForbiddenError } from "../../../shared/errors/ForbiddenError.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function applyNoStoreHeaders(res: Response): void {
     res.setHeader(

@@ -1,12 +1,12 @@
 
 import { Request, Response } from "express";
 
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 
-import { IGetMechanicScheduleUseCase } from "../../../application/interfaces/mechanic/IGetMechanicScheduleUseCase.js";
-import { ICreateMechanicScheduleUseCase } from "../../../application/interfaces/mechanic/ICreateMechanicScheduleUseCase.js";
-import { IUpdateMechanicScheduleUseCase } from "../../../application/interfaces/mechanic/IUpdateMechanicScheduleUseCase.js";
+import { IGetMechanicScheduleUseCase } from "../../../application/interfaces/mechanic/IGetMechanicScheduleUseCase.ts";
+import { ICreateMechanicScheduleUseCase } from "../../../application/interfaces/mechanic/ICreateMechanicScheduleUseCase.ts";
+import { IUpdateMechanicScheduleUseCase } from "../../../application/interfaces/mechanic/IUpdateMechanicScheduleUseCase.ts";
 
 export class MechanicScheduleController {
 

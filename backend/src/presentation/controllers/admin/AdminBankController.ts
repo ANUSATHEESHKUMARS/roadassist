@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     IApproveMechanicBankDetailsUseCase,
     IGetAdminBankSubmissionDetailsUseCase,
@@ -7,16 +7,16 @@ import type {
     IGetMechanicBankVerificationHistoryUseCase,
     IRejectMechanicBankDetailsUseCase,
     IRequestMechanicBankCorrectionsUseCase,
-} from "../../../application/interfaces/mechanic/IMechanicBankUseCases.js";
+} from "../../../application/interfaces/mechanic/IMechanicBankUseCases.ts";
 import type {
     AdminBankListQueryDto,
     AdminBankSubmissionDetailDto,
     BankVerificationHistoryItemDto,
     PaginatedAdminBankSubmissionsDto,
-} from "../../../application/dtos/mechanic/MechanicBankDtos.js";
-import type { BankVerificationStatus } from "../../../domain/User/entities/MechanicBankAccount.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/dtos/mechanic/MechanicBankDtos.ts";
+import type { BankVerificationStatus } from "../../../domain/User/entities/MechanicBankAccount.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function extractSingleString(value: unknown): string | undefined {
     if (typeof value === "string") {

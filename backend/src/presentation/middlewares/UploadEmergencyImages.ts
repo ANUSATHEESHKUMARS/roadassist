@@ -1,5 +1,5 @@
 import multer from "multer";
-import { ConflictError } from "../../shared/errors/ConflitError.js";
+import { ConflictError } from "../../shared/errors/ConflitError.ts";
 
 const allowedTypes = [
     "image/jpeg",

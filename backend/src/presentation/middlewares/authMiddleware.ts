@@ -1,10 +1,10 @@
 
 import { Request, Response, NextFunction } from "express";
 
-import { ITokenService } from "../../application/contracts/ITokenService.js";
-import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.js";
-import { ForbiddenError } from "../../shared/errors/ForbiddenError.js";
-import { IUserRepository } from "../../domain/repositories/IUserRepository.js";
+import { ITokenService } from "../../application/contracts/ITokenService.ts";
+import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.ts";
+import { ForbiddenError } from "../../shared/errors/ForbiddenError.ts";
+import { IUserRepository } from "../../domain/repositories/IUserRepository.ts";
 
 export const authMiddleware = (
     tokenService: ITokenService,

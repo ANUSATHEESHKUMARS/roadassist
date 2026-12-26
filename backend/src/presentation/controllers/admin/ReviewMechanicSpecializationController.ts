@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 
-import { IReviewMechanicSpecializationUseCase } from "../../../application/interfaces/admin/IReviewMechanicSpecializationUseCase.js";
-import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.js";
-import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.js";
+import { IReviewMechanicSpecializationUseCase } from "../../../application/interfaces/admin/IReviewMechanicSpecializationUseCase.ts";
+import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.ts";
+import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.ts";
 
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 export class ReviewMechanicSpecializationController {
 
     constructor(

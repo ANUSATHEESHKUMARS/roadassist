@@ -1,4 +1,4 @@
-import type { UserSubscriptionCurrency } from "../../domain/userSubscription/UserSubscriptionPlan.js";
+import type { UserSubscriptionCurrency } from "../../domain/userSubscription/UserSubscriptionPlan.ts";
 
 export interface DefaultUserSubscriptionPlanSeed {
     readonly code: string;

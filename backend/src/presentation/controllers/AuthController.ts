@@ -1,20 +1,20 @@
-import { IRegisterUserUseCase } from "../../application/interfaces/IRegisterUserUseCase.js";
+import { IRegisterUserUseCase } from "../../application/interfaces/IRegisterUserUseCase.ts";
 import { Request, Response } from "express";
-import { LoginUserDTO, RegisterUserDto } from "../../application/dtos/user.js";
-import { IAuthController } from "../interfaces/IAuthController.js";
-import { ILoginUserUserCase } from "../../application/interfaces/ILoginUserUserCase.js";
-import { HttpStatusCode } from "../../application/enum/httpCodes.js";
-import { IGoogleLoginUseCase } from "../../application/interfaces/IGoogleLoginUseCase.js";
-import { CommonResponse } from "../../shared/types/CommonResponse.js";
-import { ResendOtpDto } from "../../application/dtos/resentOtp.js";
-import { IResendOtpUseCase } from "../../application/interfaces/IResendOtpUseCase.js";
-import { ICookieService } from "../../application/contracts/ICookieService.js";
-import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.js";
-import { GetCurrentUserUseCase } from "../../application/useCase/auth/GetCurrentUserUseCase.js";
-import { IRefreshTokenUseCase } from "../../application/interfaces/IRefreshTokenUseCase.js";
-import { ILogger } from "../../application/contracts/ILogger.js";
-import { ISwitchActiveRoleUseCase } from "../../application/interfaces/ISwitchActiveRoleUseCase.js";
-import { SwitchActiveRoleDto } from "../../application/dtos/SwitchActiveRoleDto.js";
+import { LoginUserDTO, RegisterUserDto } from "../../application/dtos/user.ts";
+import { IAuthController } from "../interfaces/IAuthController.ts";
+import { ILoginUserUserCase } from "../../application/interfaces/ILoginUserUserCase.ts";
+import { HttpStatusCode } from "../../application/enum/httpCodes.ts";
+import { IGoogleLoginUseCase } from "../../application/interfaces/IGoogleLoginUseCase.ts";
+import { CommonResponse } from "../../shared/types/CommonResponse.ts";
+import { ResendOtpDto } from "../../application/dtos/resentOtp.ts";
+import { IResendOtpUseCase } from "../../application/interfaces/IResendOtpUseCase.ts";
+import { ICookieService } from "../../application/contracts/ICookieService.ts";
+import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.ts";
+import { GetCurrentUserUseCase } from "../../application/useCase/auth/GetCurrentUserUseCase.ts";
+import { IRefreshTokenUseCase } from "../../application/interfaces/IRefreshTokenUseCase.ts";
+import { ILogger } from "../../application/contracts/ILogger.ts";
+import { ISwitchActiveRoleUseCase } from "../../application/interfaces/ISwitchActiveRoleUseCase.ts";
+import { SwitchActiveRoleDto } from "../../application/dtos/SwitchActiveRoleDto.ts";
 import {
   ACCESS_TOKEN_COOKIE_NAME,
   DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,

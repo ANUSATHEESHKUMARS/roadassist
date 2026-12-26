@@ -12,29 +12,29 @@ import {
     verifyotpcontroller,
 } from './di/container.js';
 import { parseStrictOrigin } from './application/constants/securityConfig.ts';
-import { errorHandlingMiddleware } from './presentation/middlewares/ErrorHandlingMiddleware.js';
-import createRoutes from './presentation/routes/index.js';
+import { errorHandlingMiddleware } from './presentation/middlewares/ErrorHandlingMiddleware.ts';
+import createRoutes from './presentation/routes/index.ts';
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import vehilceRouter from './presentation/routes/vehicleRoutes.js';
+import vehilceRouter from './presentation/routes/vehicleRoutes.ts';
 import cors from 'cors';
-import adminRouter from './presentation/routes/adminRoutes.js';
-import superadminRouter from './presentation/routes/superAdminRoutes.js';
-import adminSubscriptionPlanRouter from './presentation/routes/adminSubscriptionPlanRoutes.js';
-import userSubscriptionRouter from './presentation/routes/userSubscriptionRoutes.js';
+import adminRouter from './presentation/routes/adminRoutes.ts';
+import superadminRouter from './presentation/routes/superAdminRoutes.ts';
+import adminSubscriptionPlanRouter from './presentation/routes/adminSubscriptionPlanRoutes.ts';
+import userSubscriptionRouter from './presentation/routes/userSubscriptionRoutes.ts';
 import adminApplicationRouter from './presentation/routes/adminApplicationRoutes.ts';
-import mediaRouter from './presentation/routes/mediaRoutes.js';
-import mechanicRouter from './presentation/routes/mechanicRoutes.js';
+import mediaRouter from './presentation/routes/mediaRoutes.ts';
+import mechanicRouter from './presentation/routes/mechanicRoutes.ts';
 
-import { createEmergencyRequestRouter } from './presentation/routes/emergencyRequestRoute.js';
-import { CreateEmergencyRequestController } from './presentation/controllers/EmergencyRequestController.js';
-import sceduleRouter from './presentation/routes/sceduleRoute.js';
-import bookingRouter from './presentation/routes/bookingRoutes.js';
+import { createEmergencyRequestRouter } from './presentation/routes/emergencyRequestRoute.ts';
+import { CreateEmergencyRequestController } from './presentation/controllers/EmergencyRequestController.ts';
+import sceduleRouter from './presentation/routes/sceduleRoute.ts';
+import bookingRouter from './presentation/routes/bookingRoutes.ts';
 import webhookRouter from './presentation/routes/webhookRoutes.ts';
 import vehicleAssistantRouter from './presentation/routes/vehicleAssistantRoutes.ts';
-import userDashboardRouter from './presentation/routes/userDashboardRoutes.js';
-import complaintRouter from './presentation/routes/complaintRoutes.js';
-import { createReviewRouter } from './presentation/routes/reviewRoutes.js';
+import userDashboardRouter from './presentation/routes/userDashboardRoutes.ts';
+import complaintRouter from './presentation/routes/complaintRoutes.ts';
+import { createReviewRouter } from './presentation/routes/reviewRoutes.ts';
 
 export function createApp(
     createEmergencyRequestController: CreateEmergencyRequestController

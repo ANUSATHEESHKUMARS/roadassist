@@ -1,4 +1,4 @@
-import type { SubscriptionPlanCurrency } from "../../domain/adminSubscription/AdminSubscriptionPlan.js";
+import type { SubscriptionPlanCurrency } from "../../domain/adminSubscription/AdminSubscriptionPlan.ts";
 
 export interface DefaultAdminSubscriptionPlanSeed {
     readonly code: string;

@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import { IVerifyOtpController } from "../interfaces/IVerifyOtpController.js";
-import { IVerifyOtpUseCase } from "../../application/interfaces/IVerifyOtp.js";
-import { HttpStatusCode } from "../../application/enum/httpCodes.js";
-import { otpDto } from "../../application/dtos/otp.js";
-import { ICookieService } from "../../application/contracts/ICookieService.js";
+import { IVerifyOtpController } from "../interfaces/IVerifyOtpController.ts";
+import { IVerifyOtpUseCase } from "../../application/interfaces/IVerifyOtp.ts";
+import { HttpStatusCode } from "../../application/enum/httpCodes.ts";
+import { otpDto } from "../../application/dtos/otp.ts";
+import { ICookieService } from "../../application/contracts/ICookieService.ts";
 import {
     ACCESS_TOKEN_COOKIE_NAME,
     DEFAULT_ACCESS_TOKEN_MAX_AGE_MS,

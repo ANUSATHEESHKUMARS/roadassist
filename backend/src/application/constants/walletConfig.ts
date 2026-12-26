@@ -1,6 +1,6 @@
-import { DomainError } from "../../domain/errors/DomainError.js";
-import type { PaymentAllocation } from "../../domain/User/entities/PaymentAllocation.js";
-import { buildUserWalletOwnerKey } from "../../domain/User/entities/Wallet.js";
+import { DomainError } from "../../domain/errors/DomainError.ts";
+import type { PaymentAllocation } from "../../domain/User/entities/PaymentAllocation.ts";
+import { buildUserWalletOwnerKey } from "../../domain/User/entities/Wallet.ts";
 
 export const SYSTEM_ADMIN_POOL_OWNER_KEY = "SYSTEM:ADMIN_POOL";
 export const SYSTEM_PLATFORM_REVENUE_OWNER_KEY = "SYSTEM:PLATFORM_REVENUE";

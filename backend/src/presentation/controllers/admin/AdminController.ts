@@ -1,15 +1,15 @@
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { IBlockUserUseCase } from "../../../application/interfaces/admin/IBlockUserUseCase.js";
-import { IGetUserUseCase } from "../../../application/interfaces/admin/IGetUserUseCase.js";
-import { IUnblockUserUseCase } from "../../../application/interfaces/admin/IUnblockuserUseCase.js";
-import { IApproveMechanicApplicationUseCase } from "../../../application/interfaces/IApproveMechanicApplicationUseCase.js";
-import { IRejectMechanicApplictionUseCase } from "../../../application/interfaces/IRejectMechanicApplicaitonUseCase.js";
-import { IGetMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/IGetMechanicApplicationUseCase.js";
-import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.js";
-import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.js";
-import { MechanicApplicationStatus } from "../../../domain/User/entities/MechanicApplication.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
-import { IAdminUserController } from "../../interfaces/admin/IAdminController.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { IBlockUserUseCase } from "../../../application/interfaces/admin/IBlockUserUseCase.ts";
+import { IGetUserUseCase } from "../../../application/interfaces/admin/IGetUserUseCase.ts";
+import { IUnblockUserUseCase } from "../../../application/interfaces/admin/IUnblockuserUseCase.ts";
+import { IApproveMechanicApplicationUseCase } from "../../../application/interfaces/IApproveMechanicApplicationUseCase.ts";
+import { IRejectMechanicApplictionUseCase } from "../../../application/interfaces/IRejectMechanicApplicaitonUseCase.ts";
+import { IGetMechanicApplicationUseCase } from "../../../application/interfaces/mechanic/IGetMechanicApplicationUseCase.ts";
+import { MechanicApplicationMapper } from "../../../application/mappers/MechanicApplicationMapper.ts";
+import type { MechanicCategoryLookupService } from "../../../application/services/MechanicCategoryLookupService.ts";
+import { MechanicApplicationStatus } from "../../../domain/User/entities/MechanicApplication.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
+import { IAdminUserController } from "../../interfaces/admin/IAdminController.ts";
 import { Request, Response } from "express";
 
 const VALID_STATUSES: MechanicApplicationStatus[] = [

@@ -3,17 +3,17 @@ import "dotenv/config"
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 
-import { connectRedis } from './infrastructure/redis.js';
-import { socketAuthMiddleware } from './presentation/middlewares/SocketAuthMiddleware.js';
-import { MechanicLocationSocketHandler } from './presentation/socket/MechanicLocationSocketHandler.js';
-import { CustomerTrackingSocketHandler } from './presentation/socket/CustomerTrackingSocketHandler.js';
-import { AdminTrackingSocketHandler } from './presentation/socket/AdminTrackingSocketHandler.js';
+import { connectRedis } from './infrastructure/redis.ts';
+import { socketAuthMiddleware } from './presentation/middlewares/SocketAuthMiddleware.ts';
+import { MechanicLocationSocketHandler } from './presentation/socket/MechanicLocationSocketHandler.ts';
+import { CustomerTrackingSocketHandler } from './presentation/socket/CustomerTrackingSocketHandler.ts';
+import { AdminTrackingSocketHandler } from './presentation/socket/AdminTrackingSocketHandler.ts';
 import {
     ADMIN_MONITORING_ROOM,
     buildAdminSocketRoom,
     buildUserSocketRoom,
-} from './infrastructure/services/SocketAdminJobMonitorNotifier.js';
-import { emergencyRequestRepository, mechanicLocationStore } from './di/container.js';
+} from './infrastructure/services/SocketAdminJobMonitorNotifier.ts';
+import { emergencyRequestRepository, mechanicLocationStore } from './di/container.ts';
 
 
 const {
@@ -27,14 +27,14 @@ const {
     updateMechanicLiveLocationUseCase,
     joinEmergencyTrackingUseCase,
     socketAllowRequest,
-} = await import('./di/container.js');
+} = await import('./di/container.ts');
 
 console.log(
     `[startup] Admin identity verification mode: ${identityDocumentVerificationService.reviewMode ?? "disabled"}`
 );
 
 const { connectDB } =
-    await import('./infrastructure/databases/connections.js');
+    await import('./infrastructure/databases/connections.ts');
 const { parseStrictOrigin } =
     await import('./application/constants/securityConfig.ts');
 

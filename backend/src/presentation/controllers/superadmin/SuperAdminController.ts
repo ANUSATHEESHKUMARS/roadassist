@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { IGetAdminsUseCase } from "../../../application/interfaces/superadmin/IGetAdminsUseCase.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { IGetAdminsUseCase } from "../../../application/interfaces/superadmin/IGetAdminsUseCase.ts";
 import type {
     IGetSuperAdminAdminDetailsUseCase,
     IGetSuperAdminAdminPaymentsUseCase,
@@ -10,8 +10,8 @@ import type {
     IRestoreAdminUseCase,
     ISuspendAdminUseCase,
 } from "../../../application/interfaces/superadmin/ISuperAdminSubscriptionUseCases.ts";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import { ISuperAdminController } from "../../interfaces/superAdmin/ISuperAdminController.js";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import { ISuperAdminController } from "../../interfaces/superAdmin/ISuperAdminController.ts";
 
 function parsePositiveQueryInt(value: unknown, fallback: number): number {
     const raw = Array.isArray(value) ? value[0] : value;

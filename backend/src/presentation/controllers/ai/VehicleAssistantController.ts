@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type { IAnalyzeVehicleProblemUseCase } from "../../../application/interfaces/ai/IVehicleAssistantUseCases.ts";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
 
 function applyNoStoreHeaders(res: Response): void {
     res.setHeader(

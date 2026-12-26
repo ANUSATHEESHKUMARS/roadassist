@@ -1,4 +1,4 @@
-import type { MediaType } from "../../domain/User/entities/Media.js";
+import type { MediaType } from "../../domain/User/entities/Media.ts";
 
 export type MediaPage = "landing" | "login" | "register";
 

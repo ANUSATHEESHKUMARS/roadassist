@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { IHandlePaymentWebhookUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.js";
-import { BadRequest } from "../../../shared/errors/BadRequestError.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
+import type { IAdminJobMonitorNotifier } from "../../../application/interfaces/admin/IAdminJobMonitorNotifier.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { IHandlePaymentWebhookUseCase } from "../../../application/interfaces/booking/IScheduledBookingUseCases.ts";
+import { BadRequest } from "../../../shared/errors/BadRequestError.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 type RequestWithRawBody = Request & { rawBody?: Buffer };
 

@@ -1,15 +1,15 @@
 import { Request, Response } from "express";
-import { ICreateVehicleController } from "../../interfaces/ICreateVehicleController.js";
-import { VehicleDto } from "../../../application/dtos/vehicle.js";
-import { ICreateVehicleUseCase } from "../../../application/interfaces/vehicle/ICreateVehicle.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { IGetVehicleUseCase } from "../../../application/interfaces/vehicle/IGetVehicle.js";
-import { IGetVehicleBYIdUseCase } from "../../../application/interfaces/vehicle/IGetvehicleByid.js";
-import { UpdateVehicleDto } from "../../../application/dtos/updateVehicleDto.js";
-import { IUpdateVehicelUseCase } from "../../../application/interfaces/vehicle/IUpdateVehicleUsecase.js";
-import { IRemoveVehicleUseCase } from "../../../application/interfaces/vehicle/IRemoveVehicle.js";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
+import { ICreateVehicleController } from "../../interfaces/ICreateVehicleController.ts";
+import { VehicleDto } from "../../../application/dtos/vehicle.ts";
+import { ICreateVehicleUseCase } from "../../../application/interfaces/vehicle/ICreateVehicle.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { IGetVehicleUseCase } from "../../../application/interfaces/vehicle/IGetVehicle.ts";
+import { IGetVehicleBYIdUseCase } from "../../../application/interfaces/vehicle/IGetvehicleByid.ts";
+import { UpdateVehicleDto } from "../../../application/dtos/updateVehicleDto.ts";
+import { IUpdateVehicelUseCase } from "../../../application/interfaces/vehicle/IUpdateVehicleUsecase.ts";
+import { IRemoveVehicleUseCase } from "../../../application/interfaces/vehicle/IRemoveVehicle.ts";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
 
 export class CreateVehicleController implements ICreateVehicleController {
 

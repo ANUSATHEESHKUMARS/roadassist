@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
-import { CommonResponse } from "../../../shared/types/CommonResponse.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
-import { IGetEmergencyRequestStatusUseCase } from "../../../application/interfaces/IMechanicEmergencyUseCases.js";
-import { IGetUserEmergencyRequestsUseCase } from "../../../application/interfaces/IMechanicEmergencyUseCases.js";
-import { IGetActiveEmergencyRequestUseCase } from "../../../application/interfaces/IGetActiveEmergencyRequestUseCase.js";
+import { CommonResponse } from "../../../shared/types/CommonResponse.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
+import { IGetEmergencyRequestStatusUseCase } from "../../../application/interfaces/IMechanicEmergencyUseCases.ts";
+import { IGetUserEmergencyRequestsUseCase } from "../../../application/interfaces/IMechanicEmergencyUseCases.ts";
+import { IGetActiveEmergencyRequestUseCase } from "../../../application/interfaces/IGetActiveEmergencyRequestUseCase.ts";
 
 
 export class EmergencyRequestStatusController {

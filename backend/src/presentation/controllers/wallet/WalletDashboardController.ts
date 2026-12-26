@@ -1,18 +1,18 @@
 import type { Request, Response } from "express";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     PaginatedWalletTransactionsDto,
     WalletDashboardResponseDto,
     WalletTransactionsQueryDto,
-} from "../../../application/dtos/wallet/WalletDtos.js";
+} from "../../../application/dtos/wallet/WalletDtos.ts";
 import type {
     IGetAdminCommissionDashboardUseCase,
     IGetMechanicWalletDashboardUseCase,
     IGetSuperAdminRevenueDashboardUseCase,
-} from "../../../application/interfaces/wallet/IWalletDashboardUseCases.js";
-import { WalletQueryValidator } from "../../../application/validators/WalletQueryValidator.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/interfaces/wallet/IWalletDashboardUseCases.ts";
+import { WalletQueryValidator } from "../../../application/validators/WalletQueryValidator.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function extractQueryRecord(
     query: Request["query"]

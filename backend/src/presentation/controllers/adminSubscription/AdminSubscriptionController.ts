@@ -8,7 +8,7 @@ import type {
     IVerifyAdminSubscriptionPaymentUseCase,
 } from "../../../application/interfaces/adminSubscription/IAdminSubscriptionUseCases.ts";
 import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
 
 function applyNoStoreHeaders(res: Response): void {
     res.setHeader(

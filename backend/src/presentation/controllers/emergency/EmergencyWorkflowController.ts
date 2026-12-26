@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { getWebRtcIceServers } from "../../../application/constants/emergencyConfig.js";
-import { HttpStatusCode } from "../../../application/enum/httpCodes.js";
+import { getWebRtcIceServers } from "../../../application/constants/emergencyConfig.ts";
+import { HttpStatusCode } from "../../../application/enum/httpCodes.ts";
 import type {
     IApproveEmergencyEstimateUseCase,
     ICancelEmergencyRequestUseCase,
@@ -14,9 +14,9 @@ import type {
     ISubmitEmergencyEstimateUseCase,
     IUpdateEmergencyRepairProgressUseCase,
     IVerifyEmergencyPaymentUseCase,
-} from "../../../application/interfaces/emergency/IEmergencyWorkflowUseCases.js";
-import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.js";
-import type { CommonResponse } from "../../../shared/types/CommonResponse.js";
+} from "../../../application/interfaces/emergency/IEmergencyWorkflowUseCases.ts";
+import { UnauthorizedError } from "../../../shared/errors/UnauthorizedError.ts";
+import type { CommonResponse } from "../../../shared/types/CommonResponse.ts";
 
 function extractParam(value: string | string[] | undefined): string {
     return (Array.isArray(value) ? value[0] : value) ?? "";
