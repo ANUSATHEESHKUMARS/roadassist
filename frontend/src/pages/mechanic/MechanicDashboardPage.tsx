@@ -10,17 +10,18 @@ import { useToast } from "@/components/ui/toast/ToastProvider";
 import {socket} from "@/services/socket/socket"
 import {
     Activity,
+    AlertTriangle,
+    ArrowUpRight,
+    CalendarCheck2,
     CalendarDays,
     CheckCircle2,
     Clock3,
+    Loader2,
     MapPin,
     MapPinned,
-    Navigation,
-    ShieldCheck,
-    XCircle,
-    BriefcaseBusiness,
     Power,
-    Loader2,
+    RefreshCw,
+    Wallet,
 } from "lucide-react";
 
 import {
@@ -37,14 +38,31 @@ import {
     isValidCoordinatePair,
     type GeolocationAccuracyQuality,
 } from "@/utils/geolocation";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
+import { useMechanicDashboard } from "@/hooks/useMechanicDashboard";
+import { DashboardSkeleton } from "@/components/user/dashboard/DashboardSkeleton";
+import { MechanicRevenueChart } from "@/components/mechanic/dashboard/MechanicRevenueChart";
+import { MechanicSlotDistributionCard } from "@/components/mechanic/dashboard/MechanicSlotDistributionCard";
+import { MechanicUpcomingBookingsCard } from "@/components/mechanic/dashboard/MechanicUpcomingBookingsCard";
+import { formatPaiseToInr } from "@/utils/adminApplicationFormat";
+import { formatIndiaBookingDateTime } from "@/utils/scheduledBookingFormat";
 
 export default function MechanicDashboardPage() {
     const navigate = useNavigate();
     const { showToast } = useToast();
 
     const user = useAuthStore((state) => state.user);
+    const {
+        data: dashboardData,
+        range: revenueRange,
+        setRange: setRevenueRange,
+        isLoading: dashboardLoading,
+        isRefreshing: dashboardRefreshing,
+        isRangeLoading,
+        error: dashboardError,
+        refresh: refreshDashboard,
+    } = useMechanicDashboard();
 
     // ── Availability ──────────────────────────────────────────────
     const [isOnline, setIsOnline] = useState(false);
@@ -654,449 +672,448 @@ export default function MechanicDashboardPage() {
     };
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <div className="flex min-h-screen">
+        <div className="mx-auto max-w-7xl space-y-6 text-foreground">
+            {/* 1. Greeting and Refresh */}
+            <header className="flex flex-col justify-between gap-3 border-b border-border pb-5 sm:flex-row sm:items-center">
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tight">
+                        Welcome back, {user?.fullName ?? "Mechanic"}
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Scheduled bookings, released earnings, and live dispatch
+                        overview
+                        {dashboardData?.generatedAt
+                            ? ` · Updated ${formatIndiaBookingDateTime(
+                                  dashboardData.generatedAt
+                              )} (IST)`
+                            : ""}
+                        .
+                    </p>
+                </div>
 
-                {/* Main Content */}
-                <div className="min-w-0 flex-1">
-                    {/* Header */}
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={dashboardLoading || dashboardRefreshing}
+                    onClick={() => {
+                        void Promise.all([
+                            refreshDashboard(),
+                            isDiscoverableOnline
+                                ? fetchNearby()
+                                : Promise.resolve(),
+                        ]);
+                    }}
+                    className="self-start shrink-0 sm:self-auto"
+                >
+                    <RefreshCw
+                        className={`mr-1.5 size-3.5 ${
+                            dashboardLoading || dashboardRefreshing
+                                ? "animate-spin"
+                                : ""
+                        }`}
+                        aria-hidden="true"
+                    />
+                    <span>
+                        {dashboardRefreshing ? "Refreshing..." : "Refresh"}
+                    </span>
+                </Button>
+            </header>
 
+            {/* 2. Disciplinary Warnings */}
+            <MechanicDisciplinaryBanner status={disciplinaryStatus} />
 
-                    {/* Dashboard Content */}
-                    <main className="space-y-6 p-4 sm:p-6 lg:p-8">
-                        {/* Welcome */}
-                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            {/* 3. Mechanic Availability and GPS Controls */}
+            <Card className="border-primary/20">
+                <CardContent className="p-4 sm:p-5">
+                    <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex items-start gap-3">
+                            <div
+                                className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
+                                    isDiscoverableOnline
+                                        ? "bg-emerald-500/10 text-emerald-400"
+                                        : isLocationExpired
+                                          ? "bg-amber-500/10 text-amber-400"
+                                          : "bg-muted text-muted-foreground"
+                                }`}
+                            >
+                                <Power className="size-5" />
+                            </div>
+
                             <div>
-                                <h1 className="text-2xl font-bold tracking-tight">
-                                    Welcome back,{" "}
-                                    {user?.fullName ?? "Mechanic"}
-                                </h1>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    Here's what's happening with your
-                                    services today.
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h2 className="font-semibold">
+                                        Mechanic Availability
+                                    </h2>
+
+                                    <span
+                                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                            isDiscoverableOnline
+                                                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+                                                : isLocationExpired
+                                                  ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                                                  : "border-border bg-muted text-muted-foreground"
+                                        }`}
+                                    >
+                                        {isDiscoverableOnline
+                                            ? "ONLINE"
+                                            : isLocationExpired
+                                              ? "Location Expired"
+                                              : "OFFLINE"}
+                                    </span>
+                                </div>
+
+                                <p className="mt-1 max-w-lg text-sm text-muted-foreground">
+                                    {isDiscoverableOnline
+                                        ? "You are visible to nearby customers and can receive service requests."
+                                        : isLocationExpired
+                                          ? "Your live location has expired, so discovery is paused. Refresh your location to become discoverable again."
+                                          : "Go online when you're ready to receive nearby service requests."}
+                                </p>
+                            </div>
+                        </div>
+
+                        <Button
+                            onClick={handleAvailabilityChange}
+                            variant={isOnline ? "outline" : "default"}
+                            className="w-full sm:w-auto"
+                            disabled={
+                                availabilityLoading ||
+                                (!isOnline && isOperationallyRestricted)
+                            }
+                        >
+                            {availabilityLoading ? (
+                                <Loader2 className="mr-2 size-4 animate-spin" />
+                            ) : (
+                                <Power className="mr-2 size-4" />
+                            )}
+                            {isOnline ? "Go Offline" : "Go Online"}
+                        </Button>
+                    </div>
+
+                    <div className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-[1fr_auto] sm:items-center">
+                        <div className="flex min-w-0 items-start gap-3">
+                            <MapPinned className="mt-0.5 size-4 shrink-0 text-primary" />
+
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium">
+                                    Your Current Location
+                                </p>
+                                <p className="mt-1 break-all text-xs text-muted-foreground">
+                                    {locationLabel}
+                                </p>
+                                {locationAccuracy !== null && (
+                                    <p
+                                        className={`mt-1 text-xs ${
+                                            locationQuality === "low"
+                                                ? "text-amber-400"
+                                                : "text-emerald-400"
+                                        }`}
+                                    >
+                                        {formatApproximateAccuracy(
+                                            locationAccuracy
+                                        )}
+                                    </p>
+                                )}
+                                {lastSyncedAt && (
+                                    <p className="mt-1 text-[11px] text-muted-foreground">
+                                        Last synced:{" "}
+                                        {new Date(
+                                            lastSyncedAt
+                                        ).toLocaleTimeString()}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleEnableLocation()}
+                            disabled={locationLoading || availabilityLoading}
+                            className="w-full sm:w-auto"
+                        >
+                            <MapPin className="mr-2 size-4" />
+                            {locationLoading
+                                ? locationStatusMessage || "Getting Location..."
+                                : isOnline || locationEnabled
+                                  ? "Refresh Location"
+                                  : "Fetch Location"}
+                        </Button>
+                    </div>
+
+                    {locationWarning && !locationError && (
+                        <p
+                            role="status"
+                            className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300"
+                        >
+                            {locationWarning}
+                        </p>
+                    )}
+
+                    {locationError && (
+                        <p
+                            role="alert"
+                            className="mt-3 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive"
+                        >
+                            {locationError}
+                        </p>
+                    )}
+                </CardContent>
+            </Card>
+
+            {/* 4. Primary Dashboard KPIs & Analytics States */}
+            {dashboardLoading && !dashboardData ? (
+                <DashboardSkeleton />
+            ) : dashboardError && !dashboardData ? (
+                <div
+                    role="alert"
+                    className="flex flex-col items-center justify-center rounded-2xl border border-destructive/30 bg-destructive/10 px-6 py-10 text-center"
+                >
+                    <AlertTriangle className="h-8 w-8 text-destructive" />
+                    <h2 className="mt-3 text-base font-semibold text-foreground">
+                        Unable to load booking &amp; revenue analytics
+                    </h2>
+                    <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                        {dashboardError}
+                    </p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                            void refreshDashboard();
+                        }}
+                        className="mt-4"
+                    >
+                        <RefreshCw
+                            className="mr-1.5 h-3.5 w-3.5"
+                            aria-hidden="true"
+                        />
+                        <span>Try Again</span>
+                    </Button>
+                </div>
+            ) : dashboardData ? (
+                <>
+                    {dashboardError && (
+                        <div
+                            role="status"
+                            className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-300"
+                        >
+                            Unable to update analytics ({dashboardError}).
+                            Showing last loaded data.
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <StatCard
+                            label="Today's Scheduled Bookings"
+                            value={String(
+                                dashboardData.summary.todaysScheduledBookings
+                            )}
+                            description={`${dashboardData.summary.inProgressScheduledBookings} currently in progress`}
+                            icon={CalendarCheck2}
+                            to="/mechanic/bookings"
+                        />
+                        <StatCard
+                            label="Upcoming Scheduled Bookings"
+                            value={String(
+                                dashboardData.summary.upcomingScheduledBookings
+                            )}
+                            description="Confirmed upcoming customer visits"
+                            icon={CalendarDays}
+                            to="/mechanic/bookings"
+                        />
+                        <StatCard
+                            label="Completed Services"
+                            value={String(
+                                dashboardData.summary.totalCompletedServices
+                            )}
+                            description={`${dashboardData.summary.completedScheduledBookings} scheduled · ${dashboardData.summary.completedEmergencyServices} emergency`}
+                            icon={CheckCircle2}
+                            to="/mechanic/bookings"
+                        />
+                        <StatCard
+                            label="Mechanic Earnings"
+                            value={formatPaiseToInr(
+                                dashboardData.walletOverview
+                                    .totalReleasedEarningsPaise,
+                                dashboardData.walletOverview.currency
+                            )}
+                            description={
+                                dashboardData.walletOverview.walletExists
+                                    ? `Lifetime released earnings · ${formatPaiseToInr(
+                                          dashboardData.walletOverview
+                                              .availableBalancePaise,
+                                          dashboardData.walletOverview.currency
+                                      )} available`
+                                    : "Lifetime released earnings · No wallet yet"
+                            }
+                            icon={Wallet}
+                            to="/mechanic/wallet"
+                        />
+                    </div>
+                </>
+            ) : null}
+
+            {/* 5. Nearby Emergency Requests (when online) */}
+            {isDiscoverableOnline && (
+                <div className="grid gap-4 xl:grid-cols-3">
+                    <Card className="xl:col-span-2">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                                <CardTitle>Nearby Emergency Requests</CardTitle>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    Active dispatch requests near your current
+                                    location ({nearbyLoading ? "..." : nearbyRequests.length}{" "}
+                                    available)
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                <ShieldCheck className="size-4 text-primary" />
-                                Verified Mechanic
-                            </div>
-                        </div>
-
-                        <MechanicDisciplinaryBanner
-                            status={disciplinaryStatus}
-                        />
-
-                        {/* Availability and Location */}
-                        <Card className="border-primary/20">
-                            <CardContent className="p-4 sm:p-5">
-                                <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                                    <div className="flex items-start gap-3">
-                                        <div
-                                            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${isDiscoverableOnline
-                                                ? "bg-emerald-500/10 text-emerald-400"
-                                                : isLocationExpired
-                                                    ? "bg-amber-500/10 text-amber-400"
-                                                    : "bg-muted text-muted-foreground"
-                                                }`}
-                                        >
-                                            <Power className="size-5" />
-                                        </div>
-
-                                        <div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="font-semibold">
-                                                    Mechanic Availability
-                                                </h2>
-
-                                                <span
-                                                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${isDiscoverableOnline
-                                                        ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                                                        : isLocationExpired
-                                                            ? "border-amber-500/30 bg-amber-500/10 text-amber-400"
-                                                            : "border-border bg-muted text-muted-foreground"
-                                                        }`}
-                                                >
-                                                    {isDiscoverableOnline
-                                                        ? "ONLINE"
-                                                        : isLocationExpired
-                                                            ? "Location Expired"
-                                                            : "OFFLINE"}
-                                                </span>
-                                            </div>
-
-                                            <p className="mt-1 max-w-lg text-sm text-muted-foreground">
-                                                {isDiscoverableOnline
-                                                    ? "You are visible to nearby customers and can receive service requests."
-                                                    : isLocationExpired
-                                                        ? "Your live location has expired, so discovery is paused. Refresh your location to become discoverable again."
-                                                        : "Go online when you're ready to receive nearby service requests."}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <Button
-                                        onClick={handleAvailabilityChange}
-                                        variant={
-                                            isOnline ? "outline" : "default"
-                                        }
-                                        className="w-full sm:w-auto"
-                                        disabled={
-                                            availabilityLoading ||
-                                            (!isOnline &&
-                                                isOperationallyRestricted)
-                                        }
-                                    >
-                                        {availabilityLoading ? (
-                                            <Loader2 className="mr-2 size-4 animate-spin" />
-                                        ) : (
-                                            <Power className="mr-2 size-4" />
-                                        )}
-                                        {isOnline
-                                            ? "Go Offline"
-                                            : "Go Online"}
-                                    </Button>
-                                </div>
-
-                                <div className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                                    <div className="flex min-w-0 items-start gap-3">
-                                        <MapPinned className="mt-0.5 size-4 shrink-0 text-primary" />
-
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-medium">
-                                                Your Current Location
-                                            </p>
-                                            <p className="mt-1 break-all text-xs text-muted-foreground">
-                                                {locationLabel}
-                                            </p>
-                                            {locationAccuracy !== null && (
-                                                <p
-                                                    className={`mt-1 text-xs ${
-                                                        locationQuality === "low"
-                                                            ? "text-amber-400"
-                                                            : "text-emerald-400"
-                                                    }`}
-                                                >
-                                                    {formatApproximateAccuracy(
-                                                        locationAccuracy
-                                                    )}
-                                                </p>
-                                            )}
-                                            {lastSyncedAt && (
-                                                <p className="mt-1 text-[11px] text-muted-foreground">
-                                                    Last synced:{" "}
-                                                    {new Date(
-                                                        lastSyncedAt
-                                                    ).toLocaleTimeString()}
-                                                </p>
-                                            )}
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                Service radius: 5 km
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => void handleEnableLocation()}
-                                        disabled={
-                                            locationLoading || availabilityLoading
-                                        }
-                                        className="w-full sm:w-auto"
-                                    >
-                                        <MapPin className="mr-2 size-4" />
-                                        {locationLoading
-                                            ? locationStatusMessage ||
-                                              "Getting Location..."
-                                            : isOnline || locationEnabled
-                                              ? "Refresh Location"
-                                              : "Fetch Location"}
-                                    </Button>
-                                </div>
-
-                                {locationWarning && !locationError && (
-                                    <p
-                                        role="status"
-                                        className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300"
-                                    >
-                                        {locationWarning}
-                                    </p>
-                                )}
-
-                                {locationError && (
-                                    <p
-                                        role="alert"
-                                        className="mt-3 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive"
-                                    >
-                                        {locationError}
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Statistics (real counts from nearby data) */}
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                            <StatCard
-                                label="Nearby Requests"
-                                value={
-                                    nearbyLoading
-                                        ? "..."
-                                        : String(
-                                            nearbyRequests.length
-                                        ).padStart(2, "0")
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    navigate("/mechanic/service-requests")
                                 }
-                                description={
-                                    isDiscoverableOnline
-                                        ? "Within 5 km radius"
-                                        : isLocationExpired
-                                            ? "Refresh location to resume"
-                                            : "Go online to see"
+                            >
+                                View All
+                            </Button>
+                        </CardHeader>
+
+                        <CardContent className="px-0">
+                            {nearbyLoading && nearbyRequests.length === 0 ? (
+                                <div className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-muted-foreground">
+                                    <Loader2 className="size-4 animate-spin text-primary" />
+                                    <span>Checking nearby requests...</span>
+                                </div>
+                            ) : nearbyRequests.length === 0 ? (
+                                <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                                    No nearby requests right now.
+                                </p>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full min-w-[520px] text-left text-sm">
+                                        <thead>
+                                            <tr className="border-y border-border bg-muted/40 text-xs text-muted-foreground">
+                                                <th className="px-4 py-3 font-medium">
+                                                    Issue
+                                                </th>
+                                                <th className="px-4 py-3 font-medium">
+                                                    Category
+                                                </th>
+                                                <th className="px-4 py-3 font-medium">
+                                                    Location
+                                                </th>
+                                                <th className="px-4 py-3 font-medium">
+                                                    Status
+                                                </th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+                                            {nearbyRequests
+                                                .slice(0, 5)
+                                                .map((req) => (
+                                                    <tr
+                                                        key={req.id ?? req._id}
+                                                        className="border-b border-border last:border-0"
+                                                    >
+                                                        <td className="px-4 py-3 font-medium">
+                                                            {req.issueTitle}
+                                                        </td>
+                                                        <td className="px-4 py-3 text-muted-foreground">
+                                                            {
+                                                                req.emergencyIssueCategory
+                                                            }
+                                                        </td>
+                                                        <td className="max-w-[150px] truncate px-4 py-3 text-xs text-muted-foreground">
+                                                            {req.location
+                                                                .address ??
+                                                                `${req.location.latitude.toFixed(
+                                                                    3
+                                                                )}, ${req.location.longitude.toFixed(
+                                                                    3
+                                                                )}`}
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            <span className="inline-flex rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-400">
+                                                                {req.status}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    {/* Request Overview sidebar */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Request Overview</CardTitle>
+                            <p className="text-xs text-muted-foreground">
+                                Live emergency queue breakdown
+                            </p>
+                        </CardHeader>
+
+                        <CardContent className="space-y-4">
+                            <JobStatusRow
+                                icon={Clock3}
+                                label="Pending"
+                                count={
+                                    nearbyRequests.filter(
+                                        (r) => r.status === "pending"
+                                    ).length
                                 }
-                                icon={BriefcaseBusiness}
+                                color="text-amber-400"
                             />
-                            <StatCard
-                                label="Status"
-                                value={
-                                    isDiscoverableOnline
-                                        ? "Online"
-                                        : isLocationExpired
-                                            ? "Paused"
-                                            : "Offline"
+                            <JobStatusRow
+                                icon={Activity}
+                                label="Searching"
+                                count={
+                                    nearbyRequests.filter(
+                                        (r) => r.status === "searching"
+                                    ).length
                                 }
-                                description={
-                                    isDiscoverableOnline
-                                        ? "Receiving requests"
-                                        : isLocationExpired
-                                            ? "Location expired — refresh GPS"
-                                            : "Not receiving"
-                                }
+                                color="text-blue-400"
+                            />
+                            <JobStatusRow
                                 icon={CheckCircle2}
+                                label="Available"
+                                count={nearbyRequests.length}
+                                color="text-emerald-400"
                             />
-                            <StatCard
-                                label="Location"
-                                value={
-                                    isLocationExpired
-                                        ? "Expired"
-                                        : locationEnabled
-                                            ? "Enabled"
-                                            : "Disabled"
-                                }
-                                description={
-                                    isLocationExpired
-                                        ? "Click Refresh Location"
-                                        : locationEnabled
-                                            ? "GPS active"
-                                            : "Enable to go online"
-                                }
-                                icon={MapPinned}
-                            />
-                            <StatCard
-                                label="Service Radius"
-                                value="5 km"
-                                description="Default range"
-                                icon={Navigation}
-                            />
-                        </div>
-
-                        {/* Nearby Requests Overview (when online) */}
-                        {isDiscoverableOnline && (
-                            <div className="grid gap-4 xl:grid-cols-3">
-                                <Card className="xl:col-span-2">
-                                    <CardHeader className="flex flex-row items-center justify-between">
-                                        <div>
-                                            <CardTitle>
-                                                Nearby Emergency Requests
-                                            </CardTitle>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                Requests within your service
-                                                radius
-                                            </p>
-                                        </div>
-
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() =>
-                                                navigate(
-                                                    "/mechanic/service-requests"
-                                                )
-                                            }
-                                        >
-                                            View All
-                                        </Button>
-                                    </CardHeader>
-
-                                    <CardContent className="px-0">
-                                        {nearbyRequests.length === 0 ? (
-                                            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                                                No nearby requests right now.
-                                            </p>
-                                        ) : (
-                                            <div className="overflow-x-auto">
-                                                <table className="w-full min-w-[520px] text-left text-sm">
-                                                    <thead>
-                                                        <tr className="border-y border-border bg-muted/40 text-xs text-muted-foreground">
-                                                            <th className="px-4 py-3 font-medium">
-                                                                Issue
-                                                            </th>
-                                                            <th className="px-4 py-3 font-medium">
-                                                                Category
-                                                            </th>
-                                                            <th className="px-4 py-3 font-medium">
-                                                                Location
-                                                            </th>
-                                                            <th className="px-4 py-3 font-medium">
-                                                                Status
-                                                            </th>
-                                                        </tr>
-                                                    </thead>
-
-                                                    <tbody>
-                                                        {nearbyRequests
-                                                            .slice(0, 5)
-                                                            .map(
-                                                                (
-                                                                    req
-                                                                ) => (
-                                                                    <tr
-                                                                        key={
-                                                                            req.id ??
-                                                                            req._id
-                                                                        }
-                                                                        className="border-b border-border last:border-0"
-                                                                    >
-                                                                        <td className="px-4 py-3 font-medium">
-                                                                            {
-                                                                                req.issueTitle
-                                                                            }
-                                                                        </td>
-                                                                        <td className="px-4 py-3 text-muted-foreground">
-                                                                            {
-                                                                                req.emergencyIssueCategory
-                                                                            }
-                                                                        </td>
-                                                                        <td className="max-w-[150px] truncate px-4 py-3 text-xs text-muted-foreground">
-                                                                            {req
-                                                                                .location
-                                                                                .address ??
-                                                                                `${req.location.latitude.toFixed(3)}, ${req.location.longitude.toFixed(3)}`}
-                                                                        </td>
-                                                                        <td className="px-4 py-3">
-                                                                            <span className="inline-flex rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-400">
-                                                                                {
-                                                                                    req.status
-                                                                                }
-                                                                            </span>
-                                                                        </td>
-                                                                    </tr>
-                                                                )
-                                                            )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        )}
-                                    </CardContent>
-                                </Card>
-
-                                {/* Job Status sidebar */}
-                                <Card>
-                                    <CardHeader>
-                                        <CardTitle>Request Overview</CardTitle>
-                                        <p className="text-xs text-muted-foreground">
-                                            Current request status
-                                        </p>
-                                    </CardHeader>
-
-                                    <CardContent className="space-y-4">
-                                        <JobStatusRow
-                                            icon={Clock3}
-                                            label="Pending"
-                                            count={
-                                                nearbyRequests.filter(
-                                                    (r) =>
-                                                        r.status ===
-                                                        "pending"
-                                                ).length
-                                            }
-                                            color="text-amber-400"
-                                        />
-                                        <JobStatusRow
-                                            icon={Activity}
-                                            label="Searching"
-                                            count={
-                                                nearbyRequests.filter(
-                                                    (r) =>
-                                                        r.status ===
-                                                        "searching"
-                                                ).length
-                                            }
-                                            color="text-blue-400"
-                                        />
-                                        <JobStatusRow
-                                            icon={CheckCircle2}
-                                            label="Available"
-                                            count={nearbyRequests.length}
-                                            color="text-emerald-400"
-                                        />
-                                        <JobStatusRow
-                                            icon={XCircle}
-                                            label="Offline"
-                                            count={0}
-                                            color="text-muted-foreground"
-                                        />
-                                    </CardContent>
-                                </Card>
-                            </div>
-                        )}
-
-                        {/* Quick Information */}
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <Card>
-                                <CardContent className="flex items-center gap-4 p-5">
-                                    <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <Navigation className="size-5" />
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm font-semibold">
-                                            Nearby Assistance
-                                        </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {isDiscoverableOnline
-                                                ? `${nearbyRequests.length} request(s) within your radius.`
-                                                : isLocationExpired
-                                                    ? "Discovery is paused until you refresh your location."
-                                                    : "Go online to become discoverable by customers."}
-                                        </p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardContent className="flex items-center gap-4 p-5">
-                                    <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                        <CalendarDays className="size-5" />
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm font-semibold">
-                                            Service Requests
-                                        </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {isDiscoverableOnline
-                                                ? "Click Service Requests to accept or reject."
-                                                : isLocationExpired
-                                                    ? "Refresh your location to receive new service requests."
-                                                    : "Go online to view service requests."}
-                                        </p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </main>
+                        </CardContent>
+                    </Card>
                 </div>
-            </div>
+            )}
+
+            {/* 6. Revenue Analytics Chart + Scheduled Booking Overview */}
+            {dashboardData && (
+                <>
+                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+                        <MechanicRevenueChart
+                            analytics={dashboardData.revenueAnalytics}
+                            walletOverview={dashboardData.walletOverview}
+                            selectedRange={revenueRange}
+                            onRangeChange={setRevenueRange}
+                            isRangeLoading={isRangeLoading}
+                        />
+                        <MechanicSlotDistributionCard
+                            slotDistribution={dashboardData.slotDistribution}
+                            summary={dashboardData.summary}
+                        />
+                    </div>
+
+                    {/* 7. Upcoming Confirmed Bookings */}
+                    <MechanicUpcomingBookingsCard
+                        bookings={dashboardData.upcomingBookings}
+                    />
+                </>
+            )}
         </div>
     );
 }
@@ -1108,32 +1125,55 @@ function StatCard({
     value,
     description,
     icon: Icon,
+    to,
 }: {
     label: string;
     value: string;
     description: string;
     icon: ElementType;
+    to?: string;
 }) {
-    return (
-        <Card>
-            <CardContent className="p-4 sm:p-5">
-                <div className="flex items-center justify-between">
-                    <p className="text-sm text-muted-foreground">{label}</p>
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Icon className="size-4" />
+    const content = (
+        <Card className="h-full transition-colors hover:border-primary/40">
+            <CardContent className="flex h-full flex-col justify-between p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-medium text-muted-foreground">
+                        {label}
+                    </p>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Icon className="size-4" aria-hidden="true" />
+                        </div>
+                        {to && (
+                            <ArrowUpRight
+                                className="size-3.5 text-muted-foreground transition-colors group-hover:text-primary"
+                                aria-hidden="true"
+                            />
+                        )}
                     </div>
                 </div>
 
-                <p className="mt-3 text-2xl font-bold tracking-tight">
-                    {value}
-                </p>
-
-                <p className="mt-1 text-xs text-muted-foreground">
-                    {description}
-                </p>
+                <div className="mt-3">
+                    <p className="text-2xl font-bold tracking-tight tabular-nums text-foreground">
+                        {value}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {description}
+                    </p>
+                </div>
             </CardContent>
         </Card>
     );
+
+    if (to) {
+        return (
+            <Link to={to} className="group block h-full">
+                {content}
+            </Link>
+        );
+    }
+
+    return content;
 }
 
 function JobStatusRow({

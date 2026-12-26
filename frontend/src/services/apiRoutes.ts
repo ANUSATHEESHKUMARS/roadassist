@@ -55,6 +55,7 @@ const API_ROUTES = {
 
 
   MECHANIC: {
+    DASHBOARD: "/mechanic/dashboard",
     DRAFT: "/mechanic/draft",
     SUBMIT: "/mechanic/submit",
     UPLOAD_MEDIA: "/mechanic/media/upload",

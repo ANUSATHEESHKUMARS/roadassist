@@ -8,14 +8,12 @@ import type { PublicMediaResponseData } from "@/types/media";
 interface HeroSectionProps {
   data: HeroData;
   media?: PublicMediaResponseData;
-  posterMedia?: PublicMediaResponseData;
   onMediaError?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   data,
   media,
-  posterMedia,
   onMediaError,
 }) => {
   return (
@@ -26,7 +24,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             type={media.mediaType}
             src={media.url}
             mimeType={media.mimeType}
-            poster={posterMedia?.url}
             alt={media.altText ?? ""}
             loading="eager"
             showMotionToggle={media.mediaType === "video"}

@@ -10,10 +10,7 @@ function normalizeServiceSlug(value: string): string {
 }
 
 export class MechanicServiceCompatibility {
-    /**
-     * Verifies whether an approved mechanic application supports the requested
-     * vehicle type (exact case-insensitive match against supportedVehicleTypes).
-     */
+    
     static supportsVehicleType(
         app: MechanicApplication,
         vehicleType: string

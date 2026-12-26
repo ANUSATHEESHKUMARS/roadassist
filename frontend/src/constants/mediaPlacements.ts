@@ -4,34 +4,15 @@ export type MediaType = "image" | "video";
 
 export type MediaSection =
     | "hero"
-    | "services"
-    | "how-it-works"
-    | "vehicles"
-    | "why-roadassist"
     | "emergency"
     | "membership"
-    | "final-cta"
     | "login"
     | "register";
 
 export type MediaSlotKey =
     | "landing-hero-background"
-    | "landing-hero-poster"
-    | "landing-service-emergency-assist"
-    | "landing-service-ev-support"
-    | "landing-service-towing"
-    | "landing-service-mechanical-triage"
-    | "landing-how-step-01"
-    | "landing-how-step-02"
-    | "landing-how-step-03"
-    | "landing-how-step-04"
-    | "landing-vehicle-automobile"
-    | "landing-vehicle-motorcycle"
-    | "landing-vehicle-ev"
-    | "landing-vehicle-commercial"
     | "landing-emergency-background"
     | "landing-membership-feature"
-    | "landing-final-cta-background"
     | "login-hero-background"
     | "register-hero-background";
 
@@ -71,127 +52,10 @@ export const MEDIA_PLACEMENTS: ReadonlyArray<MediaPlacementDefinition> = [
         slotKey: "landing-hero-background",
         page: "landing",
         section: "hero",
-        label: "Hero Background",
+        label: "Landing Hero Background",
         description: "Primary full-bleed background image or video behind the hero headline.",
         allowedMediaTypes: ["image", "video"],
         decorativeByDefault: true,
-    },
-    {
-        slotKey: "landing-hero-poster",
-        page: "landing",
-        section: "hero",
-        label: "Hero Video Poster",
-        description: "Static poster image shown before hero video playback begins.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: true,
-    },
-    {
-        slotKey: "landing-service-emergency-assist",
-        page: "landing",
-        section: "services",
-        label: "Service Card 1 — Emergency Roadside Assist",
-        description: "Card background image for Emergency Roadside Assist.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-service-ev-support",
-        page: "landing",
-        section: "services",
-        label: "Service Card 2 — Electric Vehicle Support",
-        description: "Card background image for Electric Vehicle Roadside Support.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-service-towing",
-        page: "landing",
-        section: "services",
-        label: "Service Card 3 — Vehicle Recovery & Towing",
-        description: "Card background image for Recovery and Transport.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-service-mechanical-triage",
-        page: "landing",
-        section: "services",
-        label: "Service Card 4 — On-Site Mechanical Help",
-        description: "Card background image for On-Site Mechanical Repairs.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-how-step-01",
-        page: "landing",
-        section: "how-it-works",
-        label: "How It Works — Step 01",
-        description: "Step 01 illustration (Select Enrolled Vehicle).",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-how-step-02",
-        page: "landing",
-        section: "how-it-works",
-        label: "How It Works — Step 02",
-        description: "Step 02 illustration (Share Location & Issue).",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-how-step-03",
-        page: "landing",
-        section: "how-it-works",
-        label: "How It Works — Step 03",
-        description: "Step 03 illustration (Connect With Mechanics).",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-how-step-04",
-        page: "landing",
-        section: "how-it-works",
-        label: "How It Works — Step 04",
-        description: "Step 04 illustration (Track & Complete Service).",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-vehicle-automobile",
-        page: "landing",
-        section: "vehicles",
-        label: "Vehicle Category — Automobiles & SUVs",
-        description: "Preview image for the Automobiles & SUVs category.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-vehicle-motorcycle",
-        page: "landing",
-        section: "vehicles",
-        label: "Vehicle Category — Motorcycles",
-        description: "Preview image for the Motorcycles category.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-vehicle-ev",
-        page: "landing",
-        section: "vehicles",
-        label: "Vehicle Category — Electric Vehicles",
-        description: "Preview image for the Electric Vehicles category.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-vehicle-commercial",
-        page: "landing",
-        section: "vehicles",
-        label: "Vehicle Category — Commercial Vehicles",
-        description: "Preview image for the Commercial Vehicles category.",
-        allowedMediaTypes: ["image"],
-        decorativeByDefault: false,
     },
     {
         slotKey: "landing-emergency-background",
@@ -210,15 +74,6 @@ export const MEDIA_PLACEMENTS: ReadonlyArray<MediaPlacementDefinition> = [
         description: "Visual panel in the Platform Overview / Accounts section.",
         allowedMediaTypes: ["image", "video"],
         decorativeByDefault: false,
-    },
-    {
-        slotKey: "landing-final-cta-background",
-        page: "landing",
-        section: "final-cta",
-        label: "Final CTA Background",
-        description: "Background image or video behind the closing call-to-action.",
-        allowedMediaTypes: ["image", "video"],
-        decorativeByDefault: true,
     },
     {
         slotKey: "login-hero-background",

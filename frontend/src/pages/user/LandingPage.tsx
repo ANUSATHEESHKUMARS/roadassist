@@ -21,10 +21,8 @@ export default function LandingPage() {
   const { getSlotMedia, handleMediaLoadError } = usePublicMedia("landing");
 
   const heroMedia = getSlotMedia("landing-hero-background");
-  const heroPosterMedia = getSlotMedia("landing-hero-poster");
   const emergencyMedia = getSlotMedia("landing-emergency-background");
   const membershipMedia = getSlotMedia("landing-membership-feature");
-  const finalCtaMedia = getSlotMedia("landing-final-cta-background");
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground overflow-x-hidden">
@@ -34,35 +32,16 @@ export default function LandingPage() {
         <HeroSection
           data={landingData.hero}
           media={heroMedia}
-          posterMedia={heroPosterMedia}
           onMediaError={() => {
             void handleMediaLoadError("landing-hero-background");
           }}
         />
 
-        <ServicesSection
-          data={landingData.services}
-          getSlotMedia={getSlotMedia}
-          onMediaError={(slotKey) => {
-            void handleMediaLoadError(slotKey);
-          }}
-        />
+        <ServicesSection data={landingData.services} />
 
-        <HowItWorksSection
-          data={landingData.howItWorks}
-          getSlotMedia={getSlotMedia}
-          onMediaError={(slotKey) => {
-            void handleMediaLoadError(slotKey);
-          }}
-        />
+        <HowItWorksSection data={landingData.howItWorks} />
 
-        <VehicleSupportSection
-          data={landingData.vehicles}
-          getSlotMedia={getSlotMedia}
-          onMediaError={(slotKey) => {
-            void handleMediaLoadError(slotKey);
-          }}
-        />
+        <VehicleSupportSection data={landingData.vehicles} />
 
         <EmergencySection
           data={landingData.emergency}
@@ -82,13 +61,7 @@ export default function LandingPage() {
           }}
         />
 
-        <FinalCTASection
-          data={landingData.finalCta}
-          media={finalCtaMedia}
-          onMediaError={() => {
-            void handleMediaLoadError("landing-final-cta-background");
-          }}
-        />
+        <FinalCTASection data={landingData.finalCta} />
       </main>
 
       <LandingFooter data={landingData.footer} />

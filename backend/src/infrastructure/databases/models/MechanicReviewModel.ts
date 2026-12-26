@@ -172,19 +172,16 @@ const mechanicReviewSchema = new Schema<IMechanicReviewDocument>(
     }
 );
 
-// Enforce at most one review per completed service
 mechanicReviewSchema.index(
     { serviceType: 1, serviceId: 1 },
     { unique: true, name: "unique_review_per_service" }
 );
 
-// Published reviews by mechanic sorted by newest
 mechanicReviewSchema.index(
     { mechanicId: 1, status: 1, createdAt: -1 },
     { name: "mechanic_published_reviews_recent_idx" }
 );
 
-// Partial index for batch recent written review previews in discovery cards
 mechanicReviewSchema.index(
     { mechanicId: 1, status: 1, createdAt: -1 },
     {
@@ -196,19 +193,16 @@ mechanicReviewSchema.index(
     }
 );
 
-// Rating-based sorting/filtering for mechanic reviews
 mechanicReviewSchema.index(
     { mechanicId: 1, status: 1, rating: -1, createdAt: -1 },
     { name: "mechanic_published_reviews_rating_idx" }
 );
 
-// Customer review history lookup
 mechanicReviewSchema.index(
     { customerId: 1, createdAt: -1 },
     { name: "customer_reviews_history_idx" }
 );
 
-// Admin moderation queue queries
 mechanicReviewSchema.index(
     { status: 1, createdAt: -1 },
     { name: "admin_reviews_status_created_idx" }

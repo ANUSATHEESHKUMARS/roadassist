@@ -1,5 +1,3 @@
-import type { MediaSlotKey } from "@/constants/mediaPlacements";
-
 export type MediaType = "video" | "image";
 
 export interface ButtonAction {
@@ -24,7 +22,6 @@ export interface HeroData {
 
 export interface ServiceItem {
   id: string;
-  slotKey: MediaSlotKey;
   title: string;
   description: string;
   iconName: string;
@@ -34,7 +31,6 @@ export interface ServiceItem {
 
 export interface HowItWorksStep {
   step: string;
-  slotKey: MediaSlotKey;
   title: string;
   description: string;
   iconName: string;
@@ -42,10 +38,10 @@ export interface HowItWorksStep {
 
 export interface VehicleCategoryItem {
   id: string;
-  slotKey: MediaSlotKey;
   name: string;
   tagline: string;
   description: string;
+  iconName: string;
   specs: string[];
 }
 

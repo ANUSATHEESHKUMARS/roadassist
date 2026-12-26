@@ -37,7 +37,6 @@ export const mockLandingData: LandingPageData = {
     items: [
       {
         id: "srv-1",
-        slotKey: "landing-service-emergency-assist",
         title: "Emergency Roadside Assist",
         description:
           "Request immediate roadside help, broadcast your service location, and connect with nearby mechanics.",
@@ -47,25 +46,22 @@ export const mockLandingData: LandingPageData = {
       },
       {
         id: "srv-2",
-        slotKey: "landing-service-ev-support",
         title: "Electric Vehicle Support",
         description:
           "Connect with mechanics approved for electric vehicle diagnostics, battery checks, and troubleshooting.",
-        iconName: "Wrench",
+        iconName: "Zap",
         link: "/user/book-service",
       },
       {
         id: "srv-3",
-        slotKey: "landing-service-towing",
         title: "Vehicle Recovery & Transport",
         description:
           "Coordinate safe roadside recovery and workshop transport when on-site repairs are not practical.",
-        iconName: "Wrench",
+        iconName: "Truck",
         link: "/user/emergency",
       },
       {
         id: "srv-4",
-        slotKey: "landing-service-mechanical-triage",
         title: "On-Site Mechanical Help",
         description:
           "Schedule mechanics for routine inspections, brake checks, battery replacements, and tire issues.",
@@ -81,7 +77,6 @@ export const mockLandingData: LandingPageData = {
     steps: [
       {
         step: "01",
-        slotKey: "landing-how-step-01",
         title: "Select Enrolled Vehicle",
         description:
           "Choose your car, motorcycle, EV, or commercial vehicle from your registered RoadAssist garage.",
@@ -89,7 +84,6 @@ export const mockLandingData: LandingPageData = {
       },
       {
         step: "02",
-        slotKey: "landing-how-step-02",
         title: "Share Location & Issue",
         description:
           "Pin your service location, describe the issue, and attach photos so mechanics arrive prepared.",
@@ -97,7 +91,6 @@ export const mockLandingData: LandingPageData = {
       },
       {
         step: "03",
-        slotKey: "landing-how-step-03",
         title: "Connect With Mechanics",
         description:
           "Discover available mechanics matched by vehicle category, location, and schedule availability.",
@@ -105,7 +98,6 @@ export const mockLandingData: LandingPageData = {
       },
       {
         step: "04",
-        slotKey: "landing-how-step-04",
         title: "Track & Complete Service",
         description:
           "Review digital inspection estimates, approve repairs, track progress, and view your service report.",
@@ -120,38 +112,38 @@ export const mockLandingData: LandingPageData = {
     categories: [
       {
         id: "cat-car",
-        slotKey: "landing-vehicle-automobile",
         name: "Automobiles & SUVs",
         tagline: "Daily Commuters & Family Cars",
         description:
           "Emergency assistance and scheduled slot bookings for cars, sedans, hatchbacks, and SUVs.",
+        iconName: "Car",
         specs: ["Vehicle Profile Storage", "Scheduled Bookings", "Digital Service Reports"],
       },
       {
         id: "cat-bike",
-        slotKey: "landing-vehicle-motorcycle",
         name: "Motorcycles & Two-Wheelers",
         tagline: "Commuter & Touring Bikes",
         description:
           "Connect with two-wheeler mechanics for emergency breakdowns or planned maintenance.",
+        iconName: "Bike",
         specs: ["Location Broadcast", "Category Matching", "Verified Repairs"],
       },
       {
         id: "cat-ev",
-        slotKey: "landing-vehicle-ev",
         name: "Electric Vehicles (EV)",
         tagline: "Electric Mobility Support",
         description:
           "Enroll EV profiles and match with mechanics specialized in EV diagnostics and maintenance.",
+        iconName: "Zap",
         specs: ["EV Profile Support", "AI Issue Guidance", "Estimate Pre-Approval"],
       },
       {
         id: "cat-auto",
-        slotKey: "landing-vehicle-commercial",
         name: "Commercial & Fleet Vehicles",
         tagline: "Utility & Delivery Transport",
         description:
           "Manage multiple commercial vehicles, track active requests, and review historical invoices.",
+        iconName: "Truck",
         specs: ["Multi-Vehicle Garage", "Service History Logs", "Secure Online Payments"],
       },
     ],

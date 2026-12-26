@@ -6,10 +6,9 @@ import {
     BriefcaseBusiness,
     CalendarDays,
     Landmark,
+    MapPin,
     ShieldAlert,
     Star,
-    UserRound,
-    Settings,
     Wrench,
     CalendarClock,
     Wallet,
@@ -62,19 +61,14 @@ const mainNavItems = [
 
 const bottomNavItems = [
     {
+        label: "Service Location",
+        icon: MapPin,
+        path: "/mechanic/service-location",
+    },
+    {
         label: "Bank Details",
         icon: Landmark,
         path: "/mechanic/bank-details",
-    },
-    {
-        label: "My Profile",
-        icon: UserRound,
-        path: "/mechanic/profile",
-    },
-    {
-        label: "Settings",
-        icon: Settings,
-        path: "/mechanic/settings",
     },
 ];
 

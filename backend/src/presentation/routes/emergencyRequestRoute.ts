@@ -17,13 +17,11 @@ export function createEmergencyRequestRouter(
 ) {
     const emergencyRouter = Router();
 
-    // Shared Razorpay webhook alias for emergency estimates
     emergencyRouter.post(
         "/webhook/razorpay",
         asyncHandler(razorpayWebhookController.handle)
     );
 
-    // Authenticated WebRTC STUN/TURN configuration
     emergencyRouter.get(
         "/rtc-config",
         auth,
@@ -31,7 +29,6 @@ export function createEmergencyRequestRouter(
         asyncHandler(emergencyWorkflowController.getRtcConfig)
     );
 
-    // Create emergency request
     emergencyRouter.post(
         '/',
         auth,

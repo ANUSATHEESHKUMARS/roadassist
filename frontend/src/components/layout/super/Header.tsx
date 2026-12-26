@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, Bell, ChevronDown, User, LogOut, Settings } from 'lucide-react';
+import { Menu, Bell, ChevronDown, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -32,8 +32,6 @@ export interface HeaderProps {
   unreadNotificationsCount?: number;
   onMenuClick?: () => void;
   onNotificationClick?: () => void;
-  onProfileClick?: () => void;
-  onSettingsClick?: () => void;
   onLogoutClick?: () => void;
 }
 
@@ -48,8 +46,6 @@ export const Header: React.FC<HeaderProps> = ({
   unreadNotificationsCount = 0,
   onMenuClick,
   onNotificationClick,
-  onProfileClick,
-  onSettingsClick,
   onLogoutClick,
 }) => {
 
@@ -180,24 +176,6 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
-
-            <DropdownMenuSeparator className="bg-border" />
-
-            <DropdownMenuItem
-              onClick={onProfileClick}
-              className="cursor-pointer gap-2 text-xs focus:bg-muted focus:text-foreground"
-            >
-              <User className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Profile</span>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
-              onClick={onSettingsClick}
-              className="cursor-pointer gap-2 text-xs focus:bg-muted focus:text-foreground"
-            >
-              <Settings className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>Settings</span>
-            </DropdownMenuItem>
 
             <DropdownMenuSeparator className="bg-border" />
             <DropdownMenuItem

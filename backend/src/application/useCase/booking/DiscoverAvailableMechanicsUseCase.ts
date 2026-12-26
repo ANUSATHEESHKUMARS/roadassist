@@ -127,7 +127,6 @@ export class DiscoverAvailableMechanicsUseCase
             process.env.NODE_ENV === "development" ||
             process.env.DEBUG_BOOKING_DISCOVERY === "true";
 
-        // Filter 3: Approved mechanic applications + active categories for specialization matching
         const [approvedApps, categories] = await Promise.all([
             this._mechanicApplicationRepository.findByStatus("approved"),
             this._mechanicCategoryRepository
@@ -135,7 +134,6 @@ export class DiscoverAvailableMechanicsUseCase
                 : Promise.resolve([]),
         ]);
 
-        // Pre-filter by vehicle type, service offered/specializations, and valid coordinates/radius
         const candidateApps = approvedApps.filter((app) => {
             const vehicleOk = MechanicServiceCompatibility.supportsVehicleType(
                 app,

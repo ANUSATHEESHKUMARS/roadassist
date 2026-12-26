@@ -33,6 +33,9 @@ import { ReviewReportController } from "../presentation/controllers/review/Revie
 import { GetAdminDashboardUseCase } from "../application/useCase/admin/GetAdminDashboardUseCase.js";
 import { MongoAdminDashboardRepository } from "../infrastructure/repositories/MongoAdminDashboardRepository.js";
 import { AdminDashboardController } from "../presentation/controllers/admin/AdminDashboardController.js";
+import { GetMechanicDashboardUseCase } from "../application/useCase/mechanic/GetMechanicDashboardUseCase.js";
+import { MongoMechanicDashboardRepository } from "../infrastructure/repositories/MongoMechanicDashboardRepository.js";
+import { MechanicDashboardController } from "../presentation/controllers/mechanic/MechanicDashboardController.js";
 import { GetUserDashboardUseCase } from "../application/useCase/user/GetUserDashboardUseCase.js";
 import { UserDashboardController } from "../presentation/controllers/user/UserDashboardController.js";
 import {
@@ -2099,6 +2102,20 @@ const getAdminDashboardUseCase = new GetAdminDashboardUseCase(
 );
 export const adminDashboardController = new AdminDashboardController(
     getAdminDashboardUseCase
+);
+
+const mechanicDashboardRepository = new MongoMechanicDashboardRepository();
+const getMechanicDashboardUseCase = new GetMechanicDashboardUseCase(
+    mechanicDashboardRepository,
+    bookingRepository,
+    userRepository,
+    vehiceRepository,
+    walletRepository,
+    mechanicScheduleRepository,
+    mechanicCategoryRepository
+);
+export const mechanicDashboardController = new MechanicDashboardController(
+    getMechanicDashboardUseCase
 );
 
 
