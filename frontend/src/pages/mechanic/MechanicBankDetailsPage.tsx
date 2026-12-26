@@ -22,7 +22,7 @@ export const MechanicBankDetailsPage: React.FC = () => {
                 <Link to="/mechanic/profile">
                     <Button type="button" variant="outline" size="sm">
                         <UserRound className="mr-1.5 h-3.5 w-3.5" />
-                        Back to Profile
+                        Account Identity
                     </Button>
                 </Link>
             </div>

@@ -7,6 +7,7 @@ import {
   mechanicEmergencyController,
   emergencyWorkflowController,
   mechanicBankController,
+  mechanicDashboardController,
   walletDashboardController,
 } from "../../di/container.js";
 import { asyncHandler } from "../../shared/helper/asyncHandler.js";
@@ -15,6 +16,13 @@ import { uploadMedia } from "../middlewares/uploadMedia.js";
 import { authorizeRoles } from "../middlewares/authorizationMiddleware.js";
 
 const mechanicRouter = Router();
+
+mechanicRouter.get(
+  "/dashboard",
+  auth,
+  authorizeRoles("mechanic"),
+  asyncHandler(mechanicDashboardController.getDashboard)
+);
 
 mechanicRouter.patch(
   "/draft",

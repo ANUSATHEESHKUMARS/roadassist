@@ -1,20 +1,19 @@
 import React from "react";
-import type { MediaSlotKey } from "@/constants/mediaPlacements";
+import { Car, CheckCircle, Cpu, MapPin } from "lucide-react";
 import type { LandingPageData } from "@/types/landing";
-import type { PublicMediaResponseData } from "@/types/media";
-import { DynamicMedia } from "./DynamicMedia";
 
 interface HowItWorksProps {
   data: LandingPageData["howItWorks"];
-  getSlotMedia: (slotKey: MediaSlotKey) => PublicMediaResponseData | undefined;
-  onMediaError: (slotKey: MediaSlotKey) => void;
 }
 
-export const HowItWorksSection: React.FC<HowItWorksProps> = ({
-  data,
-  getSlotMedia,
-  onMediaError,
-}) => {
+const iconRegistry = {
+  Car,
+  MapPin,
+  Cpu,
+  CheckCircle,
+};
+
+export const HowItWorksSection: React.FC<HowItWorksProps> = ({ data }) => {
   return (
     <section id="how-it-works" className="py-24 bg-card/40 border-y border-border/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -33,7 +32,8 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({
         {/* 4-Step Process Timeline */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
           {data.steps.map((step) => {
-            const stepMedia = getSlotMedia(step.slotKey);
+            const Icon =
+              iconRegistry[step.iconName as keyof typeof iconRegistry] || Car;
 
             return (
               <div
@@ -45,21 +45,10 @@ export const HowItWorksSection: React.FC<HowItWorksProps> = ({
                     <span className="text-3xl font-black font-mono text-primary/80">
                       {step.step}
                     </span>
-                    <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  </div>
-
-                  {stepMedia && (
-                    <div className="h-32 w-full rounded-xl overflow-hidden bg-secondary border border-border/80 mb-5">
-                      <DynamicMedia
-                        type={stepMedia.mediaType}
-                        src={stepMedia.url}
-                        mimeType={stepMedia.mimeType}
-                        alt={stepMedia.altText || step.title}
-                        onMediaError={() => onMediaError(step.slotKey)}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 brightness-90"
-                      />
+                    <div className="h-10 w-10 rounded-xl bg-secondary border border-border flex items-center justify-center text-primary">
+                      <Icon className="h-5 w-5" />
                     </div>
-                  )}
+                  </div>
 
                   <h3 className="text-base font-bold text-foreground tracking-tight font-heading">
                     {step.title}

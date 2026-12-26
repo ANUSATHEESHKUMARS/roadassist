@@ -1,20 +1,12 @@
 import React from "react";
-import type { MediaSlotKey } from "@/constants/mediaPlacements";
 import type { LandingPageData } from "@/types/landing";
-import type { PublicMediaResponseData } from "@/types/media";
 import { ServiceCard } from "./ServiceCard";
 
 interface ServicesSectionProps {
   data: LandingPageData["services"];
-  getSlotMedia: (slotKey: MediaSlotKey) => PublicMediaResponseData | undefined;
-  onMediaError: (slotKey: MediaSlotKey) => void;
 }
 
-export const ServicesSection: React.FC<ServicesSectionProps> = ({
-  data,
-  getSlotMedia,
-  onMediaError,
-}) => {
+export const ServicesSection: React.FC<ServicesSectionProps> = ({ data }) => {
   return (
     <section
       id="services"
@@ -34,14 +26,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {data.items.map((service) => (
-          <ServiceCard
-            key={service.id}
-            service={service}
-            media={getSlotMedia(service.slotKey)}
-            onMediaError={() => onMediaError(service.slotKey)}
-          />
+          <ServiceCard key={service.id} service={service} />
         ))}
       </div>
     </section>

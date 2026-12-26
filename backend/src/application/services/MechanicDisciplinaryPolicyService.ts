@@ -22,13 +22,7 @@ export interface CurrentMechanicDisciplinaryState {
     bannedAt?: Date;
 }
 
-/**
- * Deterministic implementation of RoadAssist's approved 4-stage disciplinary policy:
- * 1st verified violation -> first_warning (remains active unless already suspended/banned)
- * 2nd verified violation -> final_warning (remains active unless already suspended/banned)
- * 3rd verified violation -> suspension (30 days)
- * 4th+ verified violation -> permanent_ban
- */
+
 export class MechanicDisciplinaryPolicyService {
     static calculateSuspensionEnd(startedAt: Date): Date {
         return new Date(startedAt.getTime() + SUSPENSION_DURATION_MS);

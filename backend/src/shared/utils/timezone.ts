@@ -200,3 +200,127 @@ export function isShiftWindowPassedForDate(
     return currentMinutes >= afternoonStartMinutes;
 }
 
+const INDIA_MONTH_SHORT_NAMES = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+] as const;
+
+export interface IndiaCalendarBucket {
+    bucketKey: string;
+    label: string;
+}
+
+export interface IndiaCalendarWindow {
+    startDate: Date;
+    endExclusiveDate: Date;
+    buckets: IndiaCalendarBucket[];
+}
+
+export function getIndiaCurrentMonthWindow(now: Date = new Date()): {
+    monthKey: string;
+    startDate: Date;
+    endExclusiveDate: Date;
+} {
+    const todayParts = getIndiaDateParts(now);
+    const monthKey = `${todayParts.year}-${String(todayParts.month).padStart(2, "0")}`;
+    const startDate = parseIndiaDateKeyToDate(`${monthKey}-01`);
+
+    const nextTotalMonths = todayParts.year * 12 + todayParts.month;
+    const nextYear = Math.floor(nextTotalMonths / 12);
+    const nextMonthNumber = (nextTotalMonths % 12) + 1;
+    const endExclusiveDate = parseIndiaDateKeyToDate(
+        `${nextYear}-${String(nextMonthNumber).padStart(2, "0")}-01`
+    );
+
+    return {
+        monthKey,
+        startDate,
+        endExclusiveDate,
+    };
+}
+
+export function buildIndiaMonthsWindow(
+    monthCount: number,
+    now: Date = new Date()
+): IndiaCalendarWindow {
+    const safeCount = Math.max(1, Math.floor(monthCount));
+    const todayParts = getIndiaDateParts(now);
+    const buckets: IndiaCalendarBucket[] = [];
+
+    for (let offset = safeCount - 1; offset >= 0; offset -= 1) {
+        const totalMonths =
+            todayParts.year * 12 + (todayParts.month - 1) - offset;
+        const year = Math.floor(totalMonths / 12);
+        const monthIndex = totalMonths % 12;
+        const monthNumber = monthIndex + 1;
+        const bucketKey = `${year}-${String(monthNumber).padStart(2, "0")}`;
+        const shortName = INDIA_MONTH_SHORT_NAMES[monthIndex] ?? "Jan";
+        buckets.push({ bucketKey, label: `${shortName} ${year}` });
+    }
+
+    const firstBucket = buckets[0]!;
+    const startDate = parseIndiaDateKeyToDate(`${firstBucket.bucketKey}-01`);
+
+    const nextTotalMonths = todayParts.year * 12 + todayParts.month;
+    const nextYear = Math.floor(nextTotalMonths / 12);
+    const nextMonthNumber = (nextTotalMonths % 12) + 1;
+    const endExclusiveDate = parseIndiaDateKeyToDate(
+        `${nextYear}-${String(nextMonthNumber).padStart(2, "0")}-01`
+    );
+
+    return {
+        startDate,
+        endExclusiveDate,
+        buckets,
+    };
+}
+
+export function buildIndiaRecentDaysWindow(
+    dayCount: number,
+    now: Date = new Date()
+): IndiaCalendarWindow {
+    const safeCount = Math.max(1, Math.floor(dayCount));
+    const todayParts = getIndiaDateParts(now);
+    const buckets: IndiaCalendarBucket[] = [];
+
+    for (let offset = safeCount - 1; offset >= 0; offset -= 1) {
+        const utcDate = new Date(
+            Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day - offset)
+        );
+        const year = utcDate.getUTCFullYear();
+        const monthIndex = utcDate.getUTCMonth();
+        const day = utcDate.getUTCDate();
+        const bucketKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const shortName = INDIA_MONTH_SHORT_NAMES[monthIndex] ?? "Jan";
+        buckets.push({
+            bucketKey,
+            label: `${String(day).padStart(2, "0")} ${shortName}`,
+        });
+    }
+
+    const firstBucket = buckets[0]!;
+    const startDate = parseIndiaDateKeyToDate(firstBucket.bucketKey);
+
+    const nextUtcDate = new Date(
+        Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day + 1)
+    );
+    const nextDayKey = `${nextUtcDate.getUTCFullYear()}-${String(nextUtcDate.getUTCMonth() + 1).padStart(2, "0")}-${String(nextUtcDate.getUTCDate()).padStart(2, "0")}`;
+    const endExclusiveDate = parseIndiaDateKeyToDate(nextDayKey);
+
+    return {
+        startDate,
+        endExclusiveDate,
+        buckets,
+    };
+}
+

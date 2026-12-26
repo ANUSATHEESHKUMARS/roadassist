@@ -146,8 +146,10 @@ export class MediaRepository implements IMediaRepository {
                 { slotKey: { $exists: false } },
                 { slotKey: null },
                 { slotKey: "" },
+                { slotKey: { $nin: [...VALID_ACTIVE_SLOT_KEYS] } },
                 { page: { $exists: false } },
                 { page: null },
+                { page: { $nin: [...VALID_ACTIVE_PAGES] } },
             ];
         }
 

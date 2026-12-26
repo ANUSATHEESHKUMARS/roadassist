@@ -23,6 +23,7 @@ export default function Register() {
   const { showToast } = useToast();
   const setUser = useAuthStore((state) => state.setUser);
   const [showPassword, setShowpasword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
 
@@ -364,7 +365,9 @@ export default function Register() {
                     <button
                       type="button"
                       onClick={() => setShowpasword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white transition-colors focus:outline-none"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm text-neutral-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -381,7 +384,7 @@ export default function Register() {
                   <div className="relative">
                     <Input
                       id="confirmPassword"
-                      type="password"
+                      type={showConfirmPassword ? "text" : "password"}
                       value={formData.confirmPassword}
                       onChange={(e) =>
                         setFormData({
@@ -393,10 +396,20 @@ export default function Register() {
                     />
                     <button
                       type="button"
-                      tabIndex={-1}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 cursor-default focus:outline-none"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={
+                        showConfirmPassword
+                          ? "Hide confirm password"
+                          : "Show confirm password"
+                      }
+                      aria-pressed={showConfirmPassword}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm text-neutral-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
-                      <Eye className="h-4 w-4" />
+                      {showConfirmPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
                   {error.confirmPassword && (
@@ -406,7 +419,7 @@ export default function Register() {
               </div>
 
               {/* Terms & Conditions Checkbox */}
-              <div className="flex items-start space-x-2.5 pt-1">
+              <div className="flex items-start gap-3 pt-1.5">
                 <Checkbox
                   id="terms"
                   checked={formData.acceptedTerms}
@@ -416,19 +429,20 @@ export default function Register() {
                       acceptedTerms: checked === true,
                     })
                   }
-                  className="mt-0.5 border-[#1a1c24] bg-[#060709] data-[state=checked]:bg-[#ff3b30] data-[state=checked]:border-[#ff3b30] h-4 w-4 rounded"
+                  aria-invalid={Boolean(error.acceptedTerms)}
+                  className="mt-0.5 size-5 cursor-pointer rounded-[5px] border-2 border-muted-foreground/70 bg-background hover:border-foreground data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 [&_[data-slot=checkbox-indicator]>svg]:size-4"
                 />
                 <div className="flex flex-col">
-                  <label
+                  <Label
                     htmlFor="terms"
-                    className="text-xs leading-snug text-[#a1a1aa] cursor-pointer select-none"
+                    className="block text-[13px] leading-relaxed font-normal text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   >
                     I accept the{" "}
-                    <span className="text-[#ff3b30] font-medium hover:underline">
+                    <span className="text-primary font-medium hover:underline">
                       Terms & Conditions
                     </span>{" "}
                     and Privacy Policy.
-                  </label>
+                  </Label>
                   {error.acceptedTerms && (
                     <p className="text-xs text-red-500 mt-1">{error.acceptedTerms}</p>
                   )}
