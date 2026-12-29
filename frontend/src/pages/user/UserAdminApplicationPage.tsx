@@ -4,6 +4,7 @@ import {
     CheckCircle2,
     Clock,
     FileCheck2,
+    FileText,
     History,
     Loader2,
     ShieldAlert,
@@ -13,13 +14,19 @@ import {
 } from "lucide-react";
 import { getApiErrorMessage } from "@/api/apiError";
 import ConfirmActionModal from "@/components/admin/layout/ConfirmActionModal";
+import { AdminPartnerTermsDialog } from "@/components/user/adminApplication/AdminPartnerTermsDialog";
 import { AdminSubscriptionSection } from "@/components/user/adminSubscription/AdminSubscriptionSection";
 import { AdminApplicationStatusBadge } from "@/components/superadmin/adminApplications/AdminApplicationStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast/ToastProvider";
+import {
+    ADMIN_PARTNER_TERMS_VERSION,
+    resolveAdminPartnerTermsDocument,
+} from "@/constants/adminPartnerTerms";
 import { useAuthStore } from "@/store/authStore";
 import { applicantAdminApplicationService } from "@/services/user/adminApplicationService";
 import type {
@@ -66,9 +73,29 @@ export const UserAdminApplicationPage: React.FC = () => {
     const [uploadedDoc, setUploadedDoc] =
         useState<UploadedIdentityDocument | null>(null);
     const [uploadingDoc, setUploadingDoc] = useState(false);
-    const [termsAccepted, setTermsAccepted] = useState(false);
+    const [acceptedTermsVersion, setAcceptedTermsVersion] = useState<
+        string | null
+    >(null);
+    const [termsDialogOpen, setTermsDialogOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
+
+    const serverTermsVersion = config?.termsVersion?.trim() ?? "";
+    const matchedTermsDocument = useMemo(
+        () =>
+            config?.termsAvailable
+                ? resolveAdminPartnerTermsDocument(serverTermsVersion)
+                : null,
+        [config?.termsAvailable, serverTermsVersion]
+    );
+    const hasTermsVersionMismatch = Boolean(
+        config?.termsAvailable && (!serverTermsVersion || !matchedTermsDocument)
+    );
+    const termsAccepted = Boolean(
+        serverTermsVersion &&
+            !hasTermsVersionMismatch &&
+            acceptedTermsVersion === serverTermsVersion
+    );
 
     // Withdraw confirmation state
     const [withdrawConfirmOpen, setWithdrawConfirmOpen] = useState(false);
@@ -195,9 +222,16 @@ export const UserAdminApplicationPage: React.FC = () => {
         event: React.FormEvent<HTMLFormElement>
     ) => {
         event.preventDefault();
-        if (submitting || !config?.termsVersion) return;
+        if (submitting || !config?.termsAvailable || !serverTermsVersion) return;
 
         setFormError(null);
+
+        if (hasTermsVersionMismatch || !matchedTermsDocument) {
+            setFormError(
+                `Terms version mismatch: server version (${serverTermsVersion}) does not match frontend terms version (${ADMIN_PARTNER_TERMS_VERSION}). Application submission is blocked.`
+            );
+            return;
+        }
 
         if (address.trim().length < 10) {
             setFormError("Residential address must be at least 10 characters.");
@@ -232,7 +266,7 @@ export const UserAdminApplicationPage: React.FC = () => {
                 identityDocumentId: uploadedDoc.id,
                 identityDocumentType: uploadedDoc.documentType,
                 termsAccepted: true,
-                termsVersion: config.termsVersion,
+                termsVersion: matchedTermsDocument.version,
             });
             showToast("Admin application submitted successfully", "success");
             setShowApplicationForm(false);
@@ -241,7 +275,7 @@ export const UserAdminApplicationPage: React.FC = () => {
             setManagementExperience("");
             setMotivation("");
             setUploadedDoc(null);
-            setTermsAccepted(false);
+            setAcceptedTermsVersion(null);
             await loadAllData();
         } catch (err) {
             const msg = getApiErrorMessage(err);
@@ -723,25 +757,94 @@ export const UserAdminApplicationPage: React.FC = () => {
                                 )}
                             </div>
 
-                            {/* Server-provided Terms Version */}
-                            <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={termsAccepted}
-                                    onChange={(e) =>
-                                        setTermsAccepted(e.target.checked)
-                                    }
-                                    disabled={submitting}
-                                    className="mt-0.5 rounded border-border"
-                                />
-                                <span>
-                                    I confirm that the submitted details are genuine and accept the Admin Partner Terms (
-                                    <strong className="text-foreground">
-                                        {config?.termsVersion}
-                                    </strong>
-                                    ).
-                                </span>
-                            </label>
+                            {/* Server-provided Terms & Conditions */}
+                            <div className="space-y-3 rounded-lg border border-border bg-background/60 p-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-xs font-medium text-foreground">
+                                            Admin Partner Terms &amp; Conditions
+                                        </span>
+                                        <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                            {serverTermsVersion}
+                                        </span>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            setTermsDialogOpen(true)
+                                        }
+                                        className="border-border text-xs gap-1.5 cursor-pointer"
+                                    >
+                                        <FileText
+                                            className="h-3.5 w-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        <span>
+                                            Read Admin Partner Terms &amp;
+                                            Conditions
+                                        </span>
+                                    </Button>
+                                </div>
+
+                                {hasTermsVersionMismatch && (
+                                    <div
+                                        className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2"
+                                        role="alert"
+                                    >
+                                        <AlertTriangle
+                                            className="mt-0.5 h-4 w-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        <span>
+                                            Terms version mismatch: backend
+                                            version (
+                                            <strong className="font-mono">
+                                                {serverTermsVersion}
+                                            </strong>
+                                            ) does not match frontend terms (
+                                            <strong className="font-mono">
+                                                {ADMIN_PARTNER_TERMS_VERSION}
+                                            </strong>
+                                            ). Acceptance and submission are
+                                            blocked.
+                                        </span>
+                                    </div>
+                                )}
+
+                                <div className="flex items-start gap-2.5">
+                                    <Checkbox
+                                        id="admin-app-terms"
+                                        checked={termsAccepted}
+                                        onCheckedChange={(checked) =>
+                                            setAcceptedTermsVersion(
+                                                checked === true &&
+                                                    matchedTermsDocument
+                                                    ? matchedTermsDocument.version
+                                                    : null
+                                            )
+                                        }
+                                        disabled={
+                                            submitting ||
+                                            hasTermsVersionMismatch
+                                        }
+                                        className="mt-0.5 cursor-pointer"
+                                    />
+                                    <Label
+                                        htmlFor="admin-app-terms"
+                                        className="block text-xs font-normal leading-relaxed text-muted-foreground cursor-pointer"
+                                    >
+                                        I confirm that the submitted details are
+                                        genuine and accept the Admin Partner
+                                        Terms (
+                                        <strong className="text-foreground">
+                                            {serverTermsVersion}
+                                        </strong>
+                                        ).
+                                    </Label>
+                                </div>
+                            </div>
 
                             {formError && (
                                 <p
@@ -755,7 +858,11 @@ export const UserAdminApplicationPage: React.FC = () => {
                             <div className="flex items-center gap-3">
                                 <Button
                                     type="submit"
-                                    disabled={submitting || uploadingDoc}
+                                    disabled={
+                                        submitting ||
+                                        uploadingDoc ||
+                                        hasTermsVersionMismatch
+                                    }
                                     className="text-xs cursor-pointer"
                                 >
                                     {submitting
@@ -777,6 +884,26 @@ export const UserAdminApplicationPage: React.FC = () => {
                                 )}
                             </div>
                         </form>
+
+                        <AdminPartnerTermsDialog
+                            open={termsDialogOpen}
+                            onOpenChange={setTermsDialogOpen}
+                            termsDocument={matchedTermsDocument}
+                            serverTermsVersion={serverTermsVersion}
+                            accepted={termsAccepted}
+                            disabled={submitting}
+                            onAccept={() => {
+                                if (
+                                    !hasTermsVersionMismatch &&
+                                    matchedTermsDocument
+                                ) {
+                                    setAcceptedTermsVersion(
+                                        matchedTermsDocument.version
+                                    );
+                                    setFormError(null);
+                                }
+                            }}
+                        />
                     </CardContent>
                 </Card>
             )}
