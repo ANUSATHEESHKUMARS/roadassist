@@ -252,7 +252,15 @@ export const AdminIdentityDocumentReview: React.FC<
 
                 {/* Scan (when relevant) + Manual Verification Status Pills */}
                 <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/60">
-                    {(!isManualMode || isInfected) && (
+                    {isManualMode && !isInfected ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                            <AlertTriangle
+                                className="h-3.5 w-3.5 shrink-0"
+                                aria-hidden="true"
+                            />
+                            <span>Not malware scanned</span>
+                        </span>
+                    ) : (
                         <span
                             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${scanMeta.className}`}
                         >

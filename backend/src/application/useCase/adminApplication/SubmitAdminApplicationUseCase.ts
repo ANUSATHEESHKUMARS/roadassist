@@ -54,10 +54,7 @@ export class SubmitAdminApplicationUseCase
             await this.userRepository.findById(userId)
         );
         const verifiedProfile = assertApplicantOnboardingEligibility(account);
-        assertIdentityVerificationSubmissionAllowed(
-            userId,
-            this.identityScanConfig
-        );
+        assertIdentityVerificationSubmissionAllowed(this.identityScanConfig);
 
         await assertNoActiveOrCooldownBlocks(
             userId,

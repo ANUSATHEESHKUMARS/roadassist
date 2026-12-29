@@ -51,8 +51,6 @@ export const ADMIN_APPLICATION_HISTORY_MAX_LIMIT = 50;
 
 export type SupportedIdentityScanProvider = "guardduty" | "manual" | "disabled";
 
-const DEMO_ALLOWED_USER_ID_REGEX = /^[a-f0-9]{24}$/;
-
 export interface AdminIdentityScanConfig {
     provider: SupportedIdentityScanProvider;
     documentUrlTtlSeconds: number;
@@ -61,33 +59,6 @@ export interface AdminIdentityScanConfig {
     allowS3TagSync: boolean;
     allowManualInProduction: boolean;
     isProduction: boolean;
-    allowedManualUserIds: ReadonlySet<string>;
-}
-
-export function parseAllowedManualUserIds(
-    rawValue: string | undefined
-): ReadonlySet<string> {
-    const trimmed = rawValue?.trim() ?? "";
-    if (!trimmed) {
-        return new Set<string>();
-    }
-
-    const parsedIds = new Set<string>();
-    const entries = trimmed
-        .split(",")
-        .map((entry) => entry.trim().toLowerCase())
-        .filter((entry) => entry.length > 0);
-
-    for (const entry of entries) {
-        if (!DEMO_ALLOWED_USER_ID_REGEX.test(entry)) {
-            throw new Error(
-                `Invalid ObjectId in ADMIN_IDENTITY_DEMO_ALLOWED_USER_IDS: '${entry}'`
-            );
-        }
-        parsedIds.add(entry);
-    }
-
-    return parsedIds;
 }
 
 export function resolveAdminIdentityScanConfig(
@@ -98,9 +69,6 @@ export function resolveAdminIdentityScanConfig(
     const allowManualInProduction =
         env.ADMIN_IDENTITY_ALLOW_MANUAL_IN_PRODUCTION?.trim().toLowerCase() ===
         "true";
-    const allowedManualUserIds = parseAllowedManualUserIds(
-        env.ADMIN_IDENTITY_DEMO_ALLOWED_USER_IDS
-    );
 
     let provider: SupportedIdentityScanProvider = "disabled";
     if (rawProvider === "guardduty") {
@@ -108,7 +76,7 @@ export function resolveAdminIdentityScanConfig(
     } else if (rawProvider === "manual") {
         if (isProduction && !allowManualInProduction) {
             throw new Error(
-                "ADMIN_IDENTITY_SCAN_PROVIDER=manual is not allowed in production environments without ADMIN_IDENTITY_ALLOW_MANUAL_IN_PRODUCTION=true and an approved controlled demonstration policy"
+                "ADMIN_IDENTITY_SCAN_PROVIDER=manual is not allowed in production environments without ADMIN_IDENTITY_ALLOW_MANUAL_IN_PRODUCTION=true"
             );
         }
         provider = "manual";
@@ -161,7 +129,6 @@ export function resolveAdminIdentityScanConfig(
         allowManualInProduction:
             provider === "manual" && isProduction && allowManualInProduction,
         isProduction,
-        allowedManualUserIds,
     };
 }
 
