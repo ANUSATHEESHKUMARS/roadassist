@@ -6,7 +6,10 @@ import type { ITransactionManager } from "../../../infrastructure/databases/inte
 import { AppError } from "../../../shared/errors/AppError.ts";
 import { BadRequest } from "../../../shared/errors/BadRequestError.ts";
 import { NotfoundError } from "../../../shared/errors/NotFoundError.ts";
-import { resolveAdminApplicationTermsVersion } from "../../constants/adminApplicationConfig.ts";
+import {
+    type AdminIdentityScanConfig,
+    resolveAdminApplicationTermsVersion,
+} from "../../constants/adminApplicationConfig.ts";
 import type { AdminApplicationResponseDTO } from "../../dtos/adminApplication/AdminApplicationDtos.ts";
 import { HttpStatusCode } from "../../enum/httpCodes.ts";
 import type { ISubmitAdminApplicationUseCase } from "../../interfaces/adminApplication/IAdminApplicationUseCases.ts";
@@ -14,6 +17,7 @@ import { AdminApplicationMapper } from "../../mappers/AdminApplicationMapper.ts"
 import {
     assertAccountStatusActive,
     assertApplicantOnboardingEligibility,
+    assertIdentityVerificationSubmissionAllowed,
     assertNoActiveOrCooldownBlocks,
 } from "../../services/AdminApplicantEligibilityPolicy.ts";
 import {
@@ -30,6 +34,7 @@ export class SubmitAdminApplicationUseCase
         private readonly applicationRepository: IAdminApplicationRepository,
         private readonly documentRepository: IAdminIdentityDocumentRepository,
         private readonly transactionManager: ITransactionManager,
+        private readonly identityScanConfig: AdminIdentityScanConfig,
         private readonly clock: () => Date = () => new Date()
     ) {}
 
@@ -49,6 +54,10 @@ export class SubmitAdminApplicationUseCase
             await this.userRepository.findById(userId)
         );
         const verifiedProfile = assertApplicantOnboardingEligibility(account);
+        assertIdentityVerificationSubmissionAllowed(
+            userId,
+            this.identityScanConfig
+        );
 
         await assertNoActiveOrCooldownBlocks(
             userId,
