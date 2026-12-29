@@ -1498,6 +1498,8 @@ export const adminSubscriptionPlanController =
         getActiveAdminSubscriptionPlansUseCase
     );
 
+const adminIdentityScanConfig = resolveAdminIdentityScanConfig();
+
 const adminDocumentUploadRateLimiter = new RedisAdminDocumentUploadRateLimiter(
     undefined,
     logger
@@ -1510,6 +1512,7 @@ const uploadAdminIdentityDocumentUseCase =
         adminIdentityDocumentRepository,
         s3StorageService,
         adminDocumentUploadRateLimiter,
+        adminIdentityScanConfig,
         logger
     );
 
@@ -1517,7 +1520,8 @@ const submitAdminApplicationUseCase = new SubmitAdminApplicationUseCase(
     userRepository,
     adminApplicationRepository,
     adminIdentityDocumentRepository,
-    transactionMapper
+    transactionMapper,
+    adminIdentityScanConfig
 );
 
 const getMyAdminApplicationUseCase = new GetMyAdminApplicationUseCase(
@@ -1536,8 +1540,6 @@ const withdrawAdminApplicationUseCase = new WithdrawAdminApplicationUseCase(
     userRepository,
     adminApplicationRepository
 );
-
-const adminIdentityScanConfig = resolveAdminIdentityScanConfig();
 
 export const identityDocumentVerificationService: IIdentityDocumentVerificationService =
     adminIdentityScanConfig.provider === "guardduty"
@@ -1567,7 +1569,10 @@ const getAdminIdentityDocumentAccessUseCase =
     );
 
 const getAdminApplicationConfigUseCase =
-    new GetAdminApplicationConfigUseCase(userRepository);
+    new GetAdminApplicationConfigUseCase(
+        userRepository,
+        adminIdentityScanConfig
+    );
 
 export const adminApplicationController = new AdminApplicationController(
     uploadAdminIdentityDocumentUseCase,

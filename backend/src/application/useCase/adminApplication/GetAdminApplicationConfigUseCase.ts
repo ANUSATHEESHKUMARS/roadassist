@@ -1,8 +1,13 @@
-import { isUnapprovedOrDraftTermsVersion, resolveAdminApplicationTermsVersion } from "../../constants/adminApplicationConfig.ts";
+import {
+    type AdminIdentityScanConfig,
+    isUnapprovedOrDraftTermsVersion,
+    resolveAdminApplicationTermsVersion,
+} from "../../constants/adminApplicationConfig.ts";
 import type { IUserRepository } from "../../../domain/repositories/IUserRepository.ts";
 import {
     assertAccountStatusActive,
     assertApplicantOnboardingEligibility,
+    assertIdentityVerificationSubmissionAllowed,
 } from "../../services/AdminApplicantEligibilityPolicy.ts";
 import { validateApplicationObjectId } from "../../validators/AdminApplicationValidator.ts";
 
@@ -18,7 +23,10 @@ export interface AdminApplicationConfigResponseDTO {
 }
 
 export class GetAdminApplicationConfigUseCase {
-    constructor(private readonly userRepository: IUserRepository) {}
+    constructor(
+        private readonly userRepository: IUserRepository,
+        private readonly identityScanConfig: AdminIdentityScanConfig
+    ) {}
 
     async execute(rawUserId: string): Promise<AdminApplicationConfigResponseDTO> {
         const userId = validateApplicationObjectId(
@@ -63,6 +71,10 @@ export class GetAdminApplicationConfigUseCase {
 
         try {
             assertApplicantOnboardingEligibility(user);
+            assertIdentityVerificationSubmissionAllowed(
+                userId,
+                this.identityScanConfig
+            );
             canApplyByRole = true;
         } catch (err: unknown) {
             roleEligibilityReason =

@@ -16,9 +16,11 @@ import type {
 } from "../../dtos/adminApplication/AdminApplicationDtos.ts";
 import type { IUploadAdminIdentityDocumentUseCase } from "../../interfaces/adminApplication/IAdminApplicationUseCases.ts";
 import { AdminApplicationMapper } from "../../mappers/AdminApplicationMapper.ts";
+import type { AdminIdentityScanConfig } from "../../constants/adminApplicationConfig.ts";
 import {
     assertAccountStatusActive,
     assertApplicantOnboardingEligibility,
+    assertIdentityVerificationSubmissionAllowed,
     assertNoActiveOrCooldownBlocks,
 } from "../../services/AdminApplicantEligibilityPolicy.ts";
 import { validateIdentityDocumentFile } from "../../services/IdentityDocumentSignatureValidator.ts";
@@ -37,6 +39,7 @@ export class UploadAdminIdentityDocumentUseCase
         private readonly documentRepository: IAdminIdentityDocumentRepository,
         private readonly fileStorageService: IFileStorageService,
         private readonly uploadRateLimiter: IAdminDocumentUploadRateLimiter,
+        private readonly identityScanConfig: AdminIdentityScanConfig,
         private readonly logger?: ILogger,
         private readonly clock: () => Date = () => new Date()
     ) {}
@@ -55,6 +58,10 @@ export class UploadAdminIdentityDocumentUseCase
             await this.userRepository.findById(userId)
         );
         assertApplicantOnboardingEligibility(account);
+        assertIdentityVerificationSubmissionAllowed(
+            userId,
+            this.identityScanConfig
+        );
         await assertNoActiveOrCooldownBlocks(
             userId,
             this.applicationRepository,
