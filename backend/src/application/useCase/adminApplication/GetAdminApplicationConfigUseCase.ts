@@ -71,10 +71,7 @@ export class GetAdminApplicationConfigUseCase {
 
         try {
             assertApplicantOnboardingEligibility(user);
-            assertIdentityVerificationSubmissionAllowed(
-                userId,
-                this.identityScanConfig
-            );
+            assertIdentityVerificationSubmissionAllowed(this.identityScanConfig);
             canApplyByRole = true;
         } catch (err: unknown) {
             roleEligibilityReason =

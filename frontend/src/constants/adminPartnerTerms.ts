@@ -20,7 +20,7 @@ const ADMIN_PARTNER_TERMS_V2_DOCUMENT: AdminPartnerTermsDocument = {
     subtitle:
         "Review all operational, verification, subscription, commission, and privacy terms carefully before submitting your Admin Partner application.",
     draftNotice:
-        "Draft Policy Notice: These terms reflect current RoadAssist Enterprise workflows (including manual identity document verification in demonstration mode) and are presented for applicant review prior to submission.",
+        "Draft Policy Notice: These terms reflect RoadAssist Enterprise's public manual identity verification workflow (without automated malware scanning) and are presented for applicant review prior to submission.",
     sections: [
         {
             id: "eligibility-and-accuracy",
@@ -37,8 +37,8 @@ const ADMIN_PARTNER_TERMS_V2_DOCUMENT: AdminPartnerTermsDocument = {
             title: "2. Identity Document Validation & Manual Identity Verification",
             points: [
                 "You must upload a valid personal identity document (Driving License, Voter ID Card, or Passport) in PDF, JPEG, or PNG format not exceeding 5 MB. Uploads are subject to hourly rate limits and validated on the server for file size, MIME-to-extension consistency, binary file signatures, and blocked executable or archive formats.",
-                "Manual identity verification is distinct from automated malware scanning: when manual review mode is active without an automated scanner, uploaded documents do not undergo automated malware scanning and are never marked or represented as malware-free. Automated malware screening applies only when an automated scan provider is explicitly enabled in the environment.",
-                "An authorized Super Admin retrieves the submitted document through a short-lived private attachment link and must manually verify that the identity proof matches your application details before the application can be approved.",
+                "No automated malware scanning: in manual verification mode, uploaded documents do not undergo AWS GuardDuty or any automated antivirus malware scanning and are never marked or represented as malware-free. Manual identity verification checks identity consistency only and is distinct from malware scanning.",
+                "An authorized Super Admin retrieves the submitted document through a short-lived private S3 attachment link and must manually verify that the identity proof matches your application details before the application can be approved.",
             ],
         },
         {

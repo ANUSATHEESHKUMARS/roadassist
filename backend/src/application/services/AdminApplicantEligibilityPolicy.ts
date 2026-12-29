@@ -84,7 +84,6 @@ export function assertApplicantOnboardingEligibility(
 }
 
 export function assertIdentityVerificationSubmissionAllowed(
-    userId: string,
     scanConfig: AdminIdentityScanConfig
 ): void {
     if (!scanConfig || scanConfig.provider === "disabled") {
@@ -100,27 +99,11 @@ export function assertIdentityVerificationSubmissionAllowed(
     }
 
     if (scanConfig.provider === "manual") {
-        if (!scanConfig.isProduction) {
-            return;
-        }
-
-        if (!scanConfig.allowManualInProduction) {
+        if (scanConfig.isProduction && !scanConfig.allowManualInProduction) {
             throw new AppError(
                 "Manual Admin identity verification is not enabled for production",
                 503,
                 "IDENTITY_VERIFICATION_UNAVAILABLE"
-            );
-        }
-
-        const normalizedUserId = userId.trim().toLowerCase();
-        if (
-            !normalizedUserId ||
-            scanConfig.allowedManualUserIds.size === 0 ||
-            !scanConfig.allowedManualUserIds.has(normalizedUserId)
-        ) {
-            throw new ForbiddenError(
-                "Manual Admin verification in production is restricted to approved demonstration accounts",
-                "ADMIN_DEMO_ACCOUNT_REQUIRED"
             );
         }
         return;

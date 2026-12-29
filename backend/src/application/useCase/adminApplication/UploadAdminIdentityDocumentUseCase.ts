@@ -58,10 +58,7 @@ export class UploadAdminIdentityDocumentUseCase
             await this.userRepository.findById(userId)
         );
         assertApplicantOnboardingEligibility(account);
-        assertIdentityVerificationSubmissionAllowed(
-            userId,
-            this.identityScanConfig
-        );
+        assertIdentityVerificationSubmissionAllowed(this.identityScanConfig);
         await assertNoActiveOrCooldownBlocks(
             userId,
             this.applicationRepository,
