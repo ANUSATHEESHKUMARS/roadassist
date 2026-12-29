@@ -5,6 +5,7 @@ import { AppError } from "../../shared/errors/AppError.ts";
 import { BadRequest } from "../../shared/errors/BadRequestError.ts";
 import { ForbiddenError } from "../../shared/errors/ForbiddenError.ts";
 import { UnauthorizedError } from "../../shared/errors/UnauthorizedError.ts";
+import type { AdminIdentityScanConfig } from "../constants/adminApplicationConfig.ts";
 import { HttpStatusCode } from "../enum/httpCodes.ts";
 
 export interface VerifiedApplicantAccount {
@@ -80,6 +81,56 @@ export function assertApplicantOnboardingEligibility(
         email,
         phoneNumber,
     };
+}
+
+export function assertIdentityVerificationSubmissionAllowed(
+    userId: string,
+    scanConfig: AdminIdentityScanConfig
+): void {
+    if (!scanConfig || scanConfig.provider === "disabled") {
+        throw new AppError(
+            "Admin identity document uploads and application submissions are currently unavailable because identity verification is disabled",
+            503,
+            "IDENTITY_VERIFICATION_UNAVAILABLE"
+        );
+    }
+
+    if (scanConfig.provider === "guardduty") {
+        return;
+    }
+
+    if (scanConfig.provider === "manual") {
+        if (!scanConfig.isProduction) {
+            return;
+        }
+
+        if (!scanConfig.allowManualInProduction) {
+            throw new AppError(
+                "Manual Admin identity verification is not enabled for production",
+                503,
+                "IDENTITY_VERIFICATION_UNAVAILABLE"
+            );
+        }
+
+        const normalizedUserId = userId.trim().toLowerCase();
+        if (
+            !normalizedUserId ||
+            scanConfig.allowedManualUserIds.size === 0 ||
+            !scanConfig.allowedManualUserIds.has(normalizedUserId)
+        ) {
+            throw new ForbiddenError(
+                "Manual Admin verification in production is restricted to approved demonstration accounts",
+                "ADMIN_DEMO_ACCOUNT_REQUIRED"
+            );
+        }
+        return;
+    }
+
+    throw new AppError(
+        "Unsupported identity verification provider configuration",
+        503,
+        "IDENTITY_VERIFICATION_UNAVAILABLE"
+    );
 }
 
 export async function assertNoActiveOrCooldownBlocks(
